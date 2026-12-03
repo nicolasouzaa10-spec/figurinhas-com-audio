@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -384,7 +383,12 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
   try {
     const endereco = new URL(String(req.body.url || "").trim());
 
-    if (endereco.protocol !== "https:") {
+    if (
+      endereco.protocol !== "https:" ||
+      endereco.username ||
+      endereco.password ||
+      endereco.port
+    ) {
       return res.status(400).json({
         erro: "Use um link HTTPS válido."
       });
@@ -395,23 +399,43 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
     let plataforma;
     let embed = null;
 
-    if (
-      host === "tiktok.com" ||
-      host.endsWith(".tiktok.com")
-    ) {
+    // TIKTOK
+
+    const dominiosTikTok = [
+      "tiktok.com",
+      "vt.tiktok.com",
+      "vm.tiktok.com",
+      "m.tiktok.com"
+    ];
+
+    if (dominiosTikTok.includes(host)) {
       plataforma = "TikTok";
 
-      if (!endereco.pathname.includes("/video/")) {
+      const caminho = endereco.pathname;
+
+      const linkCompleto =
+        /^\/@[^/]+\/video\/\d+\/?$/.test(caminho);
+
+      const linkCurto =
+        (host === "vt.tiktok.com" ||
+         host === "vm.tiktok.com") &&
+        /^\/[a-zA-Z0-9]+\/?$/.test(caminho);
+
+      const linkCompartilhado =
+        host === "tiktok.com" &&
+        /^\/t\/[a-zA-Z0-9]+\/?$/.test(caminho);
+
+      if (!linkCompleto && !linkCurto && !linkCompartilhado) {
         return res.status(400).json({
-          erro: "Não reconheci um link de vídeo do TikTok."
+          erro: "Não reconheci um link de vídeo do TikTok. Copie o link usando a opção Compartilhar do vídeo."
         });
       }
 
       embed = endereco.href;
-    } else if (
-      host === "instagram.com" ||
-      host.endsWith(".instagram.com")
-    ) {
+
+    // INSTAGRAM
+
+    } else if (host === "instagram.com") {
       plataforma = "Instagram";
 
       const caminhoValido =
@@ -426,6 +450,9 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       }
 
       embed = endereco.href;
+
+    // YOUTUBE
+
     } else if (
       host === "youtube.com" ||
       host === "m.youtube.com" ||
@@ -450,6 +477,7 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       }
 
       embed = `https://www.youtube-nocookie.com/embed/${id}`;
+
     } else {
       return res.status(400).json({
         erro: "Use um link do TikTok, Instagram ou YouTube."
@@ -462,13 +490,13 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       embed,
       importacaoAutomatica: false,
       mensagem:
-        `Link do ${plataforma} reconhecido. A importação automática depende de acesso oficial e autorização ao arquivo. Se não houver essa opção, envie o vídeo pelo celular.`
+        `Link do ${plataforma} reconhecido! Para criar a figurinha, envie o vídeo pelo celular enquanto a importação automática não está disponível.`
     });
 
   } catch (erro) {
     console.error("Erro ao verificar link:", erro);
 
-    res.status(400).json({
+    return res.status(400).json({
       erro: "Digite um link válido."
     });
   }
@@ -778,6 +806,8 @@ app.use((erro, req, res, next) => {
     erro: erro.message || "Ocorreu um erro."
   });
 });
+
+// ---------- INICIAR SERVIDOR ----------
 
 app.listen(PORT, () => {
   console.log(`Figurinhas com áudio rodando na porta ${PORT}`);
