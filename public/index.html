@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Figurinhas com áudio</title>
+
+  <meta
+    name="description"
+    content="Encontre, escute e baixe figurinhas com áudio."
+  >
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <header class="header">
+
+    <div class="logo">
+      🔊 Figurinhas com áudio
+    </div>
+
+    <nav>
+      <a href="#figurinhas">Figurinhas</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+
+  </header>
+
+
+  <main>
+
+    <section class="hero">
+
+      <span class="badge">
+        🔊 FIGURINHAS COM ÁUDIO
+      </span>
+
+      <h1>
+        Figurinhas com áudio
+      </h1>
+
+      <p>
+        Encontre, escute e baixe suas figurinhas favoritas.
+      </p>
+
+
+      <div class="search">
+
+        <input
+          id="pesquisa"
+          type="search"
+          placeholder="🔎 Pesquisar figurinha..."
+          autocomplete="off"
+        >
+
+      </div>
+
+    </section>
+
+
+    <section class="categorias">
+
+      <button
+        class="categoria ativo"
+        data-categoria="todos"
+      >
+        Todas
+      </button>
+
+      <button
+        class="categoria"
+        data-categoria="memes"
+      >
+        😂 Memes
+      </button>
+
+      <button
+        class="categoria"
+        data-categoria="frases"
+      >
+        🗣️ Frases
+      </button>
+
+      <button
+        class="categoria"
+        data-categoria="futebol"
+      >
+        ⚽ Futebol
+      </button>
+
+      <button
+        class="categoria"
+        data-categoria="variadas"
+      >
+        🔥 Variadas
+      </button>
+
+    </section>
+
+
+    <section
+      id="figurinhas"
+      class="container"
+    >
+
+      <div class="topo">
+
+        <h2>
+          Figurinhas disponíveis
+        </h2>
+
+        <span id="contador">
+          Carregando...
+        </span>
+
+      </div>
+
+
+      <div
+        id="lista"
+        class="grid"
+      ></div>
+
+
+      <div
+        id="vazio"
+        class="vazio"
+        style="display: none;"
+      >
+
+        <div>😕</div>
+
+        <h3>
+          Nenhuma figurinha encontrada
+        </h3>
+
+        <p>
+          Tente pesquisar por outro nome.
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <section
+      id="sobre"
+      class="sobre"
+    >
+
+      <h2>
+        Sobre o site
+      </h2>
+
+      <p>
+        O Figurinhas com áudio reúne figurinhas
+        divertidas com áudio em um só lugar.
+      </p>
+
+    </section>
+
+  </main>
+
+
+  <footer>
+
+    <p>
+      © 2026 Figurinhas com áudio
+    </p>
+
+    <div class="links">
+
+      <a href="#">
+        Política de Privacidade
+      </a>
+
+      <a href="#">
+        Termos de Uso
+      </a>
+
+    </div>
+
+  </footer>
+
+
+  <script src="script.js"></script>
+
+</body>
+
+</html>
