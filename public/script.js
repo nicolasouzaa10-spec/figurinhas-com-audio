@@ -10,10 +10,14 @@ const vazio = document.getElementById("vazio");
 async function carregarFigurinhas() {
   try {
     const resposta = await fetch("/api/figurinhas");
-    if (!resposta.ok) throw new Error("Falha ao carregar");
+
+    if (!resposta.ok) {
+      throw new Error("Falha ao carregar figurinhas");
+    }
 
     figurinhas = await resposta.json();
     renderizar();
+
   } catch (erro) {
     console.error("Erro:", erro);
     figurinhas = [];
@@ -28,6 +32,7 @@ function renderizar() {
     const nome = figurinha.nome.toLowerCase();
 
     const combinaNome = nome.includes(termo);
+
     const combinaCategoria =
       categoriaAtual === "todos" ||
       nome.includes(categoriaAtual);
@@ -36,32 +41,41 @@ function renderizar() {
   });
 
   lista.innerHTML = "";
-  vazio.style.display = filtradas.length ? "none" : "block";
+
+  vazio.style.display =
+    filtradas.length ? "none" : "block";
 
   filtradas.forEach(figurinha => {
     const card = document.createElement("article");
     card.className = "card";
 
+    // Linha da figurinha e do alto-falante
+    const linha = document.createElement("div");
+    linha.className = "figurinha-linha";
+
+    // Imagem animada
     const imagem = document.createElement("img");
     imagem.className = "card-img";
     imagem.src = figurinha.imagem;
     imagem.alt = figurinha.nome;
     imagem.loading = "lazy";
 
-    const titulo = document.createElement("h3");
-    titulo.textContent = figurinha.nome;
-
+    // Botão de alto-falante
     const botao = document.createElement("button");
     botao.className = "audio-btn";
     botao.type = "button";
-    botao.textContent = "🔊 Ouvir áudio";
+    botao.textContent = "🔊";
+    botao.setAttribute("aria-label", "Ouvir áudio");
 
+    // Arquivo de áudio
     const audio = document.createElement("audio");
     audio.src = figurinha.audio;
     audio.preload = "none";
 
     botao.addEventListener("click", async () => {
       if (audio.paused) {
+
+        // Parar outros áudios
         document.querySelectorAll("audio").forEach(outro => {
           if (outro !== audio) {
             outro.pause();
@@ -71,28 +85,39 @@ function renderizar() {
 
         document.querySelectorAll(".audio-btn").forEach(outro => {
           if (outro !== botao) {
-            outro.textContent = "🔊 Ouvir áudio";
+            outro.textContent = "🔊";
           }
         });
 
         try {
           await audio.play();
-          botao.textContent = "⏸️ Pausar áudio";
+          botao.textContent = "⏸️";
         } catch (erro) {
-          botao.textContent = "Erro ao reproduzir";
-          console.error("Erro no áudio:", erro);
+          botao.textContent = "⚠️";
+          console.error("Erro ao reproduzir áudio:", erro);
         }
+
       } else {
         audio.pause();
-        botao.textContent = "🔊 Ouvir áudio";
+        botao.textContent = "🔊";
       }
     });
 
     audio.addEventListener("ended", () => {
-      botao.textContent = "🔊 Ouvir áudio";
+      botao.textContent = "🔊";
     });
 
-    card.append(imagem, titulo, botao, audio);
+    audio.addEventListener("error", () => {
+      botao.textContent = "⚠️";
+    });
+
+    // Montar figurinha
+    linha.append(imagem, botao);
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = "Seja bem-vindo ano novo";
+
+    card.append(linha, titulo, audio);
     lista.appendChild(card);
   });
 
@@ -100,18 +125,23 @@ function renderizar() {
     `${filtradas.length} figurinha${filtradas.length === 1 ? "" : "s"}`;
 }
 
+// Pesquisa
 pesquisa.addEventListener("input", renderizar);
 
+// Categorias
 document.querySelectorAll(".categoria").forEach(botao => {
   botao.addEventListener("click", () => {
+
     document.querySelectorAll(".categoria").forEach(item => {
       item.classList.remove("ativo");
     });
 
     botao.classList.add("ativo");
     categoriaAtual = botao.dataset.categoria;
+
     renderizar();
   });
 });
 
+// Carregar figurinhas
 carregarFigurinhas();
