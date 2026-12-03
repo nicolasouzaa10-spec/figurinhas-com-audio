@@ -1,4 +1,3 @@
-
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
@@ -67,7 +66,7 @@ async function converter(video) {
   }
 
   return {
-    nome: nome: "Seja bem-vindo ano novo",
+    nome: nome.replace(/[-_]/g, " "),
     imagem: `/geradas/${encodeURIComponent(nome)}.webp`,
     audio: `/geradas/${encodeURIComponent(nome)}.mp3`
   };
