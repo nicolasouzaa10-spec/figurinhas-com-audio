@@ -210,7 +210,7 @@ async function loginModerador(event) {
   }
 }
 
-// SAIR DA CONTA
+// SAIR DA CONTA OU DA MODERAÇÃO
 
 async function sair() {
   try {
@@ -500,6 +500,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $("sairConta")?.addEventListener("click", sair);
+
+  // BOTÃO SAIR DA MODERAÇÃO
+  $("sairModerador")?.addEventListener("click", sair);
 
   $("fecharConta")?.addEventListener("click", () => {
     fecharPainel("areaConta");
