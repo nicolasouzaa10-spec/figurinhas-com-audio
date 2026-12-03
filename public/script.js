@@ -1,9 +1,20 @@
+
 const $ = (id) => document.getElementById(id);
 
-async function api(url, options = {}) {
-  const config = { ...options, headers: { ...(options.headers || {}) } };
+let modoConta = "login";
+let usuarioAtual = null;
 
-  if (config.body && typeof config.body !== "string" && !(config.body instanceof FormData)) {
+async function api(url, options = {}) {
+  const config = {
+    ...options,
+    headers: { ...(options.headers || {}) }
+  };
+
+  if (
+    config.body &&
+    typeof config.body !== "string" &&
+    !(config.body instanceof FormData)
+  ) {
     config.headers["Content-Type"] = "application/json";
     config.body = JSON.stringify(config.body);
   }
@@ -18,107 +29,108 @@ async function api(url, options = {}) {
   return data;
 }
 
-function mostrarMensagem(elemento, mensagem, erro = false) {
+function mensagem(id, texto, erro = false) {
+  const elemento = $(id);
   if (!elemento) return;
-  elemento.textContent = mensagem;
+
+  elemento.textContent = texto;
   elemento.style.color = erro ? "#ff6b6b" : "#65d69a";
+}
+
+function abrirPainel(id) {
+  const painel = $(id);
+  if (painel) painel.hidden = false;
+}
+
+function fecharPainel(id) {
+  const painel = $(id);
+  if (painel) painel.hidden = true;
+}
+
+function atualizarConta() {
+  const titulo = $("tituloConta");
+  const botao = $("enviarConta");
+  const trocar = $("trocarConta");
+
+  if (titulo) titulo.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
+  if (botao) botao.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
+
+  if (trocar) {
+    trocar.replaceChildren();
+
+    const texto = document.createTextNode(
+      modoConta === "login" ? "Não tem conta? " : "Já tem conta? "
+    );
+
+    const botaoTrocar = document.createElement("button");
+    botaoTrocar.type = "button";
+    botaoTrocar.id = "alternarConta";
+    botaoTrocar.textContent = modoConta === "login" ? "Criar conta" : "Entrar";
+    botaoTrocar.addEventListener("click", () => {
+      modoConta = modoConta === "login" ? "cadastro" : "login";
+      mensagem("mensagemConta", "");
+      atualizarConta();
+    });
+
+    trocar.append(texto, botaoTrocar);
+  }
 }
 
 async function carregarUsuario() {
   try {
     const data = await api("/api/eu");
-    const usuario = data.usuario || data.user;
+    usuarioAtual = data.usuario || data.user || null;
 
-    if (usuario) {
-      if ($("nomeUsuario")) $("nomeUsuario").textContent = usuario.username;
-      if ($("areaLogin")) $("areaLogin").hidden = true;
-      if ($("areaPerfil")) $("areaPerfil").hidden = false;
+    if (!usuarioAtual) return;
+
+    if ($("nomePerfil")) {
+      $("nomePerfil").textContent = "@" + usuarioAtual.username;
     }
+
+    if ($("linkPerfil")) $("linkPerfil").hidden = false;
+
+    await carregarMinhasFigurinhas();
   } catch (error) {
-    console.log("Nenhum usuário conectado.");
+    usuarioAtual = null;
   }
 }
 
-async function carregarFigurinhas() {
-  const lista = $("listaFigurinhas");
-  if (!lista) return;
+async function entrarOuCadastrar(event) {
+  event.preventDefault();
+
+  const username = $("username")?.value.trim();
+  const password = $("password")?.value;
+
+  if (!username || !password) {
+    mensagem("mensagemConta", "Preencha todos os campos.", true);
+    return;
+  }
 
   try {
-    const data = await api("/api/figurinhas");
-    const figurinhas = data.figurinhas || [];
+    if (modoConta === "login") {
+      await api("/api/login", {
+        method: "POST",
+        body: { username, password }
+      });
 
-    lista.replaceChildren();
+      mensagem("mensagemConta", "Login realizado!");
+    } else {
+      await api("/api/cadastro", {
+        method: "POST",
+        body: { username, password }
+      });
 
-    if (!figurinhas.length) {
-      lista.textContent = "Ainda não há figurinhas publicadas.";
+      mensagem("mensagemConta", "Conta criada! Agora entre com sua conta.");
+      modoConta = "login";
+      atualizarConta();
       return;
     }
 
-    figurinhas.forEach((figurinha) => {
-      const card = document.createElement("article");
-      card.className = "figurinha-card";
-
-      const titulo = document.createElement("h3");
-      titulo.textContent = figurinha.title;
-
-      const imagem = document.createElement("img");
-      imagem.src = figurinha.image_url;
-      imagem.alt = figurinha.title;
-      imagem.loading = "lazy";
-
-      const audio = document.createElement("audio");
-      audio.controls = true;
-      audio.src = figurinha.audio_url;
-      audio.preload = "none";
-
-      card.append(titulo, imagem, audio);
-      lista.appendChild(card);
-    });
-  } catch (error) {
-    console.error(error);
-    lista.textContent = "Não foi possível carregar as figurinhas.";
-  }
-}
-
-async function entrar(event) {
-  event.preventDefault();
-
-  const mensagem = $("mensagemLogin");
-
-  try {
-    await api("/api/login", {
-      method: "POST",
-      body: {
-        username: $("loginUsuario").value.trim(),
-        password: $("loginSenha").value
-      }
-    });
-
-    mostrarMensagem(mensagem, "Login realizado!");
     await carregarUsuario();
+    fecharPainel("areaConta");
+    abrirPainel("perfil");
   } catch (error) {
-    mostrarMensagem(mensagem, error.message, true);
-  }
-}
-
-async function cadastrar(event) {
-  event.preventDefault();
-
-  const mensagem = $("mensagemCadastro");
-
-  try {
-    await api("/api/cadastro", {
-      method: "POST",
-      body: {
-        username: $("cadastroUsuario").value.trim(),
-        password: $("cadastroSenha").value
-      }
-    });
-
-    mostrarMensagem(mensagem, "Conta criada! Agora faça login.");
-    if ($("formCadastro")) $("formCadastro").reset();
-  } catch (error) {
-    mostrarMensagem(mensagem, error.message, true);
+    mensagem("mensagemConta", error.message, true);
   }
 }
 
@@ -131,61 +143,59 @@ async function sair() {
   }
 }
 
-async function criarFigurinha(event) {
-  event.preventDefault();
+function criarCard(figurinha) {
+  const card = document.createElement("article");
+  card.className = "figurinha-card";
 
-  const formulario = $("formCriar");
-  const botao = $("importarLink");
-  const mensagem = $("resultadoLink");
+  const titulo = document.createElement("h3");
+  titulo.textContent = figurinha.title || "Figurinha";
 
-  const url = $("linkVideo")?.value.trim();
-  const title = $("tituloFigurinha")?.value.trim();
-  const framing = $("enquadramento")?.value;
-  const autorizado = $("autorizadoVideo")?.checked === true;
+  card.appendChild(titulo);
 
-  if (!url) {
-    mostrarMensagem(mensagem, "Cole o link do TikTok ou Instagram.", true);
-    return;
+  if (figurinha.image_url) {
+    const imagem = document.createElement("img");
+    imagem.src = figurinha.image_url;
+    imagem.alt = figurinha.title || "Figurinha";
+    imagem.loading = "lazy";
+    card.appendChild(imagem);
   }
 
-  if (!title) {
-    mostrarMensagem(mensagem, "Digite um título para a figurinha.", true);
-    return;
+  if (figurinha.audio_url) {
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "none";
+    audio.src = figurinha.audio_url;
+    card.appendChild(audio);
   }
 
-  if (!autorizado) {
-    mostrarMensagem(mensagem, "Confirme que tem autorização para usar o vídeo.", true);
-    return;
-  }
+  return card;
+}
 
-  if (botao) {
-    botao.disabled = true;
-    botao.textContent = "Processando...";
-  }
+async function carregarFigurinhas() {
+  const lista = $("lista");
+  const vazio = $("vazio");
+  const contador = $("contador");
 
-  mostrarMensagem(mensagem, "Buscando o vídeo e criando sua figurinha...");
+  if (!lista) return;
 
   try {
-    const data = await api("/api/importar-link", {
-      method: "POST",
-      body: { url, title, framing, autorizado: true }
-    });
+    const data = await api("/api/figurinhas");
+    const figurinhas = data.figurinhas || [];
 
-    mostrarMensagem(
-      mensagem,
-      data.mensagem || data.message || "Figurinha enviada para aprovação!"
-    );
+    lista.replaceChildren();
 
-    if (formulario) formulario.reset();
-
-    await carregarMinhasFigurinhas();
-  } catch (error) {
-    mostrarMensagem(mensagem, error.message, true);
-  } finally {
-    if (botao) {
-      botao.disabled = false;
-      botao.textContent = "Criar figurinha";
+    if (contador) {
+      contador.textContent = `${figurinhas.length} figurinha(s)`;
     }
+
+    if (vazio) vazio.hidden = figurinhas.length !== 0;
+
+    figurinhas.forEach((figurinha) => {
+      lista.appendChild(criarCard(figurinha));
+    });
+  } catch (error) {
+    console.error(error);
+    if (contador) contador.textContent = "Erro ao carregar";
   }
 }
 
@@ -205,12 +215,77 @@ async function carregarMinhasFigurinhas() {
     }
 
     figurinhas.forEach((figurinha) => {
-      const item = document.createElement("p");
-      item.textContent = `${figurinha.title} — ${figurinha.status}`;
+      const item = document.createElement("div");
+      item.className = "figurinha-card";
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = figurinha.title;
+
+      const status = document.createElement("p");
+      status.textContent = `Status: ${figurinha.status}`;
+
+      item.append(titulo, status);
       lista.appendChild(item);
     });
   } catch (error) {
     console.error(error);
+  }
+}
+
+async function criarFigurinha(event) {
+  event.preventDefault();
+
+  const botao = $("importarLink");
+  const formulario = $("formCriar");
+
+  const url = $("linkVideo")?.value.trim();
+  const title = $("tituloFigurinha")?.value.trim();
+  const framing = $("enquadramento")?.value;
+  const autorizado = $("autorizadoVideo")?.checked === true;
+
+  if (!url || !title) {
+    mensagem("resultadoLink", "Preencha o nome e o link do vídeo.", true);
+    return;
+  }
+
+  if (!autorizado) {
+    mensagem("resultadoLink", "Confirme que tem autorização para usar o vídeo.", true);
+    return;
+  }
+
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Processando...";
+  }
+
+  mensagem("resultadoLink", "Buscando o vídeo e criando sua figurinha...");
+
+  try {
+    const data = await api("/api/importar-link", {
+      method: "POST",
+      body: {
+        url,
+        title,
+        framing,
+        autorizado: true
+      }
+    });
+
+    mensagem(
+      "resultadoLink",
+      data.mensagem || data.message || "Figurinha enviada para aprovação!"
+    );
+
+    if (formulario) formulario.reset();
+
+    await carregarMinhasFigurinhas();
+  } catch (error) {
+    mensagem("resultadoLink", error.message, true);
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Criar figurinha";
+    }
   }
 }
 
@@ -221,14 +296,14 @@ async function loginModerador(event) {
     await api("/api/moderador/login", {
       method: "POST",
       body: {
-        password: $("senhaModerador").value
+        password: $("senhaModerador")?.value
       }
     });
 
-    mostrarMensagem($("mensagemModerador"), "Acesso autorizado!");
+    mensagem("mensagemModerador", "Acesso autorizado!");
     await carregarPendentes();
   } catch (error) {
-    mostrarMensagem($("mensagemModerador"), error.message, true);
+    mensagem("mensagemModerador", error.message, true);
   }
 }
 
@@ -248,54 +323,82 @@ async function carregarPendentes() {
     }
 
     figurinhas.forEach((figurinha) => {
-      const card = document.createElement("article");
-      card.className = "figurinha-card";
-
-      const titulo = document.createElement("h3");
-      titulo.textContent = figurinha.title;
-
-      const imagem = document.createElement("img");
-      imagem.src = figurinha.image_url;
-      imagem.alt = figurinha.title;
-
-      const audio = document.createElement("audio");
-      audio.controls = true;
-      audio.src = figurinha.audio_url;
+      const card = criarCard(figurinha);
 
       const aprovar = document.createElement("button");
+      aprovar.type = "button";
       aprovar.textContent = "Aprovar";
       aprovar.addEventListener("click", () => moderar(figurinha.id, "aprovar"));
 
       const rejeitar = document.createElement("button");
+      rejeitar.type = "button";
       rejeitar.textContent = "Rejeitar";
       rejeitar.addEventListener("click", () => moderar(figurinha.id, "rejeitar"));
 
-      card.append(titulo, imagem, audio, aprovar, rejeitar);
+      card.append(aprovar, rejeitar);
       lista.appendChild(card);
     });
   } catch (error) {
-    mostrarMensagem($("mensagemModerador"), error.message, true);
+    mensagem("mensagemModerador", error.message, true);
   }
 }
 
 async function moderar(id, acao) {
   try {
-    await api(`/api/moderador/${acao}/${id}`, { method: "POST" });
+    await api(`/api/moderador/${acao}/${id}`, {
+      method: "POST"
+    });
+
     await carregarPendentes();
   } catch (error) {
     alert(error.message);
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  $("formLogin")?.addEventListener("submit", entrar);
-  $("formCadastro")?.addEventListener("submit", cadastrar);
-  $("formCriar")?.addEventListener("submit", criarFigurinha);
-  $("formModerador")?.addEventListener("submit", loginModerador);
+function configurarPesquisa() {
+  const campo = $("pesquisa");
+  if (!campo) return;
 
-  $("botaoSair")?.addEventListener("click", sair);
+  campo.addEventListener("input", () => {
+    const termo = campo.value.toLowerCase().trim();
+
+    document.querySelectorAll("#lista .figurinha-card").forEach((card) => {
+      const titulo = card.querySelector("h3")?.textContent.toLowerCase() || "";
+      card.hidden = !titulo.includes(termo);
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("formConta")?.addEventListener("submit", entrarOuCadastrar);
+  $("formCriar")?.addEventListener("submit", criarFigurinha);
+
+  $("btnEntrar")?.addEventListener("click", () => {
+    modoConta = "login";
+    atualizarConta();
+    abrirPainel("areaConta");
+  });
+
+  $("linkPerfil")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    abrirPainel("perfil");
+    carregarMinhasFigurinhas();
+  });
+
+  $("criarFigurinha")?.addEventListener("click", () => abrirPainel("criar"));
+  $("sairConta")?.addEventListener("click", sair);
+
+  $("fecharConta")?.addEventListener("click", () => fecharPainel("areaConta"));
+  $("fecharCriar")?.addEventListener("click", () => fecharPainel("criar"));
+  $("fecharModeracao")?.addEventListener("click", () => fecharPainel("moderacao"));
+
+  $("alternarConta")?.addEventListener("click", () => {
+    modoConta = modoConta === "login" ? "cadastro" : "login";
+    atualizarConta();
+  });
+
+  configurarPesquisa();
 
   carregarUsuario();
   carregarFigurinhas();
 });
-
