@@ -1,198 +1,158 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
   <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Crie, publique e compartilhe figurinhas com áudio.">
   <title>Figurinhas com áudio</title>
-
-  <meta
-    name="description"
-    content="Encontre, escute e baixe figurinhas com áudio."
-  >
-
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-  <header class="header">
+<header class="header">
+  <a href="/" class="logo">🔊 Figurinhas com áudio</a>
+  <nav id="menu">
+    <a href="#figurinhas">Figurinhas</a>
+    <a href="#sobre">Sobre</a>
+    <a href="#" id="linkPerfil" hidden>Perfil</a>
+    <button id="btnEntrar" type="button">Entrar</button>
+  </nav>
+</header>
 
-    <div class="logo">
-      🔊 Figurinhas com áudio
+<main>
+  <section class="hero" id="inicio">
+    <span class="badge">🔊 FIGURINHAS COM ÁUDIO</span>
+    <h1>Suas figurinhas favoritas em um só lugar</h1>
+    <p>Escute, crie e compartilhe figurinhas com áudio.</p>
+    <div class="search">
+      <input id="pesquisa" type="search" placeholder="🔎 Pesquisar figurinha...">
+    </div>
+  </section>
+
+  <section id="areaConta" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharConta" type="button">✕</button>
+      <h2 id="tituloConta">Entrar</h2>
+
+      <form id="formConta">
+        <label for="username">Nome de usuário</label>
+        <input id="username" name="username" placeholder="@seuusuario" maxlength="21" required>
+
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" minlength="8" required>
+
+        <button class="botao-principal" id="enviarConta" type="submit">Entrar</button>
+      </form>
+
+      <p id="trocarConta">
+        Não tem conta?
+        <button id="alternarConta" type="button">Criar conta</button>
+      </p>
+      <p id="mensagemConta" role="status"></p>
+    </div>
+  </section>
+
+  <section id="perfil" class="perfil" hidden>
+    <div class="perfil-topo">
+      <div class="avatar">👤</div>
+      <h2 id="nomePerfil">@usuario</h2>
+      <p>Meu perfil</p>
+      <button id="criarFigurinha" class="botao-criar" type="button">
+        + Criar Figurinha
+      </button>
+      <button id="sairConta" class="botao-sair" type="button">Sair da conta</button>
     </div>
 
-    <nav>
-      <a href="#figurinhas">Figurinhas</a>
-      <a href="#sobre">Sobre</a>
-    </nav>
+    <div class="perfil-lista">
+      <h2>Minhas figurinhas</h2>
+      <div id="minhasFigurinhas" class="grid"></div>
+    </div>
+  </section>
 
-  </header>
+  <section id="criar" class="painel" hidden>
+    <div class="painel-conteudo criar-conteudo">
+      <button class="fechar" id="fecharCriar" type="button">✕</button>
+      <h2>Criar Figurinha</h2>
+      <p>Envie um vídeo para criar sua figurinha com áudio.</p>
 
+      <form id="formCriar">
+        <label for="tituloFigurinha">Nome da figurinha</label>
+        <input id="tituloFigurinha" name="title" maxlength="80" placeholder="Ex.: Meme engraçado">
 
-  <main>
+        <label for="linkVideo">Link do TikTok, Instagram ou YouTube</label>
+        <input id="linkVideo" type="url" placeholder="Cole o link aqui">
 
-    <section class="hero">
+        <button id="importarLink" type="button" class="botao-secundario">
+          Verificar link
+        </button>
 
-      <span class="badge">
-        🔊 FIGURINHAS COM ÁUDIO
-      </span>
+        <div id="resultadoLink" class="resultado-link" hidden></div>
 
-      <h1>
-        Figurinhas com áudio
-      </h1>
+        <div class="separador">OU ENVIE UM VÍDEO DO CELULAR</div>
 
-      <p>
-        Encontre, escute e baixe suas figurinhas favoritas.
-      </p>
-
-
-      <div class="search">
-
+        <label for="videoArquivo">Escolher vídeo</label>
         <input
-          id="pesquisa"
-          type="search"
-          placeholder="🔎 Pesquisar figurinha..."
-          autocomplete="off"
+          id="videoArquivo"
+          name="video"
+          type="file"
+          accept="video/mp4,video/quicktime,video/webm"
+          required
         >
 
-      </div>
+        <video id="previaVideo" controls playsinline hidden></video>
 
-    </section>
+        <label for="enquadramento">Enquadramento</label>
+        <select id="enquadramento" name="framing">
+          <option value="preencher">Preencher</option>
+          <option value="zoom">Zoom</option>
+          <option value="foco">Foco automático</option>
+          <option value="inteiro">Vídeo inteiro</option>
+        </select>
 
+        <p class="aviso">O vídeo será limitado aos primeiros 15 segundos. Use apenas vídeos que você criou ou tem autorização para enviar.</p>
 
-    <section class="categorias">
+        <button type="submit" class="botao-principal" id="enviarFigurinha">
+          Enviar para aprovação
+        </button>
+      </form>
 
-      <button
-        class="categoria ativo"
-        data-categoria="todos"
-      >
-        Todas
-      </button>
+      <p id="mensagemCriar" role="status"></p>
+    </div>
+  </section>
 
-      <button
-        class="categoria"
-        data-categoria="memes"
-      >
-        😂 Memes
-      </button>
+  <section id="moderacao" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharModeracao" type="button">✕</button>
+      <h2>Moderação</h2>
+      <div id="listaPendentes"></div>
+    </div>
+  </section>
 
-      <button
-        class="categoria"
-        data-categoria="frases"
-      >
-        🗣️ Frases
-      </button>
-
-      <button
-        class="categoria"
-        data-categoria="futebol"
-      >
-        ⚽ Futebol
-      </button>
-
-      <button
-        class="categoria"
-        data-categoria="variadas"
-      >
-        🔥 Variadas
-      </button>
-
-    </section>
-
-
-    <section
-      id="figurinhas"
-      class="container"
-    >
-
-      <div class="topo">
-
-        <h2>
-          Figurinhas disponíveis
-        </h2>
-
-        <span id="contador">
-          Carregando...
-        </span>
-
-      </div>
-
-
-      <div
-        id="lista"
-        class="grid"
-      ></div>
-
-
-      <div
-        id="vazio"
-        class="vazio"
-        style="display: none;"
-      >
-
-        <div>😕</div>
-
-        <h3>
-          Nenhuma figurinha encontrada
-        </h3>
-
-        <p>
-          Tente pesquisar por outro nome.
-        </p>
-
-      </div>
-
-    </section>
-
-
-    <section
-      id="sobre"
-      class="sobre"
-    >
-
-      <h2>
-        Sobre o site
-      </h2>
-
-      <p>
-        O Figurinhas com áudio reúne figurinhas
-        divertidas com áudio em um só lugar.
-      </p>
-
-    </section>
-
-  </main>
-
-
-  <footer>
-
-    <p>
-      © 2026 Figurinhas com áudio
-    </p>
-
-    <div class="links">
-
-      <a href="#">
-        Política de Privacidade
-      </a>
-
-      <a href="#">
-        Termos de Uso
-      </a>
-
+  <section id="figurinhas" class="container">
+    <div class="topo">
+      <h2>Figurinhas disponíveis</h2>
+      <span id="contador">Carregando...</span>
     </div>
 
-  </footer>
+    <div class="grid" id="lista"></div>
 
+    <div id="vazio" class="vazio" hidden>
+      <div>😕</div>
+      <h3>Nenhuma figurinha encontrada</h3>
+      <p>Tente pesquisar por outro nome.</p>
+    </div>
+  </section>
 
-  <script src="script.js"></script>
+  <section id="sobre" class="sobre">
+    <h2>Sobre o site</h2>
+    <p>Crie e compartilhe figurinhas com áudio com a comunidade.</p>
+  </section>
+</main>
 
+<footer>
+  <p>© 2026 Figurinhas com áudio</p>
+</footer>
+
+<script src="script.js"></script>
 </body>
-
 </html>
