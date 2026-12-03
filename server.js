@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -225,7 +224,6 @@ function ipPrivado(ip) {
       return true;
     }
 
-    // Aceita somente endereços IPv6 globais 2000::/3.
     return !/^[23]/.test(normalizado);
   }
 
@@ -287,7 +285,11 @@ async function validarEnderecoDownload(urlTexto) {
     throw new Error("Endereço de download não permitido.");
   }
 
-  const escolhido = enderecos[0];
+  const escolhido = enderecos.find(item => item.family === 4);
+
+  if (!escolhido) {
+    throw new Error("Não foi encontrado um endereço IPv4 válido.");
+  }
 
   return {
     url,
@@ -301,28 +303,48 @@ async function validarEnderecoDownload(urlTexto) {
 async function requisicaoSegura(destino) {
   return new Promise((resolve, reject) => {
     const requisicao = https.request(
-      destino.url,
       {
+        hostname: destino.url.hostname,
+        port: 443,
+        path: destino.url.pathname + destino.url.search,
         method: "GET",
         headers: {
           "User-Agent": "FigurinhasComAudio/1.0"
         },
+        servername: destino.url.hostname,
+        family: destino.familia,
+        autoSelectFamily: false,
+
         lookup: (hostname, options, callback) => {
-          callback(
+          const resultado = {
+            address: destino.endereco,
+            family: destino.familia
+          };
+
+          if (!resultado.address || !resultado.family) {
+            return callback(
+              new Error("Endereço IP não encontrado.")
+            );
+          }
+
+          if (options && options.all) {
+            return callback(null, [resultado]);
+          }
+
+          return callback(
             null,
-            destino.endereco,
-            destino.familia
+            resultado.address,
+            resultado.family
           );
-        },
-        servername: destino.url.hostname
+        }
       },
-      resposta => {
-        resolve(resposta);
-      }
+      resposta => resolve(resposta)
     );
 
     requisicao.setTimeout(30000, () => {
-      requisicao.destroy(new Error("Tempo de download esgotado."));
+      requisicao.destroy(
+        new Error("Tempo de download esgotado.")
+      );
     });
 
     requisicao.on("error", reject);
