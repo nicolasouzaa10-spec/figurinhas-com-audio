@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -377,21 +378,61 @@ app.get("/api/minhas-figurinhas", autenticar, async (req, res) => {
   }
 });
 
-// ---------- PRÉVIA DE LINKS ----------
+// ---------- IMPORTAÇÃO E VALIDAÇÃO DE LINKS ----------
 
-app.post("/api/importar-link", autenticar, (req, res) => {
+app.post("/api/importar-link", autenticar, async (req, res) => {
   try {
-    const endereco = new URL(String(req.body.url || ""));
+    const endereco = new URL(String(req.body.url || "").trim());
+
+    if (endereco.protocol !== "https:") {
+      return res.status(400).json({
+        erro: "Use um link HTTPS válido."
+      });
+    }
+
     const host = endereco.hostname.toLowerCase().replace(/^www\./, "");
 
     let plataforma;
-    let embed;
+    let embed = null;
 
     if (
+      host === "tiktok.com" ||
+      host.endsWith(".tiktok.com")
+    ) {
+      plataforma = "TikTok";
+
+      if (!endereco.pathname.includes("/video/")) {
+        return res.status(400).json({
+          erro: "Não reconheci um link de vídeo do TikTok."
+        });
+      }
+
+      embed = endereco.href;
+    } else if (
+      host === "instagram.com" ||
+      host.endsWith(".instagram.com")
+    ) {
+      plataforma = "Instagram";
+
+      const caminhoValido =
+        endereco.pathname.startsWith("/p/") ||
+        endereco.pathname.startsWith("/reel/") ||
+        endereco.pathname.startsWith("/tv/");
+
+      if (!caminhoValido) {
+        return res.status(400).json({
+          erro: "Use o link de uma publicação ou Reel do Instagram."
+        });
+      }
+
+      embed = endereco.href;
+    } else if (
       host === "youtube.com" ||
       host === "m.youtube.com" ||
       host === "youtu.be"
     ) {
+      plataforma = "YouTube";
+
       let id = "";
 
       if (host === "youtu.be") {
@@ -408,33 +449,25 @@ app.post("/api/importar-link", autenticar, (req, res) => {
         });
       }
 
-      plataforma = "YouTube";
       embed = `https://www.youtube-nocookie.com/embed/${id}`;
-    } else if (
-      host === "tiktok.com" ||
-      host.endsWith(".tiktok.com")
-    ) {
-      plataforma = "TikTok";
-      embed = endereco.href;
-    } else if (
-      host === "instagram.com" ||
-      host.endsWith(".instagram.com")
-    ) {
-      plataforma = "Instagram";
-      embed = endereco.href;
     } else {
       return res.status(400).json({
         erro: "Use um link do TikTok, Instagram ou YouTube."
       });
     }
 
-    res.json({
+    return res.json({
       plataforma,
       link: endereco.href,
       embed,
-      mensagem: "Link reconhecido. Se não for possível obter o arquivo por meios oficiais, envie o vídeo pelo celular."
+      importacaoAutomatica: false,
+      mensagem:
+        `Link do ${plataforma} reconhecido. A importação automática depende de acesso oficial e autorização ao arquivo. Se não houver essa opção, envie o vídeo pelo celular.`
     });
-  } catch {
+
+  } catch (erro) {
+    console.error("Erro ao verificar link:", erro);
+
     res.status(400).json({
       erro: "Digite um link válido."
     });
