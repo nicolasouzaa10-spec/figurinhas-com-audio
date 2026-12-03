@@ -86,6 +86,7 @@
       <p>Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
 
       <form id="formCriar">
+
         <label for="tituloFigurinha">Nome da figurinha</label>
         <input
           id="tituloFigurinha"
@@ -103,6 +104,55 @@
           required
         >
 
+        <!-- PRÉVIA E EDIÇÃO -->
+        <div id="editorFigurinha" class="editor-figurinha" hidden>
+
+          <h3>Editar sua figurinha</h3>
+          <p>Veja como seu vídeo ficará antes de enviar.</p>
+
+          <div class="previa-container">
+            <div id="areaPrevia" class="area-previa">
+              <video
+                id="videoPrevia"
+                playsinline
+                controls
+                muted
+              ></video>
+            </div>
+          </div>
+
+          <p class="texto-editor">
+            Escolha como o vídeo ficará no formato da figurinha.
+          </p>
+
+          <div class="opcoes-editor">
+
+            <button
+              id="btnPreencher"
+              class="botao-principal"
+              type="button"
+            >
+              Preencher
+            </button>
+
+            <button
+              id="btnMoverVideo"
+              class="botao-secundario"
+              type="button"
+              aria-pressed="false"
+            >
+              ↔ Mover vídeo
+            </button>
+
+          </div>
+
+          <p id="mensagemEditor" role="status">
+            Escolha uma opção para ajustar seu vídeo.
+          </p>
+
+        </div>
+
+        <!-- CONFIGURAÇÃO DO ENQUADRAMENTO -->
         <label for="enquadramento">Enquadramento</label>
         <select id="enquadramento" name="framing">
           <option value="preencher">Preencher</option>
@@ -120,9 +170,23 @@
           Serão usados os primeiros 15 segundos do vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.
         </p>
 
-        <button type="submit" class="botao-principal" id="importarLink">
-          Criar figurinha
+        <button
+          type="submit"
+          class="botao-principal"
+          id="importarLink"
+        >
+          Buscar vídeo
         </button>
+
+        <button
+          type="button"
+          class="botao-principal"
+          id="enviarParaFila"
+          hidden
+        >
+          Enviar para Fila
+        </button>
+
       </form>
 
       <p id="resultadoLink" class="resultado-link" role="status"></p>
