@@ -1,4 +1,3 @@
-
 const $ = (id) => document.getElementById(id);
 
 let modoConta = "login";
@@ -87,6 +86,14 @@ async function carregarUsuario() {
     if (!usuarioAtual) return;
 
     if (usuarioAtual.tipo === "moderador") {
+      if ($("formModerador")) {
+        $("formModerador").hidden = true;
+      }
+
+      if ($("painelPendentes")) {
+        $("painelPendentes").hidden = false;
+      }
+
       abrirPainel("moderacao");
       await carregarPendentes();
       return;
@@ -106,6 +113,8 @@ async function carregarUsuario() {
   }
 }
 
+// LOGIN E CADASTRO DE USUÁRIOS
+
 async function entrarOuCadastrar(event) {
   event.preventDefault();
 
@@ -124,26 +133,84 @@ async function entrarOuCadastrar(event) {
         body: { username, password }
       });
 
-      mensagem("mensagemConta", "Login realizado!");
+      await carregarUsuario();
+
+      if (usuarioAtual?.tipo !== "moderador") {
+        fecharPainel("areaConta");
+        abrirPainel("perfil");
+      }
     } else {
       await api("/api/cadastro", {
         method: "POST",
         body: { username, password }
       });
 
-      mensagem("mensagemConta", "Conta criada! Agora você já pode entrar.");
+      mensagem("mensagemConta", "Conta criada com sucesso!");
+
       modoConta = "login";
       atualizarConta();
       return;
     }
-
-    await carregarUsuario();
-    fecharPainel("areaConta");
-    abrirPainel("perfil");
   } catch (error) {
     mensagem("mensagemConta", error.message, true);
   }
 }
+
+// LOGIN DO MODERADOR
+
+async function loginModerador(event) {
+  event.preventDefault();
+
+  const password = $("senhaModerador")?.value;
+
+  if (!password) {
+    mensagem("mensagemModerador", "Digite a senha.", true);
+    return;
+  }
+
+  const botao = $("formModerador")?.querySelector("button[type='submit']");
+
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Verificando...";
+  }
+
+  try {
+    await api("/api/moderador/login", {
+      method: "POST",
+      body: { password }
+    });
+
+    const data = await api("/api/eu");
+
+    if (data.usuario?.tipo !== "moderador") {
+      throw new Error("A sessão não foi reconhecida como moderador.");
+    }
+
+    usuarioAtual = data.usuario;
+
+    if ($("formModerador")) {
+      $("formModerador").hidden = true;
+    }
+
+    if ($("painelPendentes")) {
+      $("painelPendentes").hidden = false;
+    }
+
+    mensagem("mensagemModerador", "Login de moderador realizado!");
+
+    await carregarPendentes();
+  } catch (error) {
+    mensagem("mensagemModerador", error.message, true);
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Entrar na moderação";
+    }
+  }
+}
+
+// SAIR DA CONTA
 
 async function sair() {
   try {
@@ -153,6 +220,8 @@ async function sair() {
     alert(error.message);
   }
 }
+
+// CRIAR CARD DE FIGURINHA
 
 function criarCard(figurinha, tipo = "publica") {
   const card = document.createElement("article");
@@ -184,12 +253,14 @@ function criarCard(figurinha, tipo = "publica") {
 
   if (tipo === "minha") {
     const status = document.createElement("p");
-    status.textContent = `Status: ${figurinha.status}`;
+    status.textContent = `Status: ${figurinha.status || "pendente"}`;
     card.appendChild(status);
   }
 
   return card;
 }
+
+// FIGURINHAS PÚBLICAS
 
 async function carregarFigurinhas() {
   const lista = $("lista");
@@ -200,6 +271,7 @@ async function carregarFigurinhas() {
 
   try {
     const resposta = await api("/api/figurinhas");
+
     const figurinhas = Array.isArray(resposta)
       ? resposta
       : resposta.figurinhas || [];
@@ -222,9 +294,13 @@ async function carregarFigurinhas() {
   } catch (error) {
     console.error(error);
 
-    if (contador) contador.textContent = "Erro ao carregar";
+    if (contador) {
+      contador.textContent = "Erro ao carregar";
+    }
   }
 }
+
+// MINHAS FIGURINHAS
 
 async function carregarMinhasFigurinhas() {
   const lista = $("minhasFigurinhas");
@@ -232,6 +308,7 @@ async function carregarMinhasFigurinhas() {
 
   try {
     const resposta = await api("/api/minhas-figurinhas");
+
     const figurinhas = Array.isArray(resposta)
       ? resposta
       : resposta.figurinhas || [];
@@ -252,6 +329,8 @@ async function carregarMinhasFigurinhas() {
   }
 }
 
+// CRIAR FIGURINHA POR LINK
+
 async function criarFigurinha(event) {
   event.preventDefault();
 
@@ -269,7 +348,11 @@ async function criarFigurinha(event) {
   }
 
   if (!autorizado) {
-    mensagem("resultadoLink", "Confirme que tem autorização para usar o vídeo.", true);
+    mensagem(
+      "resultadoLink",
+      "Confirme que tem autorização para usar o vídeo.",
+      true
+    );
     return;
   }
 
@@ -309,12 +392,15 @@ async function criarFigurinha(event) {
   }
 }
 
+// LISTA DE FIGURINHAS PENDENTES
+
 async function carregarPendentes() {
   const lista = $("listaPendentes");
   if (!lista) return;
 
   try {
     const resposta = await api("/api/moderador/pendentes");
+
     const figurinhas = Array.isArray(resposta)
       ? resposta
       : resposta.figurinhas || [];
@@ -332,6 +418,7 @@ async function carregarPendentes() {
       const aprovar = document.createElement("button");
       aprovar.type = "button";
       aprovar.textContent = "Aprovar";
+
       aprovar.addEventListener("click", () => {
         moderar(figurinha.id, "aprovar");
       });
@@ -339,6 +426,7 @@ async function carregarPendentes() {
       const rejeitar = document.createElement("button");
       rejeitar.type = "button";
       rejeitar.textContent = "Rejeitar";
+
       rejeitar.addEventListener("click", () => {
         moderar(figurinha.id, "rejeitar");
       });
@@ -351,6 +439,8 @@ async function carregarPendentes() {
   }
 }
 
+// APROVAR OU REJEITAR
+
 async function moderar(id, acao) {
   try {
     await api(`/api/moderador/figurinhas/${id}/${acao}`, {
@@ -358,10 +448,13 @@ async function moderar(id, acao) {
     });
 
     await carregarPendentes();
+    await carregarFigurinhas();
   } catch (error) {
     alert(error.message);
   }
 }
+
+// PESQUISAR FIGURINHAS
 
 function filtrarFigurinhas() {
   const campo = $("pesquisa");
@@ -370,19 +463,30 @@ function filtrarFigurinhas() {
   const termo = campo.value.toLowerCase().trim();
 
   document.querySelectorAll("#lista .figurinha-card").forEach((card) => {
-    const titulo = card.querySelector("h3")?.textContent.toLowerCase() || "";
+    const titulo =
+      card.querySelector("h3")?.textContent.toLowerCase() || "";
+
     card.hidden = !titulo.includes(termo);
   });
 }
 
+// INICIALIZAÇÃO
+
 document.addEventListener("DOMContentLoaded", () => {
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
+
   $("formCriar")?.addEventListener("submit", criarFigurinha);
+
+  $("formModerador")?.addEventListener("submit", loginModerador);
 
   $("btnEntrar")?.addEventListener("click", () => {
     modoConta = "login";
     atualizarConta();
     abrirPainel("areaConta");
+  });
+
+  $("btnModerador")?.addEventListener("click", () => {
+    abrirPainel("moderacao");
   });
 
   $("linkPerfil")?.addEventListener("click", (event) => {
@@ -412,6 +516,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
 
   atualizarConta();
+
   carregarUsuario();
   carregarFigurinhas();
 });
