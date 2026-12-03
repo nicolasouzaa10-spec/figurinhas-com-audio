@@ -1,0 +1,12 @@
+{
+  "name": "figurinhas-com-audio",
+  "version": "1.0.0",
+  "description": "Site de figurinhas com áudio",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
