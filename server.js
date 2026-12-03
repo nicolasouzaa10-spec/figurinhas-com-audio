@@ -3,6 +3,8 @@ const path = require("path");
 const os = require("os");
 const fs = require("fs");
 const crypto = require("crypto");
+const dns = require("dns").promises;
+const net = require("net");
 const { execFile } = require("child_process");
 const { promisify } = require("util");
 const multer = require("multer");
@@ -135,6 +137,288 @@ async function criarUrlAssinada(caminho) {
   if (error) throw error;
 
   return data.signedUrl;
+}
+
+// ---------- SEGURANÇA DE DOWNLOAD ----------
+
+function ipPrivado(ip) {
+  if (net.isIPv4(ip)) {
+    const p = ip.split(".").map(Number);
+
+    return (
+      p[0] === 0 ||
+      p[0] === 10 ||
+      p[0] === 127 ||
+      p[0] >= 224 ||
+      (p[0] === 169 && p[1] === 254) ||
+      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && p[1] === 168) ||
+      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+      (p[0] === 198 && (p[1] === 18 || p[1] === 19))
+    );
+  }
+
+  if (net.isIPv6(ip)) {
+    const normalizado = ip.toLowerCase();
+
+    return (
+      normalizado === "::" ||
+      normalizado === "::1" ||
+      normalizado.startsWith("fc") ||
+      normalizado.startsWith("fd") ||
+      /^fe[89ab]/.test(normalizado) ||
+      normalizado.startsWith("::ffff:127.") ||
+      normalizado.startsWith("::ffff:10.") ||
+      normalizado.startsWith("::ffff:192.168.")
+    );
+  }
+
+  return true;
+}
+
+async function validarEnderecoDownload(urlTexto) {
+  const url = new URL(urlTexto);
+
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port
+  ) {
+    throw new Error("Endereço de download inválido.");
+  }
+
+  const host = url.hostname.toLowerCase();
+
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local")
+  ) {
+    throw new Error("Endereço de download não permitido.");
+  }
+
+  if (net.isIP(host)) {
+    if (ipPrivado(host)) {
+      throw new Error("Endereço de download não permitido.");
+    }
+
+    return url;
+  }
+
+  const enderecos = await dns.lookup(host, {
+    all: true,
+    verbatim: true
+  });
+
+  if (
+    !enderecos.length ||
+    enderecos.some(item => ipPrivado(item.address))
+  ) {
+    throw new Error("Endereço de download não permitido.");
+  }
+
+  return url;
+}
+
+async function baixarVideoSeguro(urlInicial) {
+  let url = await validarEnderecoDownload(urlInicial);
+
+  for (let tentativa = 0; tentativa < 4; tentativa++) {
+    const resposta = await fetch(url.href, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(30000)
+    });
+
+    if ([301, 302, 303, 307, 308].includes(resposta.status)) {
+      const local = resposta.headers.get("location");
+
+      if (!local) {
+        throw new Error("Redirecionamento inválido.");
+      }
+
+      url = await validarEnderecoDownload(
+        new URL(local, url).href
+      );
+
+      continue;
+    }
+
+    if (!resposta.ok || !resposta.body) {
+      throw new Error("Não foi possível baixar o vídeo.");
+    }
+
+    const tamanho = Number(
+      resposta.headers.get("content-length") || 0
+    );
+
+    if (tamanho > MAX_VIDEO_SIZE) {
+      throw new Error("O vídeo ultrapassa o limite de 30 MB.");
+    }
+
+    const leitor = resposta.body.getReader();
+    const partes = [];
+    let total = 0;
+
+    while (true) {
+      const { done, value } = await leitor.read();
+
+      if (done) break;
+
+      total += value.length;
+
+      if (total > MAX_VIDEO_SIZE) {
+        await leitor.cancel();
+        throw new Error("O vídeo ultrapassa o limite de 30 MB.");
+      }
+
+      partes.push(Buffer.from(value));
+    }
+
+    return Buffer.concat(partes);
+  }
+
+  throw new Error("O vídeo possui muitos redirecionamentos.");
+}
+
+// ---------- PROCESSAMENTO DE VÍDEO ----------
+
+async function processarVideo(
+  req,
+  buffer,
+  titulo,
+  enquadramento,
+  tipoVideo = "video/mp4"
+) {
+  let pasta;
+  const caminhosEnviados = [];
+
+  try {
+    const enquadramentos = [
+      "zoom",
+      "foco",
+      "preencher",
+      "inteiro"
+    ];
+
+    if (!enquadramentos.includes(enquadramento)) {
+      throw new Error("Enquadramento inválido.");
+    }
+
+    pasta = await fs.promises.mkdtemp(
+      path.join(os.tmpdir(), "figurinha-")
+    );
+
+    const entrada = path.join(pasta, "video");
+    const imagem = path.join(pasta, "imagem.webp");
+    const audio = path.join(pasta, "audio.mp3");
+
+    await fs.promises.writeFile(entrada, buffer);
+
+    const filtros = {
+      zoom: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
+      foco: "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2",
+      preencher: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
+      inteiro: "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2"
+    };
+
+    await execFileAsync(ffmpeg, [
+      "-y",
+      "-i", entrada,
+      "-t", String(MAX_DURATION),
+      "-vf", `fps=12,${filtros[enquadramento]}`,
+      "-an",
+      "-c:v", "libwebp",
+      "-quality", "60",
+      "-loop", "0",
+      imagem
+    ]);
+
+    try {
+      await execFileAsync(ffmpeg, [
+        "-y",
+        "-i", entrada,
+        "-t", String(MAX_DURATION),
+        "-map", "0:a:0",
+        "-vn",
+        "-c:a", "libmp3lame",
+        "-q:a", "4",
+        audio
+      ]);
+    } catch {
+      throw new Error("Esse vídeo não possui uma faixa de áudio compatível.");
+    }
+
+    const identificador = crypto.randomUUID();
+    const base = `${req.usuario.id}/${identificador}`;
+
+    const arquivos = [
+      {
+        caminho: `${base}.mp4`,
+        arquivo: buffer,
+        tipo: tipoVideo
+      },
+      {
+        caminho: `${base}.webp`,
+        arquivo: await fs.promises.readFile(imagem),
+        tipo: "image/webp"
+      },
+      {
+        caminho: `${base}.mp3`,
+        arquivo: await fs.promises.readFile(audio),
+        tipo: "audio/mpeg"
+      }
+    ];
+
+    for (const item of arquivos) {
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(item.caminho, item.arquivo, {
+          contentType: item.tipo,
+          upsert: false
+        });
+
+      if (error) throw error;
+
+      caminhosEnviados.push(item.caminho);
+    }
+
+    const { data, error } = await supabase
+      .from("stickers")
+      .insert({
+        user_id: req.usuario.id,
+        title: titulo,
+        video_url: arquivos[0].caminho,
+        image_url: arquivos[1].caminho,
+        audio_url: arquivos[2].caminho,
+        duration_seconds: MAX_DURATION,
+        framing: enquadramento,
+        status: "pending"
+      })
+      .select("id, title, status")
+      .single();
+
+    if (error) throw error;
+
+    return data;
+
+  } catch (erro) {
+    if (caminhosEnviados.length) {
+      await supabase.storage
+        .from(BUCKET)
+        .remove(caminhosEnviados);
+    }
+
+    throw erro;
+
+  } finally {
+    if (pasta) {
+      await fs.promises.rm(pasta, {
+        recursive: true,
+        force: true
+      });
+    }
+  }
 }
 
 // ---------- CADASTRO ----------
@@ -377,11 +661,25 @@ app.get("/api/minhas-figurinhas", autenticar, async (req, res) => {
   }
 });
 
-// ---------- IMPORTAÇÃO E VALIDAÇÃO DE LINKS ----------
+// ---------- IMPORTAÇÃO TIKTOK E INSTAGRAM ----------
 
 app.post("/api/importar-link", autenticar, async (req, res) => {
   try {
-    const endereco = new URL(String(req.body.url || "").trim());
+    if (!process.env.FASTSAVER_API_KEY) {
+      return res.status(500).json({
+        erro: "A chave da FastSaver não está configurada no Render."
+      });
+    }
+
+    if (req.body.autorizado !== true) {
+      return res.status(400).json({
+        erro: "Confirme que você tem autorização para usar este vídeo."
+      });
+    }
+
+    const endereco = new URL(
+      String(req.body.url || "").trim()
+    );
 
     if (
       endereco.protocol !== "https:" ||
@@ -396,122 +694,96 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
 
     const host = endereco.hostname.toLowerCase().replace(/^www\./, "");
 
+    const tiktok =
+      host === "tiktok.com" ||
+      host.endsWith(".tiktok.com");
+
+    const instagram =
+      host === "instagram.com" ||
+      host.endsWith(".instagram.com");
+
     let plataforma;
-    let embed = null;
 
-    // TIKTOK
-
-    const dominiosTikTok = [
-      "tiktok.com",
-      "vt.tiktok.com",
-      "vm.tiktok.com",
-      "m.tiktok.com"
-    ];
-
-    if (dominiosTikTok.includes(host)) {
+    if (tiktok) {
       plataforma = "TikTok";
-
-      const caminho = endereco.pathname;
-
-      const linkCompleto =
-        /^\/@[^/]+\/video\/\d+\/?$/.test(caminho);
-
-      const linkCurto =
-        (host === "vt.tiktok.com" ||
-         host === "vm.tiktok.com") &&
-        /^\/[a-zA-Z0-9]+\/?$/.test(caminho);
-
-      const linkCompartilhado =
-        host === "tiktok.com" &&
-        /^\/t\/[a-zA-Z0-9]+\/?$/.test(caminho);
-
-      if (!linkCompleto && !linkCurto && !linkCompartilhado) {
-        return res.status(400).json({
-          erro: "Não reconheci um link de vídeo do TikTok. Copie o link usando a opção Compartilhar do vídeo."
-        });
-      }
-
-      embed = endereco.href;
-
-    // INSTAGRAM
-
-    } else if (host === "instagram.com") {
+    } else if (instagram) {
       plataforma = "Instagram";
-
-      const caminhoValido =
-        endereco.pathname.startsWith("/p/") ||
-        endereco.pathname.startsWith("/reel/") ||
-        endereco.pathname.startsWith("/tv/");
-
-      if (!caminhoValido) {
-        return res.status(400).json({
-          erro: "Use o link de uma publicação ou Reel do Instagram."
-        });
-      }
-
-      embed = endereco.href;
-
-    // YOUTUBE
-
-    } else if (
-      host === "youtube.com" ||
-      host === "m.youtube.com" ||
-      host === "youtu.be"
-    ) {
-      plataforma = "YouTube";
-
-      let id = "";
-
-      if (host === "youtu.be") {
-        id = endereco.pathname.slice(1);
-      } else if (endereco.pathname === "/watch") {
-        id = endereco.searchParams.get("v") || "";
-      } else {
-        id = endereco.pathname.split("/").pop();
-      }
-
-      if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) {
-        return res.status(400).json({
-          erro: "Link do YouTube inválido."
-        });
-      }
-
-      embed = `https://www.youtube-nocookie.com/embed/${id}`;
-
     } else {
       return res.status(400).json({
-        erro: "Use um link do TikTok, Instagram ou YouTube."
+        erro: "Use um link do TikTok ou Instagram."
       });
     }
 
-    return res.json({
+    const resposta = await fetch(
+      "https://api.fastsaver.io/v1/fetch?url=" +
+      encodeURIComponent(endereco.href),
+      {
+        headers: {
+          "X-Api-Key": process.env.FASTSAVER_API_KEY
+        },
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+
+    const resultado = await resposta.json();
+
+    if (!resposta.ok || resultado.ok !== true) {
+      return res.status(400).json({
+        erro: "Não foi possível obter esse vídeo. Ele pode estar privado, removido ou indisponível."
+      });
+    }
+
+    if (
+      resultado.type !== "video" ||
+      typeof resultado.download_url !== "string"
+    ) {
+      return res.status(400).json({
+        erro: "Esse link não contém um vídeo compatível."
+      });
+    }
+
+    const video = await baixarVideoSeguro(
+      resultado.download_url
+    );
+
+    const titulo = String(
+      req.body.title || resultado.caption || "Minha figurinha"
+    ).trim().slice(0, 80);
+
+    const enquadramento = String(
+      req.body.framing || "preencher"
+    );
+
+    const figurinha = await processarVideo(
+      req,
+      video,
+      titulo,
+      enquadramento,
+      "video/mp4"
+    );
+
+    res.json({
+      mensagem: "Figurinha criada e enviada para aprovação!",
       plataforma,
-      link: endereco.href,
-      embed,
-      importacaoAutomatica: false,
-      mensagem:
-        `Link do ${plataforma} reconhecido! Para criar a figurinha, envie o vídeo pelo celular enquanto a importação automática não está disponível.`
+      figurinha
     });
 
   } catch (erro) {
-    console.error("Erro ao verificar link:", erro);
+    console.error("Erro na importação:", erro);
 
-    return res.status(400).json({
-      erro: "Digite um link válido."
+    res.status(400).json({
+      erro: erro.message || "Não foi possível importar o vídeo."
     });
   }
 });
 
-// ---------- ENVIAR FIGURINHA ----------
+// ---------- ENVIAR VÍDEO DO CELULAR ----------
 
 app.post(
   "/api/figurinhas",
   autenticar,
   upload.single("video"),
   async (req, res) => {
-    let pastaTemporaria;
-    let caminhosEnviados = [];
-
     try {
       if (!req.file) {
         return res.status(400).json({
@@ -519,146 +791,33 @@ app.post(
         });
       }
 
-      const titulo = String(req.body.title || "Minha figurinha")
-        .trim()
-        .slice(0, 80);
+      const titulo = String(
+        req.body.title || "Minha figurinha"
+      ).trim().slice(0, 80);
 
       const enquadramento = String(
         req.body.framing || "preencher"
       );
 
-      const enquadramentos = [
-        "zoom",
-        "foco",
-        "preencher",
-        "inteiro"
-      ];
-
-      if (!enquadramentos.includes(enquadramento)) {
-        return res.status(400).json({
-          erro: "Enquadramento inválido."
-        });
-      }
-
-      pastaTemporaria = await fs.promises.mkdtemp(
-        path.join(os.tmpdir(), "figurinha-")
+      const figurinha = await processarVideo(
+        req,
+        req.file.buffer,
+        titulo,
+        enquadramento,
+        req.file.mimetype
       );
-
-      const entrada = path.join(pastaTemporaria, "video");
-      const imagem = path.join(pastaTemporaria, "imagem.webp");
-      const audio = path.join(pastaTemporaria, "audio.mp3");
-
-      await fs.promises.writeFile(entrada, req.file.buffer);
-
-      const filtros = {
-        zoom: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
-        foco: "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2",
-        preencher: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
-        inteiro: "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2"
-      };
-
-      await execFileAsync(ffmpeg, [
-        "-y",
-        "-i", entrada,
-        "-t", String(MAX_DURATION),
-        "-vf", `fps=12,${filtros[enquadramento]}`,
-        "-an",
-        "-c:v", "libwebp",
-        "-quality", "60",
-        "-loop", "0",
-        imagem
-      ]);
-
-      await execFileAsync(ffmpeg, [
-        "-y",
-        "-i", entrada,
-        "-t", String(MAX_DURATION),
-        "-map", "0:a:0",
-        "-vn",
-        "-c:a", "libmp3lame",
-        "-q:a", "4",
-        audio
-      ]);
-
-      const identificador = crypto.randomUUID();
-      const base = `${req.usuario.id}/${identificador}`;
-
-      const videoPath = `${base}.mp4`;
-      const imagePath = `${base}.webp`;
-      const audioPath = `${base}.mp3`;
-
-      const arquivos = [
-        {
-          caminho: videoPath,
-          arquivo: req.file.buffer,
-          tipo: req.file.mimetype
-        },
-        {
-          caminho: imagePath,
-          arquivo: await fs.promises.readFile(imagem),
-          tipo: "image/webp"
-        },
-        {
-          caminho: audioPath,
-          arquivo: await fs.promises.readFile(audio),
-          tipo: "audio/mpeg"
-        }
-      ];
-
-      for (const item of arquivos) {
-        const { error } = await supabase.storage
-          .from(BUCKET)
-          .upload(item.caminho, item.arquivo, {
-            contentType: item.tipo,
-            upsert: false
-          });
-
-        if (error) throw error;
-
-        caminhosEnviados.push(item.caminho);
-      }
-
-      const { data, error } = await supabase
-        .from("stickers")
-        .insert({
-          user_id: req.usuario.id,
-          title: titulo,
-          video_url: videoPath,
-          image_url: imagePath,
-          audio_url: audioPath,
-          duration_seconds: MAX_DURATION,
-          framing: enquadramento,
-          status: "pending"
-        })
-        .select("id, title, status")
-        .single();
-
-      if (error) throw error;
 
       res.json({
         mensagem: "Figurinha enviada para aprovação!",
-        figurinha: data
+        figurinha
       });
 
     } catch (erro) {
       console.error("Erro ao criar figurinha:", erro);
 
-      if (caminhosEnviados.length) {
-        await supabase.storage
-          .from(BUCKET)
-          .remove(caminhosEnviados);
-      }
-
-      res.status(500).json({
-        erro: "Não foi possível criar a figurinha. Verifique se o vídeo possui áudio."
+      res.status(400).json({
+        erro: erro.message || "Não foi possível criar a figurinha."
       });
-    } finally {
-      if (pastaTemporaria) {
-        await fs.promises.rm(pastaTemporaria, {
-          recursive: true,
-          force: true
-        });
-      }
     }
   }
 );
