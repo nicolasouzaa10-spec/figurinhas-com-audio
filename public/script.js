@@ -1,3 +1,4 @@
+
 let figurinhas = [];
 let categoriaAtual = "todos";
 
@@ -9,127 +10,108 @@ const vazio = document.getElementById("vazio");
 async function carregarFigurinhas() {
   try {
     const resposta = await fetch("/api/figurinhas");
+    if (!resposta.ok) throw new Error("Falha ao carregar");
+
     figurinhas = await resposta.json();
-
     renderizar();
-
   } catch (erro) {
-    console.error("Erro ao carregar figurinhas:", erro);
-
+    console.error("Erro:", erro);
     figurinhas = [];
     renderizar();
   }
 }
 
-
 function renderizar() {
-
-  const termo = pesquisa.value
-    .toLowerCase()
-    .trim();
+  const termo = pesquisa.value.toLowerCase().trim();
 
   const filtradas = figurinhas.filter(figurinha => {
+    const nome = figurinha.nome.toLowerCase();
 
-    const combinaNome =
-      figurinha.nome
-        .toLowerCase()
-        .includes(termo);
-
-    let combinaCategoria = true;
-
-    if (categoriaAtual !== "todos") {
-      combinaCategoria =
-        figurinha.nome
-          .toLowerCase()
-          .includes(categoriaAtual);
-    }
+    const combinaNome = nome.includes(termo);
+    const combinaCategoria =
+      categoriaAtual === "todos" ||
+      nome.includes(categoriaAtual);
 
     return combinaNome && combinaCategoria;
   });
 
-
   lista.innerHTML = "";
+  vazio.style.display = filtradas.length ? "none" : "block";
 
+  filtradas.forEach(figurinha => {
+    const card = document.createElement("article");
+    card.className = "card";
 
-  if (filtradas.length === 0) {
+    const imagem = document.createElement("img");
+    imagem.className = "card-img";
+    imagem.src = figurinha.imagem;
+    imagem.alt = figurinha.nome;
+    imagem.loading = "lazy";
 
-    vazio.style.display = "block";
+    const titulo = document.createElement("h3");
+    titulo.textContent = figurinha.nome;
 
-  } else {
+    const botao = document.createElement("button");
+    botao.className = "audio-btn";
+    botao.type = "button";
+    botao.textContent = "🔊 Ouvir áudio";
 
-    vazio.style.display = "none";
+    const audio = document.createElement("audio");
+    audio.src = figurinha.audio;
+    audio.preload = "none";
 
-    filtradas.forEach(figurinha => {
+    botao.addEventListener("click", async () => {
+      if (audio.paused) {
+        document.querySelectorAll("audio").forEach(outro => {
+          if (outro !== audio) {
+            outro.pause();
+            outro.currentTime = 0;
+          }
+        });
 
-      const card = document.createElement("article");
+        document.querySelectorAll(".audio-btn").forEach(outro => {
+          if (outro !== botao) {
+            outro.textContent = "🔊 Ouvir áudio";
+          }
+        });
 
-      card.className = "card";
-
-      card.innerHTML = `
-        <img
-          class="card-img"
-          src="${figurinha.imagem}"
-          alt="${escaparHTML(figurinha.nome)}"
-          loading="lazy"
-        >
-
-        <h3>
-          ${escaparHTML(figurinha.nome)}
-        </h3>
-
-        <audio
-          controls
-          preload="none"
-        >
-          <source
-            src="${figurinha.audio}"
-            type="audio/mpeg"
-          >
-
-          Seu navegador não suporta áudio.
-        </audio>
-      `;
-
-      lista.appendChild(card);
+        try {
+          await audio.play();
+          botao.textContent = "⏸️ Pausar áudio";
+        } catch (erro) {
+          botao.textContent = "Erro ao reproduzir";
+          console.error("Erro no áudio:", erro);
+        }
+      } else {
+        audio.pause();
+        botao.textContent = "🔊 Ouvir áudio";
+      }
     });
-  }
 
+    audio.addEventListener("ended", () => {
+      botao.textContent = "🔊 Ouvir áudio";
+    });
+
+    card.append(imagem, titulo, botao, audio);
+    lista.appendChild(card);
+  });
 
   contador.textContent =
     `${filtradas.length} figurinha${filtradas.length === 1 ? "" : "s"}`;
 }
 
-
-function escaparHTML(texto) {
-
-  const div = document.createElement("div");
-
-  div.textContent = texto;
-
-  return div.innerHTML;
-}
-
-
 pesquisa.addEventListener("input", renderizar);
 
-
-document.querySelectorAll(".categoria")
-  .forEach(botao => {
-
-    botao.addEventListener("click", () => {
-
-      document
-        .querySelectorAll(".categoria")
-        .forEach(b => b.classList.remove("ativo"));
-
-      botao.classList.add("ativo");
-
-      categoriaAtual =
-        botao.dataset.categoria;
-
-      renderizar();
+document.querySelectorAll(".categoria").forEach(botao => {
+  botao.addEventListener("click", () => {
+    document.querySelectorAll(".categoria").forEach(item => {
+      item.classList.remove("ativo");
     });
-  });
 
+    botao.classList.add("ativo");
+    categoriaAtual = botao.dataset.categoria;
+    renderizar();
+  });
+});
 
 carregarFigurinhas();
