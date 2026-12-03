@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -5,9 +6,9 @@ const fs = require("fs");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const net = require("net");
+const https = require("https");
 const { execFile } = require("child_process");
 const { promisify } = require("util");
-const multer = require("multer");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { createClient } = require("@supabase/supabase-js");
@@ -29,6 +30,10 @@ if (
   throw new Error("Configure as variáveis de ambiente no Render.");
 }
 
+if (process.env.JWT_SECRET.length < 32) {
+  throw new Error("JWT_SECRET precisa ter pelo menos 32 caracteres.");
+}
+
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SECRET_KEY,
@@ -42,28 +47,13 @@ const supabase = createClient(
 
 const ffmpeg = require("ffmpeg-static");
 
+if (!ffmpeg) {
+  throw new Error("FFmpeg não foi encontrado.");
+}
+
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: MAX_VIDEO_SIZE
-  },
-  fileFilter: (req, file, cb) => {
-    const tipos = [
-      "video/mp4",
-      "video/quicktime",
-      "video/webm"
-    ];
-
-    if (!tipos.includes(file.mimetype)) {
-      return cb(new Error("Envie um vídeo MP4, MOV ou WebM."));
-    }
-
-    cb(null, true);
-  }
-});
 
 // ---------- SESSÃO ----------
 
@@ -74,13 +64,24 @@ function criarCookie(res, dados) {
     { expiresIn: "7d" }
   );
 
-  const secure = process.env.NODE_ENV === "production"
-    ? "; Secure"
-    : "";
+  const secure =
+    process.env.NODE_ENV === "production" ||
+    process.env.RENDER === "true";
 
   res.setHeader(
     "Set-Cookie",
-    `sessao=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`
+    `sessao=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure ? "; Secure" : ""}`
+  );
+}
+
+function limparCookie(res) {
+  const secure =
+    process.env.NODE_ENV === "production" ||
+    process.env.RENDER === "true";
+
+  res.setHeader(
+    "Set-Cookie",
+    `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`
   );
 }
 
@@ -127,6 +128,43 @@ function moderador(req, res, next) {
   });
 }
 
+// ---------- LIMITE DE TENTATIVAS DO MODERADOR ----------
+
+const tentativasModerador = new Map();
+
+function limitarLoginModerador(req, res, next) {
+  const ip = req.ip || req.socket.remoteAddress;
+  const agora = Date.now();
+  const janela = 15 * 60 * 1000;
+  const limite = 5;
+
+  let registro = tentativasModerador.get(ip);
+
+  if (!registro || agora - registro.inicio > janela) {
+    registro = {
+      inicio: agora,
+      quantidade: 0
+    };
+  }
+
+  if (registro.quantidade >= limite) {
+    const restante = Math.ceil(
+      (janela - (agora - registro.inicio)) / 1000
+    );
+
+    return res.status(429).json({
+      erro: `Muitas tentativas. Aguarde ${restante} segundos.`
+    });
+  }
+
+  registro.quantidade++;
+  tentativasModerador.set(ip, registro);
+
+  next();
+}
+
+// ---------- STORAGE ----------
+
 async function criarUrlAssinada(caminho) {
   if (!caminho) return null;
 
@@ -139,7 +177,7 @@ async function criarUrlAssinada(caminho) {
   return data.signedUrl;
 }
 
-// ---------- SEGURANÇA DE DOWNLOAD ----------
+// ---------- VALIDAÇÃO DE IP ----------
 
 function ipPrivado(ip) {
   if (net.isIPv4(ip)) {
@@ -150,34 +188,60 @@ function ipPrivado(ip) {
       p[0] === 10 ||
       p[0] === 127 ||
       p[0] >= 224 ||
+      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
       (p[0] === 169 && p[1] === 254) ||
       (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
       (p[0] === 192 && p[1] === 168) ||
-      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19))
+      (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
+      (p[0] === 192 && p[1] === 0 && p[2] === 2) ||
+      (p[0] === 192 && p[1] === 88 && p[2] === 99) ||
+      (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
+      (p[0] === 198 && p[1] === 51 && p[2] === 100) ||
+      (p[0] === 203 && p[1] === 0 && p[2] === 113)
     );
   }
 
   if (net.isIPv6(ip)) {
     const normalizado = ip.toLowerCase();
 
-    return (
+    if (normalizado.startsWith("::ffff:")) {
+      const convertido = normalizado.slice(7);
+
+      if (net.isIPv4(convertido)) {
+        return ipPrivado(convertido);
+      }
+
+      return true;
+    }
+
+    if (
       normalizado === "::" ||
       normalizado === "::1" ||
       normalizado.startsWith("fc") ||
       normalizado.startsWith("fd") ||
       /^fe[89ab]/.test(normalizado) ||
-      normalizado.startsWith("::ffff:127.") ||
-      normalizado.startsWith("::ffff:10.") ||
-      normalizado.startsWith("::ffff:192.168.")
-    );
+      normalizado.startsWith("2001:db8:")
+    ) {
+      return true;
+    }
+
+    // Aceita somente endereços IPv6 globais 2000::/3.
+    return !/^[23]/.test(normalizado);
   }
 
   return true;
 }
 
+// ---------- VALIDAÇÃO DO DOWNLOAD ----------
+
 async function validarEnderecoDownload(urlTexto) {
-  const url = new URL(urlTexto);
+  let url;
+
+  try {
+    url = new URL(urlTexto);
+  } catch {
+    throw new Error("Endereço de download inválido.");
+  }
 
   if (
     url.protocol !== "https:" ||
@@ -188,9 +252,10 @@ async function validarEnderecoDownload(urlTexto) {
     throw new Error("Endereço de download inválido.");
   }
 
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
 
   if (
+    !host ||
     host === "localhost" ||
     host.endsWith(".localhost") ||
     host.endsWith(".local")
@@ -203,7 +268,11 @@ async function validarEnderecoDownload(urlTexto) {
       throw new Error("Endereço de download não permitido.");
     }
 
-    return url;
+    return {
+      url,
+      endereco: host,
+      familia: net.isIP(host)
+    };
   }
 
   const enderecos = await dns.lookup(host, {
@@ -218,67 +287,156 @@ async function validarEnderecoDownload(urlTexto) {
     throw new Error("Endereço de download não permitido.");
   }
 
-  return url;
+  const escolhido = enderecos[0];
+
+  return {
+    url,
+    endereco: escolhido.address,
+    familia: escolhido.family
+  };
+}
+
+// ---------- DOWNLOAD COM IP FIXADO ----------
+
+async function requisicaoSegura(destino) {
+  return new Promise((resolve, reject) => {
+    const requisicao = https.request(
+      destino.url,
+      {
+        method: "GET",
+        headers: {
+          "User-Agent": "FigurinhasComAudio/1.0"
+        },
+        lookup: (hostname, options, callback) => {
+          callback(
+            null,
+            destino.endereco,
+            destino.familia
+          );
+        },
+        servername: destino.url.hostname
+      },
+      resposta => {
+        resolve(resposta);
+      }
+    );
+
+    requisicao.setTimeout(30000, () => {
+      requisicao.destroy(new Error("Tempo de download esgotado."));
+    });
+
+    requisicao.on("error", reject);
+    requisicao.end();
+  });
 }
 
 async function baixarVideoSeguro(urlInicial) {
-  let url = await validarEnderecoDownload(urlInicial);
+  let destino = await validarEnderecoDownload(urlInicial);
 
   for (let tentativa = 0; tentativa < 4; tentativa++) {
-    const resposta = await fetch(url.href, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(30000)
-    });
+    const resposta = await requisicaoSegura(destino);
 
-    if ([301, 302, 303, 307, 308].includes(resposta.status)) {
-      const local = resposta.headers.get("location");
+    if ([301, 302, 303, 307, 308].includes(resposta.statusCode)) {
+      const local = resposta.headers.location;
+
+      resposta.resume();
 
       if (!local) {
         throw new Error("Redirecionamento inválido.");
       }
 
-      url = await validarEnderecoDownload(
-        new URL(local, url).href
+      destino = await validarEnderecoDownload(
+        new URL(local, destino.url).href
       );
 
       continue;
     }
 
-    if (!resposta.ok || !resposta.body) {
+    if (
+      resposta.statusCode < 200 ||
+      resposta.statusCode >= 300
+    ) {
+      resposta.resume();
       throw new Error("Não foi possível baixar o vídeo.");
     }
 
     const tamanho = Number(
-      resposta.headers.get("content-length") || 0
+      resposta.headers["content-length"] || 0
     );
 
     if (tamanho > MAX_VIDEO_SIZE) {
+      resposta.destroy();
       throw new Error("O vídeo ultrapassa o limite de 30 MB.");
     }
 
-    const leitor = resposta.body.getReader();
     const partes = [];
     let total = 0;
 
-    while (true) {
-      const { done, value } = await leitor.read();
+    try {
+      for await (const parte of resposta) {
+        total += parte.length;
 
-      if (done) break;
+        if (total > MAX_VIDEO_SIZE) {
+          resposta.destroy();
+          throw new Error("O vídeo ultrapassa o limite de 30 MB.");
+        }
 
-      total += value.length;
-
-      if (total > MAX_VIDEO_SIZE) {
-        await leitor.cancel();
-        throw new Error("O vídeo ultrapassa o limite de 30 MB.");
+        partes.push(Buffer.from(parte));
       }
-
-      partes.push(Buffer.from(value));
+    } catch (erro) {
+      throw erro;
     }
 
-    return Buffer.concat(partes);
+    const tipo = String(
+      resposta.headers["content-type"] || ""
+    ).split(";")[0].trim().toLowerCase();
+
+    return {
+      buffer: Buffer.concat(partes),
+      tipo
+    };
   }
 
   throw new Error("O vídeo possui muitos redirecionamentos.");
+}
+
+// ---------- DURAÇÃO DO VÍDEO ----------
+
+async function obterDuracaoVideo(entrada) {
+  let saida = "";
+
+  try {
+    await execFileAsync(ffmpeg, [
+      "-hide_banner",
+      "-i",
+      entrada
+    ]);
+  } catch (erro) {
+    saida = String(erro.stderr || "");
+  }
+
+  const resultado = saida.match(
+    /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/
+  );
+
+  if (!resultado) {
+    throw new Error("Não foi possível identificar a duração do vídeo.");
+  }
+
+  const horas = Number(resultado[1]);
+  const minutos = Number(resultado[2]);
+  const segundos = Number(resultado[3]);
+
+  const duracao =
+    horas * 3600 +
+    minutos * 60 +
+    segundos;
+
+  if (!Number.isFinite(duracao) || duracao <= 0) {
+    throw new Error("A duração do vídeo é inválida.");
+  }
+
+  return Math.min(duracao, MAX_DURATION);
 }
 
 // ---------- PROCESSAMENTO DE VÍDEO ----------
@@ -288,12 +446,20 @@ async function processarVideo(
   buffer,
   titulo,
   enquadramento,
-  tipoVideo = "video/mp4"
+  tipoVideo = "application/octet-stream"
 ) {
   let pasta;
   const caminhosEnviados = [];
 
   try {
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+      throw new Error("O vídeo está vazio ou inválido.");
+    }
+
+    if (buffer.length > MAX_VIDEO_SIZE) {
+      throw new Error("O vídeo ultrapassa o limite de 30 MB.");
+    }
+
     const enquadramentos = [
       "zoom",
       "foco",
@@ -314,6 +480,8 @@ async function processarVideo(
     const audio = path.join(pasta, "audio.mp3");
 
     await fs.promises.writeFile(entrada, buffer);
+
+    const duracao = await obterDuracaoVideo(entrada);
 
     const filtros = {
       zoom: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
@@ -391,7 +559,7 @@ async function processarVideo(
         video_url: arquivos[0].caminho,
         image_url: arquivos[1].caminho,
         audio_url: arquivos[2].caminho,
-        duration_seconds: MAX_DURATION,
+        duration_seconds: duracao,
         framing: enquadramento,
         status: "pending"
       })
@@ -404,9 +572,13 @@ async function processarVideo(
 
   } catch (erro) {
     if (caminhosEnviados.length) {
-      await supabase.storage
+      const { error } = await supabase.storage
         .from(BUCKET)
         .remove(caminhosEnviados);
+
+      if (error) {
+        console.error("Erro ao limpar arquivos:", error);
+      }
     }
 
     throw erro;
@@ -425,7 +597,7 @@ async function processarVideo(
 
 app.post("/api/cadastro", async (req, res) => {
   try {
-    let { username, password } = req.body;
+    let { username, password } = req.body || {};
 
     username = String(username || "")
       .trim()
@@ -440,9 +612,9 @@ app.post("/api/cadastro", async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 128) {
       return res.status(400).json({
-        erro: "A senha precisa ter pelo menos 8 caracteres."
+        erro: "A senha precisa ter entre 8 e 128 caracteres."
       });
     }
 
@@ -477,6 +649,7 @@ app.post("/api/cadastro", async (req, res) => {
       mensagem: "Cadastro realizado!",
       usuario: data
     });
+
   } catch (erro) {
     console.error("Erro no cadastro:", erro);
 
@@ -490,12 +663,12 @@ app.post("/api/cadastro", async (req, res) => {
 
 app.post("/api/login", async (req, res) => {
   try {
-    const username = "@" + String(req.body.username || "")
+    const username = "@" + String(req.body?.username || "")
       .trim()
       .replace(/^@/, "")
       .toLowerCase();
 
-    const password = String(req.body.password || "");
+    const password = String(req.body?.password || "");
 
     const { data, error } = await supabase
       .from("profiles")
@@ -533,6 +706,7 @@ app.post("/api/login", async (req, res) => {
         username: data.username
       }
     });
+
   } catch (erro) {
     console.error("Erro no login:", erro);
 
@@ -544,31 +718,43 @@ app.post("/api/login", async (req, res) => {
 
 // ---------- LOGIN DO MODERADOR ----------
 
-app.post("/api/moderador/login", (req, res) => {
-  const senha = String(req.body.password || "");
+app.post(
+  "/api/moderador/login",
+  limitarLoginModerador,
+  (req, res) => {
+    const senha = String(req.body?.password || "");
+    const senhaConfigurada = process.env.MODERATOR_PASSWORD;
 
-  if (senha !== process.env.MODERATOR_PASSWORD) {
-    return res.status(401).json({
-      erro: "Senha do moderador incorreta."
+    const hashRecebido = crypto
+      .createHash("sha256")
+      .update(senha)
+      .digest();
+
+    const hashCorreto = crypto
+      .createHash("sha256")
+      .update(senhaConfigurada)
+      .digest();
+
+    if (!crypto.timingSafeEqual(hashRecebido, hashCorreto)) {
+      return res.status(401).json({
+        erro: "Senha do moderador incorreta."
+      });
+    }
+
+    criarCookie(res, {
+      tipo: "moderador"
+    });
+
+    res.json({
+      mensagem: "Login de moderador realizado!"
     });
   }
-
-  criarCookie(res, {
-    tipo: "moderador"
-  });
-
-  res.json({
-    mensagem: "Login de moderador realizado!"
-  });
-});
+);
 
 // ---------- SAIR ----------
 
 app.post("/api/logout", (req, res) => {
-  res.setHeader(
-    "Set-Cookie",
-    "sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
-  );
+  limparCookie(res);
 
   res.json({
     mensagem: "Você saiu da sua conta."
@@ -630,6 +816,7 @@ app.get("/api/perfil/:username", async (req, res) => {
       perfil,
       figurinhas: resultado
     });
+
   } catch (erro) {
     console.error("Erro no perfil:", erro);
 
@@ -652,6 +839,7 @@ app.get("/api/minhas-figurinhas", autenticar, async (req, res) => {
     if (error) throw error;
 
     res.json(data || []);
+
   } catch (erro) {
     console.error(erro);
 
@@ -671,15 +859,21 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       });
     }
 
-    if (req.body.autorizado !== true) {
+    if (req.body?.autorizado !== true) {
       return res.status(400).json({
         erro: "Confirme que você tem autorização para usar este vídeo."
       });
     }
 
-    const endereco = new URL(
-      String(req.body.url || "").trim()
-    );
+    let endereco;
+
+    try {
+      endereco = new URL(String(req.body?.url || "").trim());
+    } catch {
+      return res.status(400).json({
+        erro: "Link inválido."
+      });
+    }
 
     if (
       endereco.protocol !== "https:" ||
@@ -692,7 +886,9 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       });
     }
 
-    const host = endereco.hostname.toLowerCase().replace(/^www\./, "");
+    const host = endereco.hostname
+      .toLowerCase()
+      .replace(/^www\./, "");
 
     const tiktok =
       host === "tiktok.com" ||
@@ -725,7 +921,7 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       }
     );
 
-    const resultado = await resposta.json();
+    const resultado = await resposta.json().catch(() => ({}));
 
     if (!resposta.ok || resultado.ok !== true) {
       return res.status(400).json({
@@ -742,24 +938,41 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       });
     }
 
-    const video = await baixarVideoSeguro(
+    const download = await baixarVideoSeguro(
       resultado.download_url
     );
 
+    const tiposPermitidos = [
+      "video/mp4",
+      "video/quicktime",
+      "video/webm",
+      "application/octet-stream"
+    ];
+
+    const tipoVideo = tiposPermitidos.includes(download.tipo)
+      ? download.tipo
+      : "application/octet-stream";
+
     const titulo = String(
-      req.body.title || resultado.caption || "Minha figurinha"
+      req.body?.title || resultado.caption || "Minha figurinha"
     ).trim().slice(0, 80);
 
+    if (!titulo) {
+      return res.status(400).json({
+        erro: "Digite um nome para a figurinha."
+      });
+    }
+
     const enquadramento = String(
-      req.body.framing || "preencher"
+      req.body?.framing || "preencher"
     );
 
     const figurinha = await processarVideo(
       req,
-      video,
+      download.buffer,
       titulo,
       enquadramento,
-      "video/mp4"
+      tipoVideo
     );
 
     res.json({
@@ -776,51 +989,6 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
     });
   }
 });
-
-// ---------- ENVIAR VÍDEO DO CELULAR ----------
-
-app.post(
-  "/api/figurinhas",
-  autenticar,
-  upload.single("video"),
-  async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({
-          erro: "Selecione um vídeo."
-        });
-      }
-
-      const titulo = String(
-        req.body.title || "Minha figurinha"
-      ).trim().slice(0, 80);
-
-      const enquadramento = String(
-        req.body.framing || "preencher"
-      );
-
-      const figurinha = await processarVideo(
-        req,
-        req.file.buffer,
-        titulo,
-        enquadramento,
-        req.file.mimetype
-      );
-
-      res.json({
-        mensagem: "Figurinha enviada para aprovação!",
-        figurinha
-      });
-
-    } catch (erro) {
-      console.error("Erro ao criar figurinha:", erro);
-
-      res.status(400).json({
-        erro: erro.message || "Não foi possível criar a figurinha."
-      });
-    }
-  }
-);
 
 // ---------- FIGURINHAS PÚBLICAS ----------
 
@@ -844,6 +1012,7 @@ app.get("/api/figurinhas", async (req, res) => {
     );
 
     res.json(resultado);
+
   } catch (erro) {
     console.error("Erro ao listar figurinhas:", erro);
 
@@ -875,6 +1044,7 @@ app.get("/api/moderador/pendentes", moderador, async (req, res) => {
     );
 
     res.json(resultado);
+
   } catch (erro) {
     console.error("Erro na moderação:", erro);
 
@@ -883,6 +1053,8 @@ app.get("/api/moderador/pendentes", moderador, async (req, res) => {
     });
   }
 });
+
+// ---------- APROVAR ----------
 
 app.post(
   "/api/moderador/figurinhas/:id/aprovar",
@@ -906,6 +1078,7 @@ app.post(
       res.json({
         mensagem: "Figurinha aprovada!"
       });
+
     } catch (erro) {
       console.error(erro);
 
@@ -915,6 +1088,8 @@ app.post(
     }
   }
 );
+
+// ---------- REJEITAR ----------
 
 app.post(
   "/api/moderador/figurinhas/:id/rejeitar",
@@ -938,6 +1113,7 @@ app.post(
       res.json({
         mensagem: "Figurinha rejeitada."
       });
+
     } catch (erro) {
       console.error(erro);
 
@@ -952,14 +1128,6 @@ app.post(
 
 app.use((erro, req, res, next) => {
   console.error("Erro no servidor:", erro.message);
-
-  if (erro instanceof multer.MulterError) {
-    return res.status(400).json({
-      erro: erro.code === "LIMIT_FILE_SIZE"
-        ? "O vídeo ultrapassa o limite de 30 MB."
-        : "Erro ao enviar o vídeo."
-    });
-  }
 
   res.status(400).json({
     erro: erro.message || "Ocorreu um erro."
