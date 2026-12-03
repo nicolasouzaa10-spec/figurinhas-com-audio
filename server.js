@@ -67,7 +67,7 @@ async function converter(video) {
   }
 
   return {
-    nome: nome.replace(/[-_]/g, " "),
+    nome: nome: "Seja bem-vindo ano novo",
     imagem: `/geradas/${encodeURIComponent(nome)}.webp`,
     audio: `/geradas/${encodeURIComponent(nome)}.mp3`
   };
