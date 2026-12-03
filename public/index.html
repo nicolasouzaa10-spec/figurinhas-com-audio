@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -17,6 +16,7 @@
     <a href="#sobre">Sobre</a>
     <a href="#" id="linkPerfil" hidden>Perfil</a>
     <button id="btnEntrar" type="button">Entrar</button>
+    <button id="btnModerador" type="button">Moderador</button>
   </nav>
 </header>
 
@@ -30,6 +30,7 @@
     </div>
   </section>
 
+  <!-- LOGIN E CADASTRO -->
   <section id="areaConta" class="painel" hidden>
     <div class="painel-conteudo">
       <button class="fechar" id="fecharConta" type="button">✕</button>
@@ -49,19 +50,25 @@
         Não tem conta?
         <button id="alternarConta" type="button">Criar conta</button>
       </p>
+
       <p id="mensagemConta" role="status"></p>
     </div>
   </section>
 
+  <!-- PERFIL DO USUÁRIO -->
   <section id="perfil" class="perfil" hidden>
     <div class="perfil-topo">
       <div class="avatar">👤</div>
       <h2 id="nomePerfil">@usuario</h2>
       <p>Meu perfil</p>
+
       <button id="criarFigurinha" class="botao-criar" type="button">
         + Criar Figurinha
       </button>
-      <button id="sairConta" class="botao-sair" type="button">Sair da conta</button>
+
+      <button id="sairConta" class="botao-sair" type="button">
+        Sair da conta
+      </button>
     </div>
 
     <div class="perfil-lista">
@@ -70,9 +77,11 @@
     </div>
   </section>
 
+  <!-- CRIAR FIGURINHA -->
   <section id="criar" class="painel" hidden>
     <div class="painel-conteudo criar-conteudo">
       <button class="fechar" id="fecharCriar" type="button">✕</button>
+
       <h2>Criar Figurinha</h2>
       <p>Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
 
@@ -103,11 +112,7 @@
         </select>
 
         <label class="aviso-autorizacao">
-          <input
-            id="autorizadoVideo"
-            type="checkbox"
-            required
-          >
+          <input id="autorizadoVideo" type="checkbox" required>
           Confirmo que criei este vídeo ou tenho autorização do criador para usá-lo.
         </label>
 
@@ -115,11 +120,7 @@
           Serão usados os primeiros 15 segundos do vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.
         </p>
 
-        <button
-          type="submit"
-          class="botao-principal"
-          id="importarLink"
-        >
+        <button type="submit" class="botao-principal" id="importarLink">
           Criar figurinha
         </button>
       </form>
@@ -129,14 +130,37 @@
     </div>
   </section>
 
+  <!-- ÁREA DO MODERADOR -->
   <section id="moderacao" class="painel" hidden>
     <div class="painel-conteudo">
       <button class="fechar" id="fecharModeracao" type="button">✕</button>
-      <h2>Moderação</h2>
-      <div id="listaPendentes"></div>
+
+      <h2>Área do moderador</h2>
+
+      <form id="formModerador">
+        <label for="senhaModerador">Senha do moderador</label>
+        <input
+          id="senhaModerador"
+          type="password"
+          placeholder="Digite a senha"
+          required
+        >
+
+        <button class="botao-principal" type="submit">
+          Entrar na moderação
+        </button>
+      </form>
+
+      <p id="mensagemModerador" role="status"></p>
+
+      <div id="painelPendentes" hidden>
+        <h3>Figurinhas aguardando aprovação</h3>
+        <div id="listaPendentes"></div>
+      </div>
     </div>
   </section>
 
+  <!-- FIGURINHAS PÚBLICAS -->
   <section id="figurinhas" class="container">
     <div class="topo">
       <h2>Figurinhas disponíveis</h2>
@@ -152,6 +176,7 @@
     </div>
   </section>
 
+  <!-- SOBRE -->
   <section id="sobre" class="sobre">
     <h2>Sobre o site</h2>
     <p>Crie e compartilhe figurinhas com áudio com a comunidade.</p>
