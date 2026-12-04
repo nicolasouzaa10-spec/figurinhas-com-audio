@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -20,7 +19,9 @@ const PORT = process.env.PORT || 3000;
 const BUCKET = "stickers";
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_DURATION = 15;
-const DRAFT_MINUTES = 30;
+
+// Rascunhos ficam disponíveis por 24 horas.
+const DRAFT_MINUTES = 1440;
 
 if (
   !process.env.SUPABASE_URL ||
@@ -214,6 +215,7 @@ async function limparRascunhosExpirados() {
 
       if (storageError) {
         console.error("Erro ao remover rascunho:", storageError);
+        continue;
       }
 
       const { error: deleteError } = await supabase
@@ -496,13 +498,20 @@ function validarLinkSocial(texto) {
     .toLowerCase()
     .replace(/^www\./, "");
 
-  const tiktok =
-    host === "tiktok.com" ||
-    host.endsWith(".tiktok.com");
+  const hostsTikTok = [
+    "tiktok.com",
+    "vm.tiktok.com",
+    "vt.tiktok.com",
+    "m.tiktok.com"
+  ];
 
-  const instagram =
-    host === "instagram.com" ||
-    host.endsWith(".instagram.com");
+  const hostsInstagram = [
+    "instagram.com",
+    "m.instagram.com"
+  ];
+
+  const tiktok = hostsTikTok.includes(host);
+  const instagram = hostsInstagram.includes(host);
 
   if (!tiktok && !instagram) {
     throw new Error("Use um link do TikTok ou Instagram.");
@@ -622,17 +631,15 @@ async function processarVideo(
       throw new Error("Enquadramento inválido.");
     }
 
-    const x = Math.max(
-      0,
-      Math.min(100, Number(posicao?.x ?? 50))
-    );
+    const x = Number(posicao?.x ?? 50);
+    const y = Number(posicao?.y ?? 50);
 
-    const y = Math.max(
-      0,
-      Math.min(100, Number(posicao?.y ?? 50))
-    );
-
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      x < 0 || x > 100 ||
+      y < 0 || y > 100
+    ) {
       throw new Error("A posição do vídeo é inválida.");
     }
 
@@ -657,7 +664,7 @@ async function processarVideo(
     } else {
       filtro =
         "scale=512:512:force_original_aspect_ratio=increase," +
-        `crop=512:512:x='(iw-512)*${x / 100}':y='(ih-512)*${y / 100}'`;
+        `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
     await execFileAsync(ffmpeg, [
@@ -1023,6 +1030,8 @@ app.get("/api/minhas-figurinhas", autenticar, async (req, res) => {
 
 app.post("/api/preparar-video", usuarioComum, async (req, res) => {
   let caminhoEnviado = null;
+  let rascunhoCriado = false;
+  let token = null;
 
   try {
     if (req.body?.autorizado !== true) {
@@ -1049,7 +1058,8 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
       ? download.tipo
       : "application/octet-stream";
 
-    const token = crypto.randomUUID();
+    token = crypto.randomUUID();
+
     caminhoEnviado =
       `drafts/${req.usuario.id}/${token}.source`;
 
@@ -1079,6 +1089,8 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
 
     if (insertError) throw insertError;
 
+    rascunhoCriado = true;
+
     const previewUrl = await criarUrlAssinada(
       caminhoEnviado,
       DRAFT_MINUTES * 60
@@ -1088,17 +1100,33 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
       token,
       preview_url: previewUrl,
       plataforma,
-      mensagem: "Vídeo pronto para edição."
+      mensagem: "Vídeo pronto para edição. Você tem 24 horas para finalizar."
     });
 
   } catch (erro) {
-    if (caminhoEnviado) {
-      await supabase.storage
-        .from(BUCKET)
-        .remove([caminhoEnviado]);
+    console.error("Erro ao preparar vídeo:", erro);
+
+    if (rascunhoCriado && token) {
+      const { error: deleteError } = await supabase
+        .from("video_drafts")
+        .delete()
+        .eq("id", token)
+        .eq("user_id", req.usuario.id);
+
+      if (deleteError) {
+        console.error("Erro ao remover registro de rascunho:", deleteError);
+      }
     }
 
-    console.error("Erro ao preparar vídeo:", erro);
+    if (caminhoEnviado) {
+      const { error: removeError } = await supabase.storage
+        .from(BUCKET)
+        .remove([caminhoEnviado]);
+
+      if (removeError) {
+        console.error("Erro ao remover arquivo de rascunho:", removeError);
+      }
+    }
 
     res.status(400).json({
       erro: erro.message || "Não foi possível preparar o vídeo."
@@ -1151,21 +1179,22 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     const x = Number(req.body?.position?.x ?? 50);
     const y = Number(req.body?.position?.y ?? 50);
 
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      x < 0 || x > 100 ||
+      y < 0 || y > 100
+    ) {
       return res.status(400).json({
         erro: "A posição escolhida é inválida."
       });
     }
 
-    const posicao = {
-      x: Math.max(0, Math.min(100, x)),
-      y: Math.max(0, Math.min(100, y))
-    };
-
+    const posicao = { x, y };
     const agora = new Date().toISOString();
 
-    // A atualização condicional impede que o mesmo rascunho
-    // seja enviado duas vezes simultaneamente.
+    // A atualização condicional impede o envio simultâneo
+    // do mesmo rascunho mais de uma vez.
     const { data, error } = await supabase
       .from("video_drafts")
       .update({ status: "processing" })
@@ -1209,15 +1238,25 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
       posicao
     );
 
-    await supabase.storage
+    // A figurinha já foi criada. Falhas na limpeza do rascunho
+    // são registradas, mas não desfazem o envio para aprovação.
+    const { error: removeError } = await supabase.storage
       .from(BUCKET)
       .remove([rascunho.source_path]);
 
-    await supabase
+    if (removeError) {
+      console.error("Erro ao remover arquivo temporário:", removeError);
+    }
+
+    const { error: deleteError } = await supabase
       .from("video_drafts")
       .delete()
       .eq("id", rascunho.id)
       .eq("user_id", req.usuario.id);
+
+    if (deleteError) {
+      console.error("Erro ao remover registro temporário:", deleteError);
+    }
 
     res.json({
       mensagem: "Figurinha enviada para aprovação!",
@@ -1228,13 +1267,17 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     console.error("Erro ao enviar para fila:", erro);
 
     if (rascunho) {
-      await supabase
+      const { error } = await supabase
         .from("video_drafts")
         .update({ status: "ready" })
         .eq("id", rascunho.id)
         .eq("user_id", req.usuario.id)
         .eq("status", "processing")
         .gt("expires_at", new Date().toISOString());
+
+      if (error) {
+        console.error("Erro ao liberar rascunho:", error);
+      }
     }
 
     res.status(400).json({
@@ -1381,6 +1424,10 @@ app.post(
 
 app.use((erro, req, res, next) => {
   console.error("Erro no servidor:", erro.message);
+
+  if (res.headersSent) {
+    return next(erro);
+  }
 
   res.status(400).json({
     erro: erro.message || "Ocorreu um erro."
