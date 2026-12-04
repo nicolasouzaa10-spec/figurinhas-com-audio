@@ -348,6 +348,30 @@ select:focus {
   font-weight: bold;
 }
 
+.status-recusada {
+  display: inline-block;
+  width: fit-content;
+  margin: 7px 3px 2px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #4a1d27;
+  color: #ff9da8;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.motivo-recusa {
+  display: block;
+  margin: 8px 3px;
+  padding: 9px;
+  border-left: 3px solid #e65a68;
+  border-radius: 5px;
+  background: #351c27;
+  color: #ffb4bc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .botao-apagar-figurinha {
   display: block;
   width: 100%;
@@ -763,6 +787,16 @@ select:focus {
 .perfil-lista .status-pendente {
   background: #fff0bd;
   color: #735400;
+}
+
+.perfil-lista .status-recusada {
+  background: #ffe0e3;
+  color: #a51f32;
+}
+
+.perfil-lista .motivo-recusa {
+  background: #ffe8eb;
+  color: #8e2635;
 }
 
 /* ÁREA DO MODERADOR */
