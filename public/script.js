@@ -13,6 +13,12 @@ let inicioArrasto = null;
 let zoomPercent = 0;
 let analisandoFoco = false;
 
+// TRECHO DO VÍDEO
+let duracaoOriginal = 0;
+let inicioTrecho = 0;
+let duracaoTrecho = 1;
+let somPreviaAtivado = true;
+
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
 
@@ -527,6 +533,14 @@ function formatarDuracaoVideo(segundos) {
   return `${segundos.toFixed(1).replace(".", ",")} s`;
 }
 
+function formatarTempoTrecho(segundos) {
+  const valor = Math.max(0, Number(segundos) || 0);
+  const minutos = Math.floor(valor / 60);
+  const restante = valor - minutos * 60;
+
+  return `${minutos}:${restante.toFixed(2).padStart(5, "0")}`;
+}
+
 function criarIndicadorDuracao(video) {
   const indicador = document.createElement("span");
   indicador.className = "duracao-figurinha";
@@ -549,6 +563,222 @@ function criarIndicadorDuracao(video) {
   }
 
   return indicador;
+}
+
+// ---------- CONTROLES DO TRECHO ----------
+
+function obterDuracaoMaximaTrecho() {
+  if (!duracaoOriginal || duracaoOriginal <= 0) {
+    return 1;
+  }
+
+  const restante = duracaoOriginal - inicioTrecho;
+
+  return Math.max(
+    0,
+    Math.min(25, restante)
+  );
+}
+
+function atualizarControlesTrecho() {
+  const inicio = $("inicioTrecho");
+  const duracao = $("duracaoTrecho");
+  const textoInicio = $("textoInicioTrecho");
+  const textoDuracao = $("textoDuracaoTrecho");
+
+  const maximo = obterDuracaoMaximaTrecho();
+
+  if (inicio) {
+    inicio.min = "0";
+    inicio.max = String(Math.max(0, duracaoOriginal - 1));
+    inicio.step = "0.1";
+    inicio.value = String(inicioTrecho);
+  }
+
+  if (duracao) {
+    duracao.min = "1";
+    duracao.max = String(Math.max(1, maximo));
+    duracao.step = "0.1";
+    duracao.value = String(
+      Math.min(duracaoTrecho, Math.max(1, maximo))
+    );
+    duracao.disabled = maximo < 1;
+  }
+
+  if (textoInicio) {
+    textoInicio.textContent =
+      `Início de ${formatarTempoTrecho(inicioTrecho)} de ${formatarDuracaoVideo(duracaoOriginal)}`;
+  }
+
+  if (textoDuracao) {
+    textoDuracao.textContent =
+      `Duração de ${formatarDuracaoVideo(duracaoTrecho)} (máximo: ${formatarDuracaoVideo(maximo)})`;
+  }
+
+  if (duracaoTrecho > maximo && maximo >= 1) {
+    duracaoTrecho = maximo;
+
+    if (duracao) {
+      duracao.value = String(duracaoTrecho);
+    }
+  }
+}
+
+function alterarInicioTrecho(valor) {
+  const novoInicio = Number(valor);
+
+  if (!Number.isFinite(novoInicio)) return;
+
+  const limite = Math.max(0, duracaoOriginal - 1);
+
+  inicioTrecho = Math.max(
+    0,
+    Math.min(limite, novoInicio)
+  );
+
+  const maximo = obterDuracaoMaximaTrecho();
+
+  if (maximo >= 1 && duracaoTrecho > maximo) {
+    duracaoTrecho = maximo;
+  }
+
+  atualizarControlesTrecho();
+
+  const video = $("videoPrevia");
+
+  if (video && Number.isFinite(video.duration)) {
+    video.pause();
+    video.currentTime = inicioTrecho;
+    atualizarBotaoReproducaoPrevia();
+  }
+}
+
+function alterarDuracaoTrecho(valor) {
+  const novaDuracao = Number(valor);
+  const maximo = obterDuracaoMaximaTrecho();
+
+  if (!Number.isFinite(novaDuracao) || maximo < 1) return;
+
+  duracaoTrecho = Math.max(
+    1,
+    Math.min(maximo, novaDuracao)
+  );
+
+  atualizarControlesTrecho();
+
+  const video = $("videoPrevia");
+
+  if (video && !video.paused) {
+    video.pause();
+    atualizarBotaoReproducaoPrevia();
+  }
+}
+
+function atualizarBotaoReproducaoPrevia() {
+  const video = $("videoPrevia");
+  const botao = $("btnPausarPrevia");
+
+  if (!video || !botao) return;
+
+  botao.textContent = video.paused ? "Tocar" : "Pausar";
+}
+
+function atualizarBotaoSomPrevia() {
+  const botao = $("btnSomPrevia");
+
+  if (!botao) return;
+
+  botao.textContent = somPreviaAtivado
+    ? "Ouvir Som"
+    : "Tirar som";
+}
+
+function alternarSomPrevia() {
+  const video = $("videoPrevia");
+
+  somPreviaAtivado = !somPreviaAtivado;
+
+  if (video) {
+    video.muted = !somPreviaAtivado;
+    video.volume = 1;
+  }
+
+  atualizarBotaoSomPrevia();
+}
+
+async function alternarReproducaoPrevia() {
+  const video = $("videoPrevia");
+
+  if (!video || !tokenVideo) return;
+
+  if (video.paused) {
+    const limite = inicioTrecho + duracaoTrecho;
+
+    if (
+      video.currentTime < inicioTrecho ||
+      video.currentTime >= limite - 0.05
+    ) {
+      video.currentTime = inicioTrecho;
+    }
+
+    video.muted = !somPreviaAtivado;
+
+    try {
+      await video.play();
+    } catch (error) {
+      mensagem(
+        "mensagemEditor",
+        "Não foi possível reproduzir a prévia.",
+        true
+      );
+    }
+
+  } else {
+    video.pause();
+  }
+
+  atualizarBotaoReproducaoPrevia();
+}
+
+function configurarTrechoVideo() {
+  const video = $("videoPrevia");
+
+  if (!video) return;
+
+  video.addEventListener("loadedmetadata", () => {
+    if (
+      Number.isFinite(video.duration) &&
+      video.duration > 0
+    ) {
+      duracaoOriginal = video.duration;
+
+      inicioTrecho = 0;
+      duracaoTrecho = Math.min(25, duracaoOriginal);
+
+      if (duracaoTrecho < 1) {
+        duracaoTrecho = duracaoOriginal;
+      }
+
+      video.currentTime = 0;
+      atualizarControlesTrecho();
+      atualizarBotaoReproducaoPrevia();
+    }
+  });
+
+  video.addEventListener("timeupdate", () => {
+    if (!tokenVideo || video.paused) return;
+
+    const limite = inicioTrecho + duracaoTrecho;
+
+    if (video.currentTime >= limite) {
+      video.pause();
+      video.currentTime = inicioTrecho;
+      atualizarBotaoReproducaoPrevia();
+    }
+  });
+
+  video.addEventListener("play", atualizarBotaoReproducaoPrevia);
+  video.addEventListener("pause", atualizarBotaoReproducaoPrevia);
 }
 
 // ---------- API ----------
@@ -1822,6 +2052,11 @@ function limparEditor() {
   zoomPercent = 0;
   analisandoFoco = false;
 
+  duracaoOriginal = 0;
+  inicioTrecho = 0;
+  duracaoTrecho = 1;
+  somPreviaAtivado = true;
+
   const video = $("videoPrevia");
 
   if (video) {
@@ -1831,6 +2066,7 @@ function limparEditor() {
     video.style.objectPosition = "50% 50%";
     video.style.objectFit = "cover";
     video.style.transform = "scale(1)";
+    video.muted = false;
   }
 
   if ($("editorFigurinha")) {
@@ -1852,6 +2088,10 @@ function limparEditor() {
   if ($("valorZoom")) {
     $("valorZoom").textContent = "0%";
   }
+
+  atualizarControlesTrecho();
+  atualizarBotaoReproducaoPrevia();
+  atualizarBotaoSomPrevia();
 
   if ($("btnMoverVideo")) {
     $("btnMoverVideo").classList.remove("ativo");
@@ -1882,11 +2122,10 @@ async function buscarVideo(event) {
 
   const botao = $("importarLink");
   const url = $("linkVideo")?.value.trim();
-  const title = $("tituloFigurinha")?.value.trim();
   const autorizado = $("autorizadoVideo")?.checked === true;
 
-  if (!url || !title) {
-    mensagem("resultadoLink", "Preencha o nome e o link do vídeo.", true);
+  if (!url) {
+    mensagem("resultadoLink", "Cole o link do vídeo.", true);
     return;
   }
 
@@ -1931,6 +2170,7 @@ async function buscarVideo(event) {
     video.style.objectFit = "cover";
     video.style.objectPosition = "50% 50%";
     video.style.transform = "scale(1)";
+    video.muted = false;
 
     posicaoVideo = { x: 50, y: 50 };
     zoomPercent = 0;
@@ -2138,19 +2378,32 @@ async function enviarParaFila() {
   }
 
   const botao = $("enviarParaFila");
-  const title = $("tituloFigurinha")?.value.trim();
+  const title = $("tituloFigurinha")?.value.trim() || "Figurinha";
   const framing = $("enquadramento")?.value || "preencher";
   const autorizado = $("autorizadoVideo")?.checked === true;
-
-  if (!title) {
-    mensagem("mensagemEditor", "Digite o nome da figurinha.", true);
-    return;
-  }
 
   if (!autorizado) {
     mensagem(
       "mensagemEditor",
       "Confirme que tem autorização para usar o vídeo.",
+      true
+    );
+    return;
+  }
+
+  const maximo = obterDuracaoMaximaTrecho();
+
+  if (
+    !Number.isFinite(inicioTrecho) ||
+    !Number.isFinite(duracaoTrecho) ||
+    inicioTrecho < 0 ||
+    duracaoTrecho < 1 ||
+    duracaoTrecho > 25 ||
+    duracaoTrecho > maximo
+  ) {
+    mensagem(
+      "mensagemEditor",
+      "Confira o início e a duração do trecho.",
       true
     );
     return;
@@ -2174,6 +2427,8 @@ async function enviarParaFila() {
         title,
         framing,
         zoom: zoomPercent,
+        start: inicioTrecho,
+        duration: duracaoTrecho,
         position: {
           x: posicaoVideo.x,
           y: posicaoVideo.y
@@ -2649,6 +2904,27 @@ function inicializarSite() {
     alterarZoom(event.target.value);
   });
 
+  // CONTROLES DO TRECHO
+  $("inicioTrecho")?.addEventListener("input", (event) => {
+    alterarInicioTrecho(event.target.value);
+  });
+
+  $("duracaoTrecho")?.addEventListener("input", (event) => {
+    alterarDuracaoTrecho(event.target.value);
+  });
+
+  $("btnPausarPrevia")?.addEventListener(
+    "click",
+    alternarReproducaoPrevia
+  );
+
+  $("btnSomPrevia")?.addEventListener(
+    "click",
+    alternarSomPrevia
+  );
+
+  configurarTrechoVideo();
+
   const area = $("areaPrevia");
 
   area?.addEventListener("pointerdown", iniciarArrasto);
@@ -2661,6 +2937,9 @@ function inicializarSite() {
   atualizarConta();
   atualizarVisibilidadeNotificacoes();
   atualizarZoom();
+  atualizarControlesTrecho();
+  atualizarBotaoReproducaoPrevia();
+  atualizarBotaoSomPrevia();
 
   const perfilNaUrl = new URLSearchParams(
     window.location.search
@@ -2680,4 +2959,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-  }
+}
