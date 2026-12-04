@@ -51,12 +51,38 @@ function mensagem(id, texto, erro = false) {
   elemento.style.color = erro ? "#ff6b6b" : "#65d69a";
 }
 
+// ---------- ABRIR E FECHAR PAINÉIS ----------
+
 function abrirPainel(id) {
-  if ($(id)) $(id).hidden = false;
+  const elemento = $(id);
+  if (!elemento) {
+    console.error(`Painel não encontrado: ${id}`);
+    return;
+  }
+
+  elemento.hidden = false;
+
+  if (elemento.classList.contains("painel")) {
+    elemento.style.setProperty("display", "flex", "important");
+    elemento.style.visibility = "visible";
+    elemento.style.opacity = "1";
+  }
+
+  elemento.setAttribute("aria-hidden", "false");
 }
 
 function fecharPainel(id) {
-  if ($(id)) $(id).hidden = true;
+  const elemento = $(id);
+  if (!elemento) return;
+
+  elemento.hidden = true;
+  elemento.removeAttribute("aria-hidden");
+
+  if (elemento.classList.contains("painel")) {
+    elemento.style.removeProperty("display");
+    elemento.style.removeProperty("visibility");
+    elemento.style.removeProperty("opacity");
+  }
 }
 
 // ---------- CONTA ----------
@@ -134,7 +160,8 @@ async function carregarUsuario() {
     await carregarMinhasFigurinhas();
     await carregarNotificacoes();
 
-  } catch {
+  } catch (error) {
+    console.error("Erro ao carregar usuário:", error);
     usuarioAtual = null;
     atualizarVisibilidadeNotificacoes();
   }
@@ -151,6 +178,13 @@ async function entrarOuCadastrar(event) {
   if (!username || !password) {
     mensagem("mensagemConta", "Preencha todos os campos.", true);
     return;
+  }
+
+  const botao = $("enviarConta");
+
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Aguarde...";
   }
 
   try {
@@ -181,6 +215,13 @@ async function entrarOuCadastrar(event) {
 
   } catch (error) {
     mensagem("mensagemConta", error.message, true);
+
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent =
+        modoConta === "login" ? "Entrar" : "Criar conta";
+    }
   }
 }
 
@@ -285,7 +326,6 @@ function criarCard(figurinha, tipo = "publica") {
   const imagemUrl = figurinha.image_url || figurinha.imagem;
   const audioUrl = figurinha.audio_url || figurinha.audio;
 
-  // VÍDEO NO PERFIL
   if (tipo === "minha" && videoUrl) {
     const video = document.createElement("video");
 
@@ -303,7 +343,6 @@ function criarCard(figurinha, tipo = "publica") {
     card.appendChild(video);
     card.appendChild(titulo);
 
-    // DURAÇÃO DO VÍDEO
     const duracao = document.createElement("span");
     duracao.className = "figurinha-duracao";
     duracao.textContent = "Carregando duração...";
@@ -362,7 +401,6 @@ function criarCard(figurinha, tipo = "publica") {
     }
   }
 
-  // STATUS E BOTÃO APAGAR
   if (tipo === "minha") {
     if (figurinha.status === "approved") {
       card.appendChild(
@@ -389,7 +427,6 @@ function criarCard(figurinha, tipo = "publica") {
       );
     }
 
-    // Permite apagar figurinhas aprovadas ou recusadas.
     if (
       figurinha.status === "approved" ||
       figurinha.status === "rejected"
@@ -1533,8 +1570,6 @@ function inicializarSite() {
 
   // BOTÃO ENTRAR
   $("btnEntrar")?.addEventListener("click", () => {
-    alert("Botão Entrar funcionando!");
-
     modoConta = "login";
     atualizarConta();
 
@@ -1547,8 +1582,6 @@ function inicializarSite() {
 
   // BOTÃO MODERADOR
   $("btnModerador")?.addEventListener("click", () => {
-    alert("Botão Moderador funcionando!");
-
     fecharPainel("areaConta");
     fecharPainel("criar");
     fecharPainel("perfil");
@@ -1635,7 +1668,8 @@ function inicializarSite() {
   carregarFigurinhas();
 }
 
-// INICIAR SITE
+// ---------- INICIAR SITE ----------
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
