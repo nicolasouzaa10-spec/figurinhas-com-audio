@@ -585,10 +585,59 @@ function criarCard(figurinha, tipo = "publica") {
   const imagemUrl = figurinha.image_url || figurinha.imagem;
   const audioUrl = figurinha.audio_url || figurinha.audio;
 
+  // MODERAÇÃO: AGORA USA O MESMO BOTÃO DE SOM E DURAÇÃO
+  // DAS FIGURINHAS PÚBLICAS.
   if (tipo === "moderacao") {
     card.appendChild(titulo);
 
-    if (imagemUrl) {
+    if (videoUrl) {
+      const areaMidia = document.createElement("div");
+      areaMidia.className = "figurinha-midia";
+
+      const video = document.createElement("video");
+      video.src = videoUrl;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.controls = false;
+      video.muted = false;
+      video.volume = 1;
+      video.poster = imagemUrl || "";
+      video.className = "video-figurinha-publica";
+
+      video.setAttribute("disablepictureinpicture", "");
+      video.setAttribute("controlslist", "nodownload noplaybackrate");
+
+      areaMidia.appendChild(video);
+
+      const botaoSom = criarBotaoSom(video, titulo.textContent);
+      areaMidia.appendChild(botaoSom);
+
+      card.appendChild(areaMidia);
+
+      const duracao = criarIndicadorDuracao(video);
+      card.appendChild(duracao);
+
+    } else if (audioUrl) {
+      if (imagemUrl) {
+        const imagem = document.createElement("img");
+        imagem.src = imagemUrl;
+        imagem.alt = titulo.textContent;
+        imagem.loading = "lazy";
+        imagem.style.width = "90px";
+        imagem.style.height = "90px";
+        imagem.style.objectFit = "contain";
+        imagem.style.display = "block";
+        imagem.style.margin = "10px auto";
+        card.appendChild(imagem);
+      }
+
+      const audio = document.createElement("audio");
+      audio.src = audioUrl;
+      audio.controls = true;
+      audio.preload = "none";
+      card.appendChild(audio);
+
+    } else if (imagemUrl) {
       const imagem = document.createElement("img");
       imagem.src = imagemUrl;
       imagem.alt = titulo.textContent;
@@ -599,23 +648,6 @@ function criarCard(figurinha, tipo = "publica") {
       imagem.style.display = "block";
       imagem.style.margin = "10px auto";
       card.appendChild(imagem);
-    }
-
-    if (videoUrl) {
-      const video = document.createElement("video");
-      video.src = videoUrl;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.className = "figurinha-video";
-      card.appendChild(video);
-
-    } else if (audioUrl) {
-      const audio = document.createElement("audio");
-      audio.src = audioUrl;
-      audio.controls = true;
-      audio.preload = "none";
-      card.appendChild(audio);
     }
 
   } else if (videoUrl) {
