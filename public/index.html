@@ -79,6 +79,38 @@
       font-weight: 600;
       pointer-events: none;
     }
+
+    .controles-trecho {
+      margin: 18px 0;
+      padding: 15px;
+      border-radius: 12px;
+      background: rgba(128,128,128,.08);
+    }
+
+    .controles-trecho h3 {
+      margin: 0 0 14px;
+    }
+
+    .controle-trecho {
+      margin-bottom: 16px;
+    }
+
+    .controle-trecho label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .controle-trecho input[type="range"] {
+      width: 100%;
+    }
+
+    .botoes-previa {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
   </style>
 </head>
 <body>
@@ -175,8 +207,8 @@
       <p>Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
 
       <form id="formCriar">
-        <label for="tituloFigurinha">Nome da figurinha</label>
-        <input id="tituloFigurinha" name="title" maxlength="80" placeholder="Ex.: Meme engraçado" required>
+        <label for="tituloFigurinha">Nome da figurinha (opcional)</label>
+        <input id="tituloFigurinha" name="title" maxlength="80" placeholder="Ex.: Meme engraçado">
 
         <label for="linkVideo">Link do TikTok ou Instagram</label>
         <input id="linkVideo" type="url" placeholder="Cole o link aqui" required>
@@ -201,6 +233,50 @@
                   <path class="ondas" d="M34 10 Q47 24 34 38"/>
                 </svg>
               </button>
+            </div>
+          </div>
+
+          <div class="controles-trecho">
+            <h3>TRECHO DO VÍDEO</h3>
+
+            <div class="controle-trecho">
+              <label for="inicioTrecho">Início</label>
+              <input
+                id="inicioTrecho"
+                type="range"
+                min="0"
+                max="0"
+                value="0"
+                step="0.1"
+              >
+              <p id="textoInicioTrecho">Início de 0:00.00 de 0:00 s</p>
+            </div>
+
+            <div class="controle-trecho">
+              <label for="duracaoTrecho">Duração</label>
+              <input
+                id="duracaoTrecho"
+                type="range"
+                min="1"
+                max="1"
+                value="1"
+                step="0.1"
+              >
+              <p id="textoDuracaoTrecho">Duração: 1 segundo</p>
+            </div>
+
+            <div class="botoes-previa">
+              <button
+                id="btnPausarPrevia"
+                class="botao-secundario"
+                type="button"
+              >Tocar</button>
+
+              <button
+                id="btnSomPrevia"
+                class="botao-secundario"
+                type="button"
+              >Tirar som</button>
             </div>
           </div>
 
@@ -236,7 +312,7 @@
         </label>
 
         <p class="aviso">
-          Serão usados os primeiros 15 segundos do vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.
+          Escolha o início e a duração do trecho que deseja transformar em figurinha. A duração pode ser de 1 até 25 segundos, limitada ao tempo disponível no vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.
         </p>
 
         <button type="submit" class="botao-principal" id="importarLink">Buscar vídeo</button>
