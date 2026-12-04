@@ -291,6 +291,42 @@ function atualizarConta() {
   }
 }
 
+// ---------- MOSTRAR E OCULTAR SENHA DA CONTA ----------
+
+function criarBotaoMostrarSenhaConta() {
+  const senha = $("password");
+
+  if (!senha || $("mostrarSenhaConta")) return;
+
+  const botao = document.createElement("button");
+
+  botao.id = "mostrarSenhaConta";
+  botao.type = "button";
+  botao.textContent = "Mostrar senha";
+  botao.setAttribute("aria-pressed", "false");
+
+  botao.style.display = "block";
+  botao.style.marginTop = "8px";
+  botao.style.cursor = "pointer";
+
+  botao.addEventListener("click", () => {
+    const mostrar = senha.type === "password";
+
+    senha.type = mostrar ? "text" : "password";
+
+    botao.textContent = mostrar
+      ? "Parar de mostrar senha"
+      : "Mostrar senha";
+
+    botao.setAttribute(
+      "aria-pressed",
+      String(mostrar)
+    );
+  });
+
+  senha.insertAdjacentElement("afterend", botao);
+}
+
 // ---------- CARREGAR USUÁRIO ----------
 
 async function carregarUsuario() {
@@ -2231,6 +2267,8 @@ function inicializarSite() {
   area?.addEventListener("pointermove", moverArrasto);
   area?.addEventListener("pointerup", finalizarArrasto);
   area?.addEventListener("pointercancel", finalizarArrasto);
+
+  criarBotaoMostrarSenhaConta();
 
   atualizarConta();
   atualizarVisibilidadeNotificacoes();
