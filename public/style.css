@@ -805,68 +805,6 @@ select:focus {
   color: #175a2c;
 }
 
-/* VÍDEOS MENORES NO PERFIL DO USUÁRIO */
-
-.perfil-lista .card video {
-  display: block;
-  width: 150px;
-  max-width: 100%;
-  height: 150px;
-  margin: 10px auto;
-  border-radius: 10px;
-  object-fit: cover;
-  background: #000;
-}
-
-.perfil-lista .card .figurinha-linha {
-  position: relative;
-  display: block;
-  width: 150px;
-  max-width: 100%;
-  height: 150px;
-  margin: 10px auto;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #000;
-}
-
-.perfil-lista .card .figurinha-linha video,
-.perfil-lista .card .card-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.perfil-lista .card .audio-btn {
-  position: absolute;
-  width: 30px;
-  height: 30px;
-  right: 5px;
-  bottom: 5px;
-  font-size: 14px;
-}
-
-.perfil-lista .status-aprovado {
-  background: #d0f8dc;
-  color: #087c37;
-}
-
-.perfil-lista .status-pendente {
-  background: #fff0bd;
-  color: #735400;
-}
-
-.perfil-lista .status-recusada {
-  background: #ffe0e3;
-  color: #a51f32;
-}
-
-.perfil-lista .motivo-recusa {
-  background: #ffe8eb;
-  color: #8e2635;
-}
-
 /* ÁREA DO MODERADOR */
 
 .titulo-moderador {
@@ -1040,28 +978,6 @@ footer {
     font-size: 13px;
   }
 
-  /* PERFIL NO CELULAR */
-
-  .perfil-lista .card video {
-    width: 115px;
-    max-width: 100%;
-    height: 115px;
-    margin: 8px auto;
-  }
-
-  .perfil-lista .card .figurinha-linha {
-    width: 115px;
-    max-width: 100%;
-    height: 115px;
-    margin: 8px auto;
-  }
-
-  .perfil-lista .card .audio-btn {
-    width: 26px;
-    height: 26px;
-    font-size: 12px;
-  }
-
   .painel-conteudo {
     padding: 25px 19px;
   }
@@ -1116,54 +1032,161 @@ footer {
   }
 }
 
-/* CARDS DE VÍDEO COMPACTOS NO PERFIL */
+/* CARDS DO PERFIL NO ESTILO DA IMAGEM */
+
+.perfil-lista {
+  color: #fff;
+}
+
+#minhasFigurinhas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
 
 .perfil-lista .figurinha-card {
   width: 100%;
-  max-width: 190px;
-  padding: 10px;
-  border-radius: 12px;
-  overflow: hidden;
+  max-width: 100%;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  background: #191d20;
+  color: #f5f5f5;
+  border: 2px solid #292e32;
+  border-radius: 35px;
+  overflow: hidden;
 }
 
-.perfil-lista .figurinha-card h3 {
-  width: 100%;
-  font-size: 13px;
-  overflow-wrap: anywhere;
+.perfil-lista .figurinha-card:hover {
+  transform: none;
+  border-color: #3a4146;
 }
 
 .perfil-lista .figurinha-card .figurinha-video {
   display: block;
   width: 100%;
-  max-width: 150px;
-  height: 150px;
-  margin: 8px auto;
-  object-fit: contain;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin: 0 auto 22px;
+  object-fit: cover;
   background: #000;
-  border-radius: 9px;
+  border-radius: 25px;
+}
+
+.perfil-lista .figurinha-card h3 {
+  width: 100%;
+  margin: 0 0 28px;
+  color: #f5f5f5;
+  font-size: 30px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.perfil-lista .figurinha-card .figurinha-duracao {
+  display: block;
+  width: 100%;
+  margin: 0 0 35px;
+  color: #aeb4bd;
+  font-size: 26px;
+  text-align: right;
+}
+
+.perfil-lista .figurinha-card .status-aprovado,
+.perfil-lista .figurinha-card .status-recusada,
+.perfil-lista .figurinha-card .status-pendente {
+  display: inline-block;
+  width: fit-content;
+  margin: 10px 0 25px;
+  padding: 12px 25px;
+  border-radius: 40px;
+  font-size: 22px;
+  font-weight: 400;
+  text-transform: lowercase;
+}
+
+.perfil-lista .figurinha-card .status-aprovado {
+  background: #073c24;
+  color: #39d77b;
+}
+
+.perfil-lista .figurinha-card .status-recusada {
+  background: #481b20;
+  color: #ff777e;
+}
+
+.perfil-lista .figurinha-card .status-pendente {
+  background: #403318;
+  color: #f3c66b;
 }
 
 .perfil-lista .figurinha-card .motivo-recusa {
   width: 100%;
+  margin: 0 0 18px;
+  padding: 12px;
+  color: #ff999e;
+  background: #351c27;
+  border-left: 3px solid #e65a68;
   overflow-wrap: anywhere;
 }
 
 .perfil-lista .figurinha-card .botao-apagar-figurinha {
+  display: block;
   width: 100%;
-  font-size: 11px;
+  min-height: 100px;
+  margin-top: 5px;
+  padding: 15px;
+  border: 2px solid #292e32;
+  border-radius: 30px;
+  background: transparent;
+  color: #ff777e;
+  font-size: 30px;
+  font-weight: 400;
+}
+
+.perfil-lista .figurinha-card .botao-apagar-figurinha:hover {
+  background: #292022;
+}
+
+.perfil-lista .figurinha-card .botao-apagar-figurinha:disabled {
+  opacity: .6;
+  cursor: not-allowed;
 }
 
 @media (max-width: 600px) {
+  #minhasFigurinhas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .perfil-lista .figurinha-card {
-    max-width: 100%;
-    padding: 8px;
+    padding: 12px;
+    border-radius: 27px;
   }
 
   .perfil-lista .figurinha-card .figurinha-video {
-    width: 115px;
-    height: 115px;
+    border-radius: 19px;
+    margin-bottom: 18px;
+  }
+
+  .perfil-lista .figurinha-card h3 {
+    font-size: 25px;
+    margin-bottom: 22px;
+  }
+
+  .perfil-lista .figurinha-card .figurinha-duracao {
+    font-size: 21px;
+    margin-bottom: 28px;
+  }
+
+  .perfil-lista .figurinha-card .status-aprovado,
+  .perfil-lista .figurinha-card .status-recusada,
+  .perfil-lista .figurinha-card .status-pendente {
+    padding: 10px 20px;
+    font-size: 19px;
+  }
+
+  .perfil-lista .figurinha-card .botao-apagar-figurinha {
+    min-height: 78px;
+    font-size: 25px;
   }
 }
