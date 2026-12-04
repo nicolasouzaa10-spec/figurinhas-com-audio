@@ -1,3 +1,4 @@
+
 const $ = (id) => document.getElementById(id);
 
 let modoConta = "login";
@@ -271,7 +272,9 @@ function criarTexto(texto, classe) {
 
 function criarCard(figurinha, tipo = "publica") {
   const card = document.createElement("article");
-  card.className = "figurinha-card";
+
+  // A classe card aplica os estilos que já existem no CSS.
+  card.className = "figurinha-card card";
 
   if (tipo === "moderacao") {
     card.classList.add("card-moderacao");
@@ -283,43 +286,68 @@ function criarCard(figurinha, tipo = "publica") {
 
   card.appendChild(titulo);
 
+  const videoUrl = figurinha.video_url || figurinha.video;
   const imagemUrl = figurinha.image_url || figurinha.imagem;
-
-  if (imagemUrl) {
-    const imagem = document.createElement("img");
-    imagem.src = imagemUrl;
-    imagem.alt = titulo.textContent;
-    imagem.loading = "lazy";
-
-    if (tipo === "moderacao") {
-      imagem.style.width = "90px";
-      imagem.style.height = "90px";
-      imagem.style.maxWidth = "90px";
-      imagem.style.aspectRatio = "1 / 1";
-      imagem.style.objectFit = "contain";
-      imagem.style.display = "block";
-      imagem.style.margin = "10px auto";
-    }
-
-    card.appendChild(imagem);
-  }
-
   const audioUrl = figurinha.audio_url || figurinha.audio;
 
-  if (audioUrl) {
-    const audio = document.createElement("audio");
-    audio.controls = true;
-    audio.preload = "none";
-    audio.src = audioUrl;
+  // VÍDEO ORIGINAL EM MINIATURA NO PERFIL
+  if (tipo === "minha" && videoUrl) {
+    const video = document.createElement("video");
 
-    if (tipo === "moderacao") {
-      audio.style.width = "100%";
-      audio.style.maxWidth = "150px";
+    video.src = videoUrl;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.className = "figurinha-video";
+
+    video.setAttribute(
+      "aria-label",
+      `Vídeo da figurinha ${titulo.textContent}`
+    );
+
+    card.appendChild(video);
+
+  } else {
+    // IMAGEM E ÁUDIO NAS OUTRAS ÁREAS
+    // TAMBÉM É A ALTERNATIVA PARA FIGURINHAS ANTIGAS.
+
+    if (imagemUrl) {
+      const imagem = document.createElement("img");
+
+      imagem.src = imagemUrl;
+      imagem.alt = titulo.textContent;
+      imagem.loading = "lazy";
+
+      if (tipo === "moderacao") {
+        imagem.style.width = "90px";
+        imagem.style.height = "90px";
+        imagem.style.maxWidth = "90px";
+        imagem.style.aspectRatio = "1 / 1";
+        imagem.style.objectFit = "contain";
+        imagem.style.display = "block";
+        imagem.style.margin = "10px auto";
+      }
+
+      card.appendChild(imagem);
     }
 
-    card.appendChild(audio);
+    if (audioUrl) {
+      const audio = document.createElement("audio");
+
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = audioUrl;
+
+      if (tipo === "moderacao") {
+        audio.style.width = "100%";
+        audio.style.maxWidth = "150px";
+      }
+
+      card.appendChild(audio);
+    }
   }
 
+  // STATUS DAS FIGURINHAS DO USUÁRIO
   if (tipo === "minha") {
     if (figurinha.status === "approved") {
       card.appendChild(
@@ -341,6 +369,7 @@ function criarCard(figurinha, tipo = "publica") {
       }
 
       const apagar = document.createElement("button");
+
       apagar.type = "button";
       apagar.textContent = "Apaga Figurinha";
       apagar.className = "botao-apagar-figurinha";
@@ -894,8 +923,6 @@ async function analisarFocoAutomatico() {
       video.play().catch(() => {});
     }
 
-    // CORREÇÃO: NÃO CHAMAR atualizarEnquadramento() AQUI.
-    // Isso impedia o ciclo infinito do foco automático.
     analisandoFoco = false;
 
     video.style.objectFit = "cover";
