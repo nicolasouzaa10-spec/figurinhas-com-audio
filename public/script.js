@@ -1,4 +1,3 @@
-
 const $ = (id) => document.getElementById(id);
 
 let modoConta = "login";
@@ -11,6 +10,11 @@ let modoMover = false;
 let arrastando = false;
 let ponteiroId = null;
 let inicioArrasto = null;
+
+// NOTIFICAÇÕES
+let notificacoesCarregadas = [];
+
+// ---------- API ----------
 
 async function api(url, options = {}) {
   const config = {
@@ -53,6 +57,8 @@ function fecharPainel(id) {
   if ($(id)) $(id).hidden = true;
 }
 
+// ---------- CONTA ----------
+
 function atualizarConta() {
   const titulo = $("tituloConta");
   const botao = $("enviarConta");
@@ -90,10 +96,14 @@ function atualizarConta() {
   }
 }
 
+// ---------- CARREGAR USUÁRIO ----------
+
 async function carregarUsuario() {
   try {
     const data = await api("/api/eu");
     usuarioAtual = data.usuario || null;
+
+    atualizarVisibilidadeNotificacoes();
 
     if (!usuarioAtual) return;
 
@@ -120,12 +130,14 @@ async function carregarUsuario() {
     }
 
     await carregarMinhasFigurinhas();
+    await carregarNotificacoes();
   } catch {
     usuarioAtual = null;
+    atualizarVisibilidadeNotificacoes();
   }
 }
 
-// LOGIN E CADASTRO
+// ---------- LOGIN E CADASTRO ----------
 
 async function entrarOuCadastrar(event) {
   event.preventDefault();
@@ -167,7 +179,7 @@ async function entrarOuCadastrar(event) {
   }
 }
 
-// LOGIN DO MODERADOR
+// ---------- LOGIN DO MODERADOR ----------
 
 async function loginModerador(event) {
   event.preventDefault();
@@ -201,6 +213,7 @@ async function loginModerador(event) {
     }
 
     usuarioAtual = data.usuario;
+    atualizarVisibilidadeNotificacoes();
 
     if ($("formModerador")) {
       $("formModerador").hidden = true;
@@ -222,7 +235,7 @@ async function loginModerador(event) {
   }
 }
 
-// SAIR
+// ---------- SAIR ----------
 
 async function sair() {
   try {
@@ -233,7 +246,20 @@ async function sair() {
   }
 }
 
-// CARDS DE FIGURINHAS
+// ---------- CRIAR ELEMENTO DE TEXTO ----------
+
+function criarTexto(texto, classe) {
+  const elemento = document.createElement("p");
+  elemento.textContent = texto;
+
+  if (classe) {
+    elemento.className = classe;
+  }
+
+  return elemento;
+}
+
+// ---------- CARDS DE FIGURINHAS ----------
 
 function criarCard(figurinha, tipo = "publica") {
   const card = document.createElement("article");
@@ -265,17 +291,80 @@ function criarCard(figurinha, tipo = "publica") {
     card.appendChild(audio);
   }
 
+  // STATUS DAS FIGURINHAS DO PRÓPRIO USUÁRIO
   if (tipo === "minha") {
-    const status = document.createElement("p");
-    status.textContent =
-      `Status: ${figurinha.status || "pendente"}`;
-    card.appendChild(status);
+    if (figurinha.status === "approved") {
+      const status = criarTexto(
+        "Aprovado",
+        "status-aprovado"
+      );
+
+      card.appendChild(status);
+
+    } else if (figurinha.status === "rejected") {
+      const status = criarTexto(
+        "Recusada",
+        "status-recusada"
+      );
+
+      card.appendChild(status);
+
+      if (figurinha.rejection_reason) {
+        const motivo = criarTexto(
+          `Motivo: ${figurinha.rejection_reason}`,
+          "motivo-recusa"
+        );
+
+        card.appendChild(motivo);
+      }
+
+      const apagar = document.createElement("button");
+      apagar.type = "button";
+      apagar.textContent = "Apaga Figurinha";
+      apagar.className = "botao-apagar-figurinha";
+
+      apagar.addEventListener("click", async () => {
+        const confirmar = confirm(
+          "Tem certeza de que deseja apagar esta figurinha recusada?"
+        );
+
+        if (!confirmar) return;
+
+        apagar.disabled = true;
+        apagar.textContent = "Apagando...";
+
+        try {
+          await api(
+            `/api/minhas-figurinhas/${encodeURIComponent(figurinha.id)}`,
+            { method: "DELETE" }
+          );
+
+          await carregarMinhasFigurinhas();
+          await carregarNotificacoes();
+
+        } catch (error) {
+          alert(error.message);
+          apagar.disabled = false;
+          apagar.textContent = "Apaga Figurinha";
+        }
+      });
+
+      card.appendChild(apagar);
+
+    } else {
+      const status = criarTexto(
+        "Pendente",
+        "status-pendente"
+      );
+
+      card.appendChild(status);
+    }
   }
 
   return card;
 }
 
-// FIGURINHAS PÚBLICAS
+// ---------- FIGURINHAS PÚBLICAS ----------
 
 async function carregarFigurinhas() {
   const lista = $("lista");
@@ -315,7 +404,7 @@ async function carregarFigurinhas() {
   }
 }
 
-// MINHAS FIGURINHAS
+// ---------- MINHAS FIGURINHAS ----------
 
 async function carregarMinhasFigurinhas() {
   const lista = $("minhasFigurinhas");
@@ -344,7 +433,205 @@ async function carregarMinhasFigurinhas() {
   }
 }
 
-// CONFIGURAR PRÉVIA CONFORME ENQUADRAMENTO
+// ---------- NOTIFICAÇÕES ----------
+
+function atualizarVisibilidadeNotificacoes() {
+  const area = $("areaNotificacoes");
+
+  if (!area) return;
+
+  const mostrar =
+    usuarioAtual &&
+    usuarioAtual.tipo === "usuario";
+
+  area.hidden = !mostrar;
+
+  if (!mostrar) {
+    fecharPainel("painelNotificacoes");
+  }
+}
+
+function atualizarContadorNotificacoes() {
+  const contador = $("contadorNotificacoes");
+
+  if (!contador) return;
+
+  const naoLidas = notificacoesCarregadas.filter(
+    notificacao => !notificacao.notification_seen_at
+  ).length;
+
+  contador.textContent = naoLidas > 99
+    ? "99+"
+    : String(naoLidas);
+
+  contador.hidden = naoLidas === 0;
+}
+
+function mostrarListaNotificacoes() {
+  const lista = $("listaNotificacoes");
+
+  if (!lista) return;
+
+  lista.replaceChildren();
+
+  if (!notificacoesCarregadas.length) {
+    const vazio = criarTexto(
+      "Você ainda não tem notificações.",
+      "notificacoes-vazias"
+    );
+
+    lista.appendChild(vazio);
+    return;
+  }
+
+  notificacoesCarregadas.forEach((notificacao) => {
+    const item = document.createElement("article");
+    item.className = "notificacao-item";
+
+    const aprovada = notificacao.status === "approved";
+
+    item.classList.add(
+      aprovada ? "aprovada" : "recusada"
+    );
+
+    const titulo = document.createElement("strong");
+
+    titulo.textContent = aprovada
+      ? "Figurinha aprovada!"
+      : "Figurinha recusada";
+
+    item.appendChild(titulo);
+
+    const nome = criarTexto(
+      notificacao.title || "Sua figurinha",
+      "notificacao-titulo"
+    );
+
+    item.appendChild(nome);
+
+    if (!aprovada && notificacao.rejection_reason) {
+      const motivo = criarTexto(
+        `Motivo: ${notificacao.rejection_reason}`,
+        "notificacao-motivo"
+      );
+
+      item.appendChild(motivo);
+    }
+
+    if (notificacao.reviewed_at) {
+      const data = new Date(notificacao.reviewed_at);
+
+      if (!Number.isNaN(data.getTime())) {
+        const horario = criarTexto(
+          data.toLocaleString("pt-BR"),
+          "notificacao-data"
+        );
+
+        item.appendChild(horario);
+      }
+    }
+
+    if (!notificacao.notification_seen_at) {
+      item.classList.add("nao-lida");
+    }
+
+    lista.appendChild(item);
+  });
+}
+
+async function carregarNotificacoes() {
+  if (
+    !usuarioAtual ||
+    usuarioAtual.tipo !== "usuario"
+  ) {
+    notificacoesCarregadas = [];
+    atualizarContadorNotificacoes();
+    return;
+  }
+
+  try {
+    const resposta = await api("/api/notificacoes");
+
+    notificacoesCarregadas = Array.isArray(resposta)
+      ? resposta
+      : [];
+
+    atualizarContadorNotificacoes();
+    mostrarListaNotificacoes();
+
+  } catch (error) {
+    console.error("Erro nas notificações:", error);
+  }
+}
+
+async function abrirNotificacoes() {
+  const painel = $("painelNotificacoes");
+
+  if (!painel) return;
+
+  const vaiAbrir = painel.hidden;
+
+  painel.hidden = !vaiAbrir;
+
+  if (!vaiAbrir) return;
+
+  await carregarNotificacoes();
+
+  const existemNaoLidas = notificacoesCarregadas.some(
+    notificacao => !notificacao.notification_seen_at
+  );
+
+  if (existemNaoLidas) {
+    try {
+      await api("/api/notificacoes/visualizadas", {
+        method: "POST"
+      });
+
+      const agora = new Date().toISOString();
+
+      notificacoesCarregadas = notificacoesCarregadas.map(
+        notificacao => ({
+          ...notificacao,
+          notification_seen_at:
+            notificacao.notification_seen_at || agora
+        })
+      );
+
+      atualizarContadorNotificacoes();
+      mostrarListaNotificacoes();
+
+    } catch (error) {
+      console.error(
+        "Não foi possível marcar as notificações:",
+        error
+      );
+    }
+  }
+}
+
+// ---------- SENHA DO MODERADOR ----------
+
+function alternarVisibilidadeSenha() {
+  const senha = $("senhaModerador");
+  const botao = $("mostrarSenhaModerador");
+
+  if (!senha || !botao) return;
+
+  const mostrar = senha.type === "password";
+
+  senha.type = mostrar ? "text" : "password";
+
+  botao.textContent = mostrar
+    ? "Para de mostrar senha"
+    : "Mostra Senha";
+
+  botao.setAttribute(
+    "aria-pressed",
+    String(mostrar)
+  );
+}
+
+// ---------- CONFIGURAR PRÉVIA CONFORME ENQUADRAMENTO ----------
 
 function atualizarEnquadramento() {
   const video = $("videoPrevia");
@@ -379,7 +666,7 @@ function atualizarEnquadramento() {
   );
 }
 
-// LIMPAR EDITOR
+// ---------- LIMPAR EDITOR ----------
 
 function limparEditor() {
   tokenVideo = null;
@@ -420,7 +707,7 @@ function limparEditor() {
   atualizarModoMover();
 }
 
-// BUSCAR VÍDEO
+// ---------- BUSCAR VÍDEO ----------
 
 async function buscarVideo(event) {
   event.preventDefault();
@@ -516,7 +803,7 @@ async function buscarVideo(event) {
   }
 }
 
-// BOTÃO PREENCHER
+// ---------- BOTÃO PREENCHER ----------
 
 function preencherVideo() {
   const video = $("videoPrevia");
@@ -542,7 +829,7 @@ function preencherVideo() {
   mensagem("mensagemEditor", "Vídeo ajustado ao formato quadrado.");
 }
 
-// ATUALIZAR MODO DE MOVIMENTAÇÃO
+// ---------- ATUALIZAR MODO DE MOVIMENTAÇÃO ----------
 
 function atualizarModoMover() {
   const area = $("areaPrevia");
@@ -571,7 +858,7 @@ function atualizarModoMover() {
   }
 }
 
-// ATIVAR/DESATIVAR MOVER VÍDEO
+// ---------- ATIVAR/DESATIVAR MOVER VÍDEO ----------
 
 function alternarMoverVideo() {
   if (!tokenVideo) return;
@@ -598,7 +885,7 @@ function alternarMoverVideo() {
   );
 }
 
-// ARRASTAR VÍDEO
+// ---------- ARRASTAR VÍDEO ----------
 
 function iniciarArrasto(event) {
   if (!modoMover || !tokenVideo) return;
@@ -640,8 +927,6 @@ function moverArrasto(event) {
   const largura = Math.max(inicioArrasto.largura, 1);
   const altura = Math.max(inicioArrasto.altura, 1);
 
-  // O percentual acompanha o object-position usado na prévia
-  // e enviado ao servidor para o recorte final.
   posicaoVideo.x = Math.max(
     0,
     Math.min(100, inicioArrasto.posX - (deltaX / largura) * 100)
@@ -673,7 +958,7 @@ function finalizarArrasto(event) {
   inicioArrasto = null;
 }
 
-// ENVIAR PARA FILA
+// ---------- ENVIAR PARA FILA ----------
 
 async function enviarParaFila() {
   if (!tokenVideo) {
@@ -737,8 +1022,10 @@ async function enviarParaFila() {
     }
 
     await carregarMinhasFigurinhas();
+
   } catch (error) {
     mensagem("mensagemEditor", error.message, true);
+
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -747,7 +1034,7 @@ async function enviarParaFila() {
   }
 }
 
-// MODERAÇÃO
+// ---------- MODERAÇÃO ----------
 
 async function carregarPendentes() {
   const lista = $("listaPendentes");
@@ -789,25 +1076,50 @@ async function carregarPendentes() {
       card.append(aprovar, rejeitar);
       lista.appendChild(card);
     });
+
   } catch (error) {
     lista.textContent = error.message;
   }
 }
 
 async function moderar(id, acao) {
+  let body;
+
+  if (acao === "rejeitar") {
+    const motivo = prompt(
+      "Digite o motivo da recusa desta figurinha:"
+    );
+
+    if (motivo === null) return;
+
+    if (!motivo.trim()) {
+      alert("Você precisa informar o motivo da recusa.");
+      return;
+    }
+
+    body = {
+      reason: motivo.trim()
+    };
+  }
+
   try {
-    await api(`/api/moderador/figurinhas/${id}/${acao}`, {
-      method: "POST"
-    });
+    await api(
+      `/api/moderador/figurinhas/${encodeURIComponent(id)}/${acao}`,
+      {
+        method: "POST",
+        body
+      }
+    );
 
     await carregarPendentes();
     await carregarFigurinhas();
+
   } catch (error) {
     alert(error.message);
   }
 }
 
-// PESQUISA
+// ---------- PESQUISA ----------
 
 function filtrarFigurinhas() {
   const campo = $("pesquisa");
@@ -825,7 +1137,7 @@ function filtrarFigurinhas() {
     });
 }
 
-// INICIALIZAÇÃO
+// ---------- INICIALIZAÇÃO ----------
 
 document.addEventListener("DOMContentLoaded", () => {
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
@@ -868,6 +1180,22 @@ document.addEventListener("DOMContentLoaded", () => {
     fecharPainel("moderacao");
   });
 
+  // SINO DE NOTIFICAÇÕES
+  $("btnNotificacoes")?.addEventListener(
+    "click",
+    abrirNotificacoes
+  );
+
+  $("fecharNotificacoes")?.addEventListener("click", () => {
+    fecharPainel("painelNotificacoes");
+  });
+
+  // MOSTRAR/ESCONDER SENHA
+  $("mostrarSenhaModerador")?.addEventListener(
+    "click",
+    alternarVisibilidadeSenha
+  );
+
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
   $("btnPreencher")?.addEventListener("click", preencherVideo);
   $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
@@ -886,6 +1214,8 @@ document.addEventListener("DOMContentLoaded", () => {
   area?.addEventListener("pointercancel", finalizarArrasto);
 
   atualizarConta();
+  atualizarVisibilidadeNotificacoes();
+
   carregarUsuario();
   carregarFigurinhas();
 });
