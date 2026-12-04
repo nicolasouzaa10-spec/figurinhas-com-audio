@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -19,6 +20,7 @@ const PORT = process.env.PORT || 3000;
 const BUCKET = "stickers";
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_DURATION = 15;
+const DRAFT_MINUTES = 30;
 
 if (
   !process.env.SUPABASE_URL ||
@@ -115,6 +117,18 @@ function autenticar(req, res, next) {
   }
 }
 
+function usuarioComum(req, res, next) {
+  autenticar(req, res, () => {
+    if (req.usuario.tipo !== "usuario") {
+      return res.status(403).json({
+        erro: "Essa ação é permitida somente para usuários."
+      });
+    }
+
+    next();
+  });
+}
+
 function moderador(req, res, next) {
   autenticar(req, res, () => {
     if (req.usuario.tipo !== "moderador") {
@@ -164,16 +178,56 @@ function limitarLoginModerador(req, res, next) {
 
 // ---------- STORAGE ----------
 
-async function criarUrlAssinada(caminho) {
+async function criarUrlAssinada(caminho, validade = 3600) {
   if (!caminho) return null;
 
   const { data, error } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(caminho, 3600);
+    .createSignedUrl(caminho, validade);
 
   if (error) throw error;
 
   return data.signedUrl;
+}
+
+// ---------- LIMPEZA DE RASCUNHOS EXPIRADOS ----------
+
+async function limparRascunhosExpirados() {
+  const agora = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("video_drafts")
+    .select("id, source_path")
+    .lt("expires_at", agora)
+    .limit(30);
+
+  if (error) {
+    console.error("Erro ao localizar rascunhos expirados:", error);
+    return;
+  }
+
+  for (const rascunho of data || []) {
+    try {
+      const { error: storageError } = await supabase.storage
+        .from(BUCKET)
+        .remove([rascunho.source_path]);
+
+      if (storageError) {
+        console.error("Erro ao remover rascunho:", storageError);
+      }
+
+      const { error: deleteError } = await supabase
+        .from("video_drafts")
+        .delete()
+        .eq("id", rascunho.id);
+
+      if (deleteError) {
+        console.error("Erro ao excluir registro expirado:", deleteError);
+      }
+    } catch (erro) {
+      console.error("Erro na limpeza de rascunho:", erro);
+    }
+  }
 }
 
 // ---------- VALIDAÇÃO DE IP ----------
@@ -394,19 +448,15 @@ async function baixarVideoSeguro(urlInicial) {
     const partes = [];
     let total = 0;
 
-    try {
-      for await (const parte of resposta) {
-        total += parte.length;
+    for await (const parte of resposta) {
+      total += parte.length;
 
-        if (total > MAX_VIDEO_SIZE) {
-          resposta.destroy();
-          throw new Error("O vídeo ultrapassa o limite de 30 MB.");
-        }
-
-        partes.push(Buffer.from(parte));
+      if (total > MAX_VIDEO_SIZE) {
+        resposta.destroy();
+        throw new Error("O vídeo ultrapassa o limite de 30 MB.");
       }
-    } catch (erro) {
-      throw erro;
+
+      partes.push(Buffer.from(parte));
     }
 
     const tipo = String(
@@ -420,6 +470,84 @@ async function baixarVideoSeguro(urlInicial) {
   }
 
   throw new Error("O vídeo possui muitos redirecionamentos.");
+}
+
+// ---------- VALIDAR LINK DO TIKTOK OU INSTAGRAM ----------
+
+function validarLinkSocial(texto) {
+  let endereco;
+
+  try {
+    endereco = new URL(String(texto || "").trim());
+  } catch {
+    throw new Error("Link inválido.");
+  }
+
+  if (
+    endereco.protocol !== "https:" ||
+    endereco.username ||
+    endereco.password ||
+    endereco.port
+  ) {
+    throw new Error("Use um link HTTPS válido.");
+  }
+
+  const host = endereco.hostname
+    .toLowerCase()
+    .replace(/^www\./, "");
+
+  const tiktok =
+    host === "tiktok.com" ||
+    host.endsWith(".tiktok.com");
+
+  const instagram =
+    host === "instagram.com" ||
+    host.endsWith(".instagram.com");
+
+  if (!tiktok && !instagram) {
+    throw new Error("Use um link do TikTok ou Instagram.");
+  }
+
+  return {
+    endereco,
+    plataforma: tiktok ? "TikTok" : "Instagram"
+  };
+}
+
+// ---------- OBTER VÍDEO PELA FASTSAVER ----------
+
+async function obterVideoFastSaver(url) {
+  if (!process.env.FASTSAVER_API_KEY) {
+    throw new Error("A chave da FastSaver não está configurada no Render.");
+  }
+
+  const resposta = await fetch(
+    "https://api.fastsaver.io/v1/fetch?url=" +
+    encodeURIComponent(url),
+    {
+      headers: {
+        "X-Api-Key": process.env.FASTSAVER_API_KEY
+      },
+      signal: AbortSignal.timeout(30000)
+    }
+  );
+
+  const resultado = await resposta.json().catch(() => ({}));
+
+  if (!resposta.ok || resultado.ok !== true) {
+    throw new Error(
+      "Não foi possível obter esse vídeo. Ele pode estar privado, removido ou indisponível."
+    );
+  }
+
+  if (
+    resultado.type !== "video" ||
+    typeof resultado.download_url !== "string"
+  ) {
+    throw new Error("Esse link não contém um vídeo compatível.");
+  }
+
+  return resultado;
 }
 
 // ---------- DURAÇÃO DO VÍDEO ----------
@@ -468,7 +596,8 @@ async function processarVideo(
   buffer,
   titulo,
   enquadramento,
-  tipoVideo = "application/octet-stream"
+  tipoVideo = "application/octet-stream",
+  posicao = { x: 50, y: 50 }
 ) {
   let pasta;
   const caminhosEnviados = [];
@@ -493,6 +622,20 @@ async function processarVideo(
       throw new Error("Enquadramento inválido.");
     }
 
+    const x = Math.max(
+      0,
+      Math.min(100, Number(posicao?.x ?? 50))
+    );
+
+    const y = Math.max(
+      0,
+      Math.min(100, Number(posicao?.y ?? 50))
+    );
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new Error("A posição do vídeo é inválida.");
+    }
+
     pasta = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), "figurinha-")
     );
@@ -505,18 +648,23 @@ async function processarVideo(
 
     const duracao = await obterDuracaoVideo(entrada);
 
-    const filtros = {
-      zoom: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
-      foco: "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2",
-      preencher: "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
-      inteiro: "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2"
-    };
+    let filtro;
+
+    if (enquadramento === "inteiro" || enquadramento === "foco") {
+      filtro =
+        "scale=512:512:force_original_aspect_ratio=decrease," +
+        "pad=512:512:(ow-iw)/2:(oh-ih)/2";
+    } else {
+      filtro =
+        "scale=512:512:force_original_aspect_ratio=increase," +
+        `crop=512:512:x='(iw-512)*${x / 100}':y='(ih-512)*${y / 100}'`;
+    }
 
     await execFileAsync(ffmpeg, [
       "-y",
       "-i", entrada,
       "-t", String(MAX_DURATION),
-      "-vf", `fps=12,${filtros[enquadramento]}`,
+      "-vf", `fps=12,${filtro}`,
       "-an",
       "-c:v", "libwebp",
       "-quality", "60",
@@ -871,98 +1019,24 @@ app.get("/api/minhas-figurinhas", autenticar, async (req, res) => {
   }
 });
 
-// ---------- IMPORTAÇÃO TIKTOK E INSTAGRAM ----------
+// ---------- PREPARAR VÍDEO PARA EDIÇÃO ----------
 
-app.post("/api/importar-link", autenticar, async (req, res) => {
+app.post("/api/preparar-video", usuarioComum, async (req, res) => {
+  let caminhoEnviado = null;
+
   try {
-    if (!process.env.FASTSAVER_API_KEY) {
-      return res.status(500).json({
-        erro: "A chave da FastSaver não está configurada no Render."
-      });
-    }
-
     if (req.body?.autorizado !== true) {
       return res.status(400).json({
         erro: "Confirme que você tem autorização para usar este vídeo."
       });
     }
 
-    let endereco;
+    await limparRascunhosExpirados();
 
-    try {
-      endereco = new URL(String(req.body?.url || "").trim());
-    } catch {
-      return res.status(400).json({
-        erro: "Link inválido."
-      });
-    }
+    const { endereco, plataforma } = validarLinkSocial(req.body?.url);
+    const resultado = await obterVideoFastSaver(endereco.href);
 
-    if (
-      endereco.protocol !== "https:" ||
-      endereco.username ||
-      endereco.password ||
-      endereco.port
-    ) {
-      return res.status(400).json({
-        erro: "Use um link HTTPS válido."
-      });
-    }
-
-    const host = endereco.hostname
-      .toLowerCase()
-      .replace(/^www\./, "");
-
-    const tiktok =
-      host === "tiktok.com" ||
-      host.endsWith(".tiktok.com");
-
-    const instagram =
-      host === "instagram.com" ||
-      host.endsWith(".instagram.com");
-
-    let plataforma;
-
-    if (tiktok) {
-      plataforma = "TikTok";
-    } else if (instagram) {
-      plataforma = "Instagram";
-    } else {
-      return res.status(400).json({
-        erro: "Use um link do TikTok ou Instagram."
-      });
-    }
-
-    const resposta = await fetch(
-      "https://api.fastsaver.io/v1/fetch?url=" +
-      encodeURIComponent(endereco.href),
-      {
-        headers: {
-          "X-Api-Key": process.env.FASTSAVER_API_KEY
-        },
-        signal: AbortSignal.timeout(30000)
-      }
-    );
-
-    const resultado = await resposta.json().catch(() => ({}));
-
-    if (!resposta.ok || resultado.ok !== true) {
-      return res.status(400).json({
-        erro: "Não foi possível obter esse vídeo. Ele pode estar privado, removido ou indisponível."
-      });
-    }
-
-    if (
-      resultado.type !== "video" ||
-      typeof resultado.download_url !== "string"
-    ) {
-      return res.status(400).json({
-        erro: "Esse link não contém um vídeo compatível."
-      });
-    }
-
-    const download = await baixarVideoSeguro(
-      resultado.download_url
-    );
+    const download = await baixarVideoSeguro(resultado.download_url);
 
     const tiposPermitidos = [
       "video/mp4",
@@ -975,9 +1049,88 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       ? download.tipo
       : "application/octet-stream";
 
-    const titulo = String(
-      req.body?.title || resultado.caption || "Minha figurinha"
-    ).trim().slice(0, 80);
+    const token = crypto.randomUUID();
+    caminhoEnviado =
+      `drafts/${req.usuario.id}/${token}.source`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET)
+      .upload(caminhoEnviado, download.buffer, {
+        contentType: tipoVideo,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const expiracao = new Date(
+      Date.now() + DRAFT_MINUTES * 60 * 1000
+    ).toISOString();
+
+    const { error: insertError } = await supabase
+      .from("video_drafts")
+      .insert({
+        id: token,
+        user_id: req.usuario.id,
+        source_path: caminhoEnviado,
+        source_type: tipoVideo,
+        status: "ready",
+        expires_at: expiracao
+      });
+
+    if (insertError) throw insertError;
+
+    const previewUrl = await criarUrlAssinada(
+      caminhoEnviado,
+      DRAFT_MINUTES * 60
+    );
+
+    res.json({
+      token,
+      preview_url: previewUrl,
+      plataforma,
+      mensagem: "Vídeo pronto para edição."
+    });
+
+  } catch (erro) {
+    if (caminhoEnviado) {
+      await supabase.storage
+        .from(BUCKET)
+        .remove([caminhoEnviado]);
+    }
+
+    console.error("Erro ao preparar vídeo:", erro);
+
+    res.status(400).json({
+      erro: erro.message || "Não foi possível preparar o vídeo."
+    });
+  }
+});
+
+// ---------- ENVIAR VÍDEO EDITADO PARA A FILA ----------
+
+app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
+  let rascunho = null;
+
+  try {
+    if (req.body?.autorizado !== true) {
+      return res.status(400).json({
+        erro: "Confirme que você tem autorização para usar este vídeo."
+      });
+    }
+
+    const token = String(req.body?.token || "").trim();
+
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)
+    ) {
+      return res.status(400).json({
+        erro: "Rascunho inválido. Busque o vídeo novamente."
+      });
+    }
+
+    const titulo = String(req.body?.title || "")
+      .trim()
+      .slice(0, 80);
 
     if (!titulo) {
       return res.status(400).json({
@@ -989,25 +1142,103 @@ app.post("/api/importar-link", autenticar, async (req, res) => {
       req.body?.framing || "preencher"
     );
 
+    if (!["preencher", "zoom", "foco", "inteiro"].includes(enquadramento)) {
+      return res.status(400).json({
+        erro: "Enquadramento inválido."
+      });
+    }
+
+    const x = Number(req.body?.position?.x ?? 50);
+    const y = Number(req.body?.position?.y ?? 50);
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return res.status(400).json({
+        erro: "A posição escolhida é inválida."
+      });
+    }
+
+    const posicao = {
+      x: Math.max(0, Math.min(100, x)),
+      y: Math.max(0, Math.min(100, y))
+    };
+
+    const agora = new Date().toISOString();
+
+    // A atualização condicional impede que o mesmo rascunho
+    // seja enviado duas vezes simultaneamente.
+    const { data, error } = await supabase
+      .from("video_drafts")
+      .update({ status: "processing" })
+      .eq("id", token)
+      .eq("user_id", req.usuario.id)
+      .eq("status", "ready")
+      .gt("expires_at", agora)
+      .select("id, source_path, source_type")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      return res.status(410).json({
+        erro: "Esse vídeo expirou ou já foi enviado. Busque o link novamente."
+      });
+    }
+
+    rascunho = data;
+
+    const { data: arquivo, error: downloadError } = await supabase.storage
+      .from(BUCKET)
+      .download(rascunho.source_path);
+
+    if (downloadError || !arquivo) {
+      throw new Error("Não foi possível recuperar o vídeo preparado.");
+    }
+
+    const buffer = Buffer.from(await arquivo.arrayBuffer());
+
+    if (!buffer.length || buffer.length > MAX_VIDEO_SIZE) {
+      throw new Error("O vídeo está vazio ou ultrapassa o limite de 30 MB.");
+    }
+
     const figurinha = await processarVideo(
       req,
-      download.buffer,
+      buffer,
       titulo,
       enquadramento,
-      tipoVideo
+      rascunho.source_type,
+      posicao
     );
 
+    await supabase.storage
+      .from(BUCKET)
+      .remove([rascunho.source_path]);
+
+    await supabase
+      .from("video_drafts")
+      .delete()
+      .eq("id", rascunho.id)
+      .eq("user_id", req.usuario.id);
+
     res.json({
-      mensagem: "Figurinha criada e enviada para aprovação!",
-      plataforma,
+      mensagem: "Figurinha enviada para aprovação!",
       figurinha
     });
 
   } catch (erro) {
-    console.error("Erro na importação:", erro);
+    console.error("Erro ao enviar para fila:", erro);
+
+    if (rascunho) {
+      await supabase
+        .from("video_drafts")
+        .update({ status: "ready" })
+        .eq("id", rascunho.id)
+        .eq("user_id", req.usuario.id)
+        .eq("status", "processing")
+        .gt("expires_at", new Date().toISOString());
+    }
 
     res.status(400).json({
-      erro: erro.message || "Não foi possível importar o vídeo."
+      erro: erro.message || "Não foi possível enviar a figurinha."
     });
   }
 });
