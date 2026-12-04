@@ -928,6 +928,16 @@ function mostrarListaNotificacoes() {
         )
       );
 
+      if (notificacao.channel_post_url) {
+        const linkCanal = document.createElement("a");
+        linkCanal.href = notificacao.channel_post_url;
+        linkCanal.textContent = "Ver a Figurinha no Canal";
+        linkCanal.className = "notificacao-link-canal";
+        linkCanal.target = "_blank";
+        linkCanal.rel = "noopener noreferrer";
+        item.appendChild(linkCanal);
+      }
+
       const dataPublicacao = new Date(
         notificacao.channel_posted_at
       );
@@ -1888,11 +1898,29 @@ async function enviarFigurinhaParaWhatsApp(id, botao) {
 // ---------- MARCAR FIGURINHA COMO PUBLICADA ----------
 
 async function marcarComoPublicada(id, botao) {
-  const confirmar = confirm(
-    "Você já publicou esta figurinha no canal do WhatsApp?"
+  const linkInformado = prompt(
+    "Cole o link da publicação específica da figurinha no canal do WhatsApp:"
   );
 
-  if (!confirmar) return;
+  if (linkInformado === null) return;
+
+  let linkPublicacao;
+
+  try {
+    linkPublicacao = new URL(linkInformado.trim());
+
+    if (
+      linkPublicacao.protocol !== "https:" ||
+      !["whatsapp.com", "www.whatsapp.com"].includes(linkPublicacao.hostname) ||
+      !linkPublicacao.pathname.startsWith("/channel/") ||
+      linkPublicacao.pathname.split("/").filter(Boolean).length < 3
+    ) {
+      throw new Error("Link inválido");
+    }
+  } catch {
+    alert("Cole o link de uma publicação específica do canal do WhatsApp.");
+    return;
+  }
 
   if (botao) {
     botao.disabled = true;
@@ -1903,7 +1931,10 @@ async function marcarComoPublicada(id, botao) {
     const resposta = await api(
       `/api/moderador/figurinhas/${encodeURIComponent(id)}/publicada`,
       {
-        method: "POST"
+        method: "POST",
+        body: {
+          channel_post_url: linkPublicacao.href
+        }
       }
     );
 

@@ -1038,7 +1038,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, created_at")
+      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url, created_at")
       .eq("user_id", req.usuario.id)
       .order("created_at", { ascending: false });
 
@@ -1069,6 +1069,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
           reviewed_at: item.reviewed_at,
           notification_seen_at: item.notification_seen_at,
           channel_posted_at: item.channel_posted_at,
+          channel_post_url: item.channel_post_url,
           created_at: item.created_at
         };
       })
@@ -1151,7 +1152,7 @@ app.get("/api/notificacoes", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, status, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at")
+      .select("id, title, status, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url")
       .eq("user_id", req.usuario.id)
       .in("status", ["approved", "rejected"])
       .not("reviewed_at", "is", null)
@@ -1586,18 +1587,39 @@ app.post(
   moderador,
   async (req, res) => {
     try {
+      const linkInformado = String(req.body?.channel_post_url || "").trim();
+      let linkPublicacao;
+
+      try {
+        linkPublicacao = new URL(linkInformado);
+
+        if (
+          linkPublicacao.protocol !== "https:" ||
+          !["whatsapp.com", "www.whatsapp.com"].includes(linkPublicacao.hostname) ||
+          !linkPublicacao.pathname.startsWith("/channel/") ||
+          linkPublicacao.pathname.split("/").filter(Boolean).length < 3
+        ) {
+          throw new Error("Link inválido");
+        }
+      } catch {
+        return res.status(400).json({
+          erro: "Informe o link de uma publicação específica do canal."
+        });
+      }
+
       const horario = new Date().toISOString();
 
       const { data, error } = await supabase
         .from("stickers")
         .update({
           channel_posted_at: horario,
+          channel_post_url: linkPublicacao.href,
           notification_seen_at: null
         })
         .eq("id", req.params.id)
         .eq("status", "approved")
         .is("channel_posted_at", null)
-        .select("id, title, channel_posted_at")
+        .select("id, title, channel_posted_at, channel_post_url")
         .maybeSingle();
 
       if (error) throw error;
@@ -1613,7 +1635,8 @@ app.post(
         figurinha: {
           id: data.id,
           title: data.title,
-          channel_posted_at: data.channel_posted_at
+          channel_posted_at: data.channel_posted_at,
+          channel_post_url: data.channel_post_url
         }
       });
 
