@@ -320,31 +320,24 @@ function criarCard(figurinha, tipo = "publica") {
     card.appendChild(audio);
   }
 
-  // STATUS DAS FIGURINHAS DO PRÓPRIO USUÁRIO
   if (tipo === "minha") {
     if (figurinha.status === "approved") {
-      const status = criarTexto(
-        "Aprovado",
-        "status-aprovado"
+      card.appendChild(
+        criarTexto("Aprovado", "status-aprovado")
       );
-
-      card.appendChild(status);
 
     } else if (figurinha.status === "rejected") {
-      const status = criarTexto(
-        "Recusada",
-        "status-recusada"
+      card.appendChild(
+        criarTexto("Recusada", "status-recusada")
       );
 
-      card.appendChild(status);
-
       if (figurinha.rejection_reason) {
-        const motivo = criarTexto(
-          `Motivo: ${figurinha.rejection_reason}`,
-          "motivo-recusa"
+        card.appendChild(
+          criarTexto(
+            `Motivo: ${figurinha.rejection_reason}`,
+            "motivo-recusa"
+          )
         );
-
-        card.appendChild(motivo);
       }
 
       const apagar = document.createElement("button");
@@ -381,12 +374,9 @@ function criarCard(figurinha, tipo = "publica") {
       card.appendChild(apagar);
 
     } else {
-      const status = criarTexto(
-        "Pendente",
-        "status-pendente"
+      card.appendChild(
+        criarTexto("Pendente", "status-pendente")
       );
-
-      card.appendChild(status);
     }
   }
 
@@ -506,12 +496,13 @@ function mostrarListaNotificacoes() {
   lista.replaceChildren();
 
   if (!notificacoesCarregadas.length) {
-    const vazio = criarTexto(
-      "Você ainda não tem notificações.",
-      "notificacoes-vazias"
+    lista.appendChild(
+      criarTexto(
+        "Você ainda não tem notificações.",
+        "notificacoes-vazias"
+      )
     );
 
-    lista.appendChild(vazio);
     return;
   }
 
@@ -533,32 +524,32 @@ function mostrarListaNotificacoes() {
 
     item.appendChild(titulo);
 
-    const nome = criarTexto(
-      notificacao.title || "Sua figurinha",
-      "notificacao-titulo"
+    item.appendChild(
+      criarTexto(
+        notificacao.title || "Sua figurinha",
+        "notificacao-titulo"
+      )
     );
 
-    item.appendChild(nome);
-
     if (!aprovada && notificacao.rejection_reason) {
-      const motivo = criarTexto(
-        `Motivo: ${notificacao.rejection_reason}`,
-        "notificacao-motivo"
+      item.appendChild(
+        criarTexto(
+          `Motivo: ${notificacao.rejection_reason}`,
+          "notificacao-motivo"
+        )
       );
-
-      item.appendChild(motivo);
     }
 
     if (notificacao.reviewed_at) {
       const data = new Date(notificacao.reviewed_at);
 
       if (!Number.isNaN(data.getTime())) {
-        const horario = criarTexto(
-          data.toLocaleString("pt-BR"),
-          "notificacao-data"
+        item.appendChild(
+          criarTexto(
+            data.toLocaleString("pt-BR"),
+            "notificacao-data"
+          )
         );
-
-        item.appendChild(horario);
       }
     }
 
@@ -790,6 +781,7 @@ async function analisarFocoAutomatico() {
     }
 
     const quantidade = 8;
+
     const amostras = [];
 
     const tempos = Array.from(
@@ -892,15 +884,26 @@ async function analisarFocoAutomatico() {
         await aguardando;
       }
     } catch (error) {
-      console.warn("Não foi possível restaurar a posição do vídeo:", error);
+      console.warn(
+        "Não foi possível restaurar a posição do vídeo:",
+        error
+      );
     }
 
     if (!estavaPausado) {
       video.play().catch(() => {});
     }
 
+    // CORREÇÃO: NÃO CHAMAR atualizarEnquadramento() AQUI.
+    // Isso impedia o ciclo infinito do foco automático.
     analisandoFoco = false;
-    atualizarEnquadramento();
+
+    video.style.objectFit = "cover";
+    video.style.transform = "scale(1)";
+    video.style.objectPosition =
+      `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+
+    atualizarModoMover();
   }
 }
 
@@ -1516,7 +1519,6 @@ document.addEventListener("DOMContentLoaded", () => {
     fecharPainel("moderacao");
   });
 
-  // SINO DE NOTIFICAÇÕES
   $("btnNotificacoes")?.addEventListener(
     "click",
     abrirNotificacoes
@@ -1531,7 +1533,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
-  // MOSTRAR/ESCONDER SENHA
   $("mostrarSenhaModerador")?.addEventListener(
     "click",
     alternarVisibilidadeSenha
@@ -1548,7 +1549,6 @@ document.addEventListener("DOMContentLoaded", () => {
     atualizarEnquadramento
   );
 
-  // CONTROLE DESLIZANTE DO ZOOM
   $("nivelZoom")?.addEventListener("input", (event) => {
     alterarZoom(event.target.value);
   });
