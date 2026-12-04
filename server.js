@@ -58,9 +58,7 @@ app.use(express.static(path.join(__dirname, "public")));
 // ---------- TERMOS DE USO ----------
 
 app.get("/termos-de-uso", (req, res) => {
-  res.sendFile(
-    path.join(__dirname, "public", "termos-de-uso.html")
-  );
+  res.sendFile(path.join(__dirname, "public", "termos-de-uso.html"));
 });
 
 // ---------- SESSÃO ----------
@@ -617,7 +615,32 @@ async function obterDuracaoVideo(entrada) {
     throw new Error("A duração do vídeo é inválida.");
   }
 
-  return Math.min(duracao, MAX_DURATION);
+  // Retorna a duração original, sem limitar a 25 segundos.
+  return duracao;
+}
+
+// ---------- DURAÇÃO DE UM BUFFER ----------
+
+async function obterDuracaoBuffer(buffer) {
+  let pasta;
+
+  try {
+    pasta = await fs.promises.mkdtemp(
+      path.join(os.tmpdir(), "duracao-video-")
+    );
+
+    const entrada = path.join(pasta, "video");
+    await fs.promises.writeFile(entrada, buffer);
+
+    return await obterDuracaoVideo(entrada);
+  } finally {
+    if (pasta) {
+      await fs.promises.rm(pasta, {
+        recursive: true,
+        force: true
+      });
+    }
+  }
 }
 
 // ---------- PROCESSAMENTO DE VÍDEO ----------
@@ -629,7 +652,9 @@ async function processarVideo(
   enquadramento,
   tipoVideo = "application/octet-stream",
   posicao = { x: 50, y: 50 },
-  zoomPercent = 0
+  zoomPercent = 0,
+  inicioSegundos = 0,
+  duracaoTrecho = 0
 ) {
   let pasta;
   const caminhosEnviados = [];
@@ -680,12 +705,45 @@ async function processarVideo(
     );
 
     const entrada = path.join(pasta, "video");
+    const videoCortado = path.join(pasta, "video-cortado.mp4");
     const imagem = path.join(pasta, "imagem.webp");
     const audio = path.join(pasta, "audio.mp3");
 
     await fs.promises.writeFile(entrada, buffer);
 
-    const duracao = await obterDuracaoVideo(entrada);
+    const duracaoOriginal = await obterDuracaoVideo(entrada);
+
+    const inicio = Number(inicioSegundos);
+    const duracao = Number(duracaoTrecho);
+
+    if (
+      !Number.isFinite(inicio) ||
+      inicio < 0 ||
+      inicio >= duracaoOriginal
+    ) {
+      throw new Error("O início do trecho escolhido é inválido.");
+    }
+
+    if (
+      !Number.isFinite(duracao) ||
+      duracao < 1 ||
+      duracao > MAX_DURATION
+    ) {
+      throw new Error("A duração deve ser entre 1 e 25 segundos.");
+    }
+
+    if (inicio + duracao > duracaoOriginal + 0.05) {
+      throw new Error(
+        "A duração escolhida ultrapassa o tempo restante do vídeo."
+      );
+    }
+
+    if (!Number.isFinite(duracao) || duracao <= 0) {
+      throw new Error("A duração do trecho é inválida.");
+    }
+
+    const tituloFinal =
+      String(titulo || "").trim().slice(0, 80) || "Figurinha";
 
     let filtro;
 
@@ -704,10 +762,29 @@ async function processarVideo(
         `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
+    // Gera a versão de vídeo usando o trecho selecionado.
     await execFileAsync(ffmpeg, [
       "-y",
+      "-ss", String(inicio),
       "-i", entrada,
-      "-t", String(MAX_DURATION),
+      "-t", String(duracao),
+      "-map", "0:v:0",
+      "-map", "0:a?",
+      "-c:v", "libx264",
+      "-preset", "veryfast",
+      "-crf", "23",
+      "-c:a", "aac",
+      "-b:a", "128k",
+      "-movflags", "+faststart",
+      videoCortado
+    ]);
+
+    // Gera a figurinha usando exatamente o mesmo trecho.
+    await execFileAsync(ffmpeg, [
+      "-y",
+      "-ss", String(inicio),
+      "-i", entrada,
+      "-t", String(duracao),
       "-vf", `fps=12,${filtro}`,
       "-an",
       "-c:v", "libwebp",
@@ -716,11 +793,13 @@ async function processarVideo(
       imagem
     ]);
 
+    // Extrai o áudio do mesmo trecho.
     try {
       await execFileAsync(ffmpeg, [
         "-y",
+        "-ss", String(inicio),
         "-i", entrada,
-        "-t", String(MAX_DURATION),
+        "-t", String(duracao),
         "-map", "0:a:0",
         "-vn",
         "-c:a", "libmp3lame",
@@ -737,8 +816,8 @@ async function processarVideo(
     const arquivos = [
       {
         caminho: `${base}.mp4`,
-        arquivo: buffer,
-        tipo: tipoVideo
+        arquivo: await fs.promises.readFile(videoCortado),
+        tipo: "video/mp4"
       },
       {
         caminho: `${base}.webp`,
@@ -769,7 +848,7 @@ async function processarVideo(
       .from("stickers")
       .insert({
         user_id: req.usuario.id,
-        title: titulo,
+        title: tituloFinal,
         video_url: arquivos[0].caminho,
         image_url: arquivos[1].caminho,
         audio_url: arquivos[2].caminho,
@@ -1244,6 +1323,12 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
       ? download.tipo
       : "application/octet-stream";
 
+    const duracaoOriginal = await obterDuracaoBuffer(download.buffer);
+
+    if (duracaoOriginal < 1) {
+      throw new Error("O vídeo precisa ter pelo menos 1 segundo.");
+    }
+
     token = crypto.randomUUID();
 
     caminhoEnviado =
@@ -1285,6 +1370,8 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
     res.json({
       token,
       preview_url: previewUrl,
+      duration_seconds: duracaoOriginal,
+      max_duration: Math.min(MAX_DURATION, duracaoOriginal),
       plataforma,
       mensagem: "Vídeo pronto para edição. Você tem 24 horas para finalizar."
     });
@@ -1344,13 +1431,7 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
 
     const titulo = String(req.body?.title || "")
       .trim()
-      .slice(0, 80);
-
-    if (!titulo) {
-      return res.status(400).json({
-        erro: "Digite um nome para a figurinha."
-      });
-    }
+      .slice(0, 80) || "Figurinha";
 
     const enquadramento = String(
       req.body?.framing || "preencher"
@@ -1365,6 +1446,28 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     const x = Number(req.body?.position?.x ?? 50);
     const y = Number(req.body?.position?.y ?? 50);
     const zoom = Number(req.body?.zoom ?? 0);
+
+    const inicio = Number(req.body?.start ?? 0);
+    const duracao = Number(req.body?.duration ?? 0);
+
+    if (
+      !Number.isFinite(inicio) ||
+      inicio < 0
+    ) {
+      return res.status(400).json({
+        erro: "O início do trecho é inválido."
+      });
+    }
+
+    if (
+      !Number.isFinite(duracao) ||
+      duracao < 1 ||
+      duracao > MAX_DURATION
+    ) {
+      return res.status(400).json({
+        erro: "A duração deve ser entre 1 e 25 segundos."
+      });
+    }
 
     if (
       !Number.isFinite(x) ||
@@ -1431,7 +1534,9 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
       enquadramento,
       rascunho.source_type,
       posicao,
-      zoom
+      zoom,
+      inicio,
+      duracao
     );
 
     const { error: removeError } = await supabase.storage
@@ -1513,7 +1618,6 @@ app.get("/api/figurinhas", async (req, res) => {
 });
 
 // ---------- MODERAÇÃO ----------
-// Retorna pendentes e aprovadas que ainda não foram marcadas como publicadas.
 
 app.get("/api/moderador/pendentes", moderador, async (req, res) => {
   try {
@@ -1695,17 +1799,22 @@ app.post(
 
 function autenticarBotWhatsApp(req, res, next) {
   const esperado = process.env.WHATSAPP_BOT_TOKEN;
-  const recebido = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const recebido = String(req.get("authorization") || "")
+    .replace(/^Bearer\s+/i, "");
 
   if (!esperado) {
-    return res.status(503).json({ erro: "Token do bot não configurado no servidor." });
+    return res.status(503).json({
+      erro: "Token do bot não configurado no servidor."
+    });
   }
 
   const a = Buffer.from(esperado);
   const b = Buffer.from(recebido);
 
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return res.status(401).json({ erro: "Não autorizado." });
+    return res.status(401).json({
+      erro: "Não autorizado."
+    });
   }
 
   next();
@@ -1726,7 +1835,9 @@ app.post(
       if (erroFigurinha) throw erroFigurinha;
 
       if (!figurinha) {
-        return res.status(404).json({ erro: "Figurinha não encontrada ou não aprovada." });
+        return res.status(404).json({
+          erro: "Figurinha não encontrada ou não aprovada."
+        });
       }
 
       const { data: existente, error: erroExistente } = await supabase
@@ -1740,7 +1851,9 @@ app.post(
       if (erroExistente) throw erroExistente;
 
       if (existente) {
-        return res.status(409).json({ erro: "Esta figurinha já está aguardando envio." });
+        return res.status(409).json({
+          erro: "Esta figurinha já está aguardando envio."
+        });
       }
 
       const { data: pedido, error: erroPedido } = await supabase
@@ -1757,7 +1870,9 @@ app.post(
       });
     } catch (erro) {
       console.error("Erro ao criar envio para WhatsApp:", erro);
-      res.status(500).json({ erro: "Não foi possível solicitar o envio." });
+      res.status(500).json({
+        erro: "Não foi possível solicitar o envio."
+      });
     }
   }
 );
@@ -1830,7 +1945,9 @@ app.get(
           .eq("id", pedidoId);
       }
 
-      res.status(500).json({ erro: "Não foi possível consultar a fila." });
+      res.status(500).json({
+        erro: "Não foi possível consultar a fila."
+      });
     }
   }
 );
@@ -1841,7 +1958,9 @@ app.post(
   async (req, res) => {
     try {
       if (typeof req.body?.success !== "boolean") {
-        return res.status(400).json({ erro: "Informe o resultado do envio." });
+        return res.status(400).json({
+          erro: "Informe o resultado do envio."
+        });
       }
 
       const sucesso = req.body.success;
@@ -1851,7 +1970,10 @@ app.post(
         locked_at: null,
         error: sucesso
           ? null
-          : String(req.body.error || "O bot não conseguiu enviar a figurinha.").slice(0, 500)
+          : String(
+              req.body.error ||
+              "O bot não conseguiu enviar a figurinha."
+            ).slice(0, 500)
       };
 
       const { data, error } = await supabase
@@ -1865,13 +1987,19 @@ app.post(
       if (error) throw error;
 
       if (!data) {
-        return res.status(404).json({ erro: "Pedido não encontrado ou já concluído." });
+        return res.status(404).json({
+          erro: "Pedido não encontrado ou já concluído."
+        });
       }
 
-      res.json({ mensagem: sucesso ? "Envio confirmado." : "Falha registrada." });
+      res.json({
+        mensagem: sucesso ? "Envio confirmado." : "Falha registrada."
+      });
     } catch (erro) {
       console.error("Erro ao concluir envio do WhatsApp:", erro);
-      res.status(500).json({ erro: "Não foi possível registrar o resultado." });
+      res.status(500).json({
+        erro: "Não foi possível registrar o resultado."
+      });
     }
   }
 );
