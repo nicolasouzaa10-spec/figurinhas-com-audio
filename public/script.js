@@ -1832,6 +1832,15 @@ async function carregarPendentes() {
 
         botoes.appendChild(publicada);
 
+        const enviarWhatsApp = document.createElement("button");
+        enviarWhatsApp.type = "button";
+        enviarWhatsApp.textContent = "Enviar para meu WhatsApp 🔊";
+        enviarWhatsApp.className = "botao-publicada";
+        enviarWhatsApp.addEventListener("click", () => {
+          enviarFigurinhaParaWhatsApp(figurinha.id, enviarWhatsApp);
+        });
+        botoes.appendChild(enviarWhatsApp);
+
         const aviso = criarTexto(
           "Aprovada — aguardando publicação no canal do WhatsApp.",
           "status-pendente"
@@ -1849,6 +1858,30 @@ async function carregarPendentes() {
 
   } catch (error) {
     lista.textContent = error.message;
+  }
+}
+
+// ---------- ENVIAR FIGURINHA PARA MEU WHATSAPP ----------
+async function enviarFigurinhaParaWhatsApp(id, botao) {
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Adicionando à fila...";
+  }
+
+  try {
+    const resposta = await api(
+      `/api/moderador/figurinhas/${encodeURIComponent(id)}/enviar-whatsapp`,
+      { method: "POST" }
+    );
+
+    alert(resposta.mensagem || "Pedido adicionado à fila!");
+    if (botao) botao.textContent = "Pedido enviado à fila ✓";
+  } catch (error) {
+    alert(error.message);
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Enviar para meu WhatsApp 🔊";
+    }
   }
 }
 

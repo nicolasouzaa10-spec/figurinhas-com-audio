@@ -1627,6 +1627,193 @@ app.post(
   }
 );
 
+// ---------- ENVIO DE FIGURINHAS PARA O WHATSAPP ----------
+
+function autenticarBotWhatsApp(req, res, next) {
+  const esperado = process.env.WHATSAPP_BOT_TOKEN;
+  const recebido = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+
+  if (!esperado) {
+    return res.status(503).json({ erro: "Token do bot não configurado no servidor." });
+  }
+
+  const a = Buffer.from(esperado);
+  const b = Buffer.from(recebido);
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ erro: "Não autorizado." });
+  }
+
+  next();
+}
+
+app.post(
+  "/api/moderador/figurinhas/:id/enviar-whatsapp",
+  moderador,
+  async (req, res) => {
+    try {
+      const { data: figurinha, error: erroFigurinha } = await supabase
+        .from("stickers")
+        .select("id, title, status")
+        .eq("id", req.params.id)
+        .eq("status", "approved")
+        .maybeSingle();
+
+      if (erroFigurinha) throw erroFigurinha;
+
+      if (!figurinha) {
+        return res.status(404).json({ erro: "Figurinha não encontrada ou não aprovada." });
+      }
+
+      const { data: existente, error: erroExistente } = await supabase
+        .from("whatsapp_delivery_jobs")
+        .select("id, status")
+        .eq("sticker_id", figurinha.id)
+        .in("status", ["pending", "processing"])
+        .limit(1)
+        .maybeSingle();
+
+      if (erroExistente) throw erroExistente;
+
+      if (existente) {
+        return res.status(409).json({ erro: "Esta figurinha já está aguardando envio." });
+      }
+
+      const { data: pedido, error: erroPedido } = await supabase
+        .from("whatsapp_delivery_jobs")
+        .insert({ sticker_id: figurinha.id })
+        .select("id")
+        .single();
+
+      if (erroPedido) throw erroPedido;
+
+      res.json({
+        mensagem: "Figurinha adicionada à fila de envio para o WhatsApp!",
+        pedido: pedido.id
+      });
+    } catch (erro) {
+      console.error("Erro ao criar envio para WhatsApp:", erro);
+      res.status(500).json({ erro: "Não foi possível solicitar o envio." });
+    }
+  }
+);
+
+app.get(
+  "/api/bot/whatsapp-fila",
+  autenticarBotWhatsApp,
+  async (req, res) => {
+    let pedidoId = null;
+
+    try {
+      const { data: pedidos, error: erroFila } = await supabase
+        .rpc("claim_whatsapp_delivery_job");
+
+      if (erroFila) throw erroFila;
+
+      const pedido = Array.isArray(pedidos) ? pedidos[0] : null;
+
+      if (!pedido) {
+        return res.json({ job: null });
+      }
+
+      pedidoId = pedido.id;
+
+      const { data: figurinha, error: erroFigurinha } = await supabase
+        .from("stickers")
+        .select("id, title, image_url, audio_url, status")
+        .eq("id", pedido.sticker_id)
+        .maybeSingle();
+
+      if (erroFigurinha) throw erroFigurinha;
+
+      if (!figurinha || figurinha.status !== "approved") {
+        await supabase
+          .from("whatsapp_delivery_jobs")
+          .update({
+            status: "failed",
+            processed_at: new Date().toISOString(),
+            locked_at: null,
+            error: "Figurinha não encontrada ou não aprovada."
+          })
+          .eq("id", pedido.id);
+
+        return res.json({ job: null });
+      }
+
+      res.json({
+        job: {
+          id: pedido.id,
+          sticker_id: figurinha.id,
+          title: figurinha.title,
+          image_url: await criarUrlAssinada(figurinha.image_url, 900),
+          audio_url: figurinha.audio_url
+            ? await criarUrlAssinada(figurinha.audio_url, 900)
+            : null
+        }
+      });
+    } catch (erro) {
+      console.error("Erro ao buscar fila do WhatsApp:", erro);
+
+      if (pedidoId) {
+        await supabase
+          .from("whatsapp_delivery_jobs")
+          .update({
+            status: "failed",
+            processed_at: new Date().toISOString(),
+            locked_at: null,
+            error: "Falha ao preparar os arquivos para envio."
+          })
+          .eq("id", pedidoId);
+      }
+
+      res.status(500).json({ erro: "Não foi possível consultar a fila." });
+    }
+  }
+);
+
+app.post(
+  "/api/bot/whatsapp-fila/:id/concluir",
+  autenticarBotWhatsApp,
+  async (req, res) => {
+    try {
+      if (typeof req.body?.success !== "boolean") {
+        return res.status(400).json({ erro: "Informe o resultado do envio." });
+      }
+
+      const sucesso = req.body.success;
+      const atualizacao = {
+        status: sucesso ? "sent" : "failed",
+        processed_at: new Date().toISOString(),
+        locked_at: null,
+        error: sucesso
+          ? null
+          : String(req.body.error || "O bot não conseguiu enviar a figurinha.").slice(0, 500)
+      };
+
+      const { data, error } = await supabase
+        .from("whatsapp_delivery_jobs")
+        .update(atualizacao)
+        .eq("id", req.params.id)
+        .eq("status", "processing")
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        return res.status(404).json({ erro: "Pedido não encontrado ou já concluído." });
+      }
+
+      res.json({ mensagem: sucesso ? "Envio confirmado." : "Falha registrada." });
+    } catch (erro) {
+      console.error("Erro ao concluir envio do WhatsApp:", erro);
+      res.status(500).json({ erro: "Não foi possível registrar o resultado." });
+    }
+  }
+);
+
+// ---------- FIM DO ENVIO DE FIGURINHAS PARA O WHATSAPP ----------
+
 // ---------- REJEITAR ----------
 
 app.post(
