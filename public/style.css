@@ -838,17 +838,56 @@ select:focus {
 
 #listaPendentes {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 15px;
+  align-items: start;
 }
 
-#listaPendentes .card video {
-  margin: 12px 0;
-  border-radius: 9px;
+#listaPendentes .card {
+  width: 100%;
+  max-width: 220px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#listaPendentes .card video,
+#listaPendentes .card .figurinha-linha {
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin: 10px auto;
+  object-fit: contain;
+  border-radius: 10px;
   background: #000;
 }
 
 #listaPendentes .card button {
-  margin: 5px 5px 5px 0;
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  padding: 11px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+#listaPendentes .card button:first-of-type {
+  background: #168b4b;
+  color: #fff;
+  border: none;
+}
+
+#listaPendentes .card button:last-of-type {
+  background: #4a1d27;
+  color: #ffb4bc;
+  border: 1px solid #9f3441;
+}
+
+#listaPendentes .card button:hover {
+  opacity: .85;
 }
 
 /* SOBRE E RODAPÉ */
@@ -958,5 +997,20 @@ footer {
 
   .titulo-moderador h2 {
     font-size: 21px;
+  }
+
+  #listaPendentes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #listaPendentes .card {
+    max-width: none;
+    padding: 9px;
+  }
+
+  #listaPendentes .card video,
+  #listaPendentes .card .figurinha-linha {
+    max-width: 120px;
   }
 }
