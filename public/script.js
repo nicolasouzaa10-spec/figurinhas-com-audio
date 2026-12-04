@@ -16,6 +16,49 @@ let analisandoFoco = false;
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
 
+// ---------- LINK DOS TERMOS DE USO ----------
+
+function adicionarLinkTermosUso() {
+  if ($("linkTermosUso")) return;
+
+  const estilo = document.createElement("style");
+  estilo.id = "estiloLinkTermosUso";
+  estilo.textContent = `
+    #rodapeTermosUso {
+      width: 100%;
+      padding: 24px 12px;
+      margin-top: 30px;
+      text-align: center;
+      border-top: 1px solid rgba(255,255,255,.10);
+    }
+
+    #linkTermosUso {
+      display: inline-block;
+      color: #25d366;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    #linkTermosUso:hover {
+      text-decoration: underline;
+    }
+  `;
+
+  document.head.appendChild(estilo);
+
+  const rodape = document.createElement("footer");
+  rodape.id = "rodapeTermosUso";
+
+  const link = document.createElement("a");
+  link.id = "linkTermosUso";
+  link.href = "/termos-de-uso";
+  link.textContent = "Termos de uso";
+
+  rodape.appendChild(link);
+  document.body.appendChild(rodape);
+}
+
 // ---------- ESTILO DO BOTÃO DE SOM E DURAÇÃO ----------
 
 function adicionarEstiloBotaoSom() {
@@ -2178,6 +2221,7 @@ function filtrarFigurinhas() {
 
 function inicializarSite() {
   adicionarEstiloBotaoSom();
+  adicionarLinkTermosUso();
 
   atualizarBotaoModerador();
 
