@@ -265,6 +265,10 @@ function criarCard(figurinha, tipo = "publica") {
   const card = document.createElement("article");
   card.className = "figurinha-card";
 
+  if (tipo === "moderacao") {
+    card.classList.add("card-moderacao");
+  }
+
   const titulo = document.createElement("h3");
   titulo.textContent =
     figurinha.title || figurinha.nome || "Figurinha";
@@ -278,6 +282,17 @@ function criarCard(figurinha, tipo = "publica") {
     imagem.src = imagemUrl;
     imagem.alt = titulo.textContent;
     imagem.loading = "lazy";
+
+    if (tipo === "moderacao") {
+      imagem.style.width = "90px";
+      imagem.style.height = "90px";
+      imagem.style.maxWidth = "90px";
+      imagem.style.aspectRatio = "1 / 1";
+      imagem.style.objectFit = "contain";
+      imagem.style.display = "block";
+      imagem.style.margin = "10px auto";
+    }
+
     card.appendChild(imagem);
   }
 
@@ -288,6 +303,12 @@ function criarCard(figurinha, tipo = "publica") {
     audio.controls = true;
     audio.preload = "none";
     audio.src = audioUrl;
+
+    if (tipo === "moderacao") {
+      audio.style.width = "100%";
+      audio.style.maxWidth = "150px";
+    }
+
     card.appendChild(audio);
   }
 
@@ -1055,7 +1076,10 @@ async function carregarPendentes() {
     }
 
     figurinhas.forEach((figurinha) => {
-      const card = criarCard(figurinha);
+      const card = criarCard(figurinha, "moderacao");
+
+      const botoes = document.createElement("div");
+      botoes.className = "botoes-moderacao";
 
       const aprovar = document.createElement("button");
       aprovar.type = "button";
@@ -1073,7 +1097,9 @@ async function carregarPendentes() {
         moderar(figurinha.id, "rejeitar");
       });
 
-      card.append(aprovar, rejeitar);
+      botoes.append(aprovar, rejeitar);
+      card.appendChild(botoes);
+
       lista.appendChild(card);
     });
 
