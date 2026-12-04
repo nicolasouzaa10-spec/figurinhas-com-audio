@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,6 +8,10 @@
   <link rel="stylesheet" href="style.css">
 
   <style>
+    #btnModerador {
+      display: none !important;
+    }
+
     .area-previa {
       position: relative;
       overflow: hidden;
@@ -369,6 +372,35 @@
     duracao.textContent = "0,0 s";
     parar();
   });
+})();
+</script>
+
+<script>
+(() => {
+  const parametros = new URLSearchParams(window.location.search);
+
+  if (parametros.get("acesso") !== "moderador") {
+    return;
+  }
+
+  const areaModeracao = document.getElementById("moderacao");
+
+  if (areaModeracao) {
+    areaModeracao.hidden = false;
+
+    setTimeout(() => {
+      areaModeracao.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }, 300);
+  }
+
+  window.history.replaceState(
+    {},
+    document.title,
+    window.location.pathname
+  );
 })();
 </script>
 
