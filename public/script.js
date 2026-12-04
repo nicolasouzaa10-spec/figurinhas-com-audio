@@ -16,7 +16,7 @@ let analisandoFoco = false;
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
 
-// ---------- ESTILO DO BOTÃO DE SOM ----------
+// ---------- ESTILO DO BOTÃO DE SOM E DURAÇÃO ----------
 
 function adicionarEstiloBotaoSom() {
   if ($("estiloBotaoSom")) return;
@@ -89,6 +89,19 @@ function adicionarEstiloBotaoSom() {
       animation: ondasSomAnimacao 1s ease-in-out infinite;
     }
 
+    .duracao-figurinha {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      margin-bottom: 4px;
+      text-align: right;
+      color: #aeb7c4;
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }
+
     @keyframes ondasSomAnimacao {
       0%, 100% { opacity: .45; }
       50% { opacity: 1; }
@@ -110,10 +123,48 @@ function adicionarEstiloBotaoSom() {
         width: 43px;
         height: 43px;
       }
+
+      .duracao-figurinha {
+        font-size: 16px;
+      }
     }
   `;
 
   document.head.appendChild(estilo);
+}
+
+// ---------- FORMATAÇÃO DA DURAÇÃO ----------
+
+function formatarDuracaoVideo(segundos) {
+  if (!Number.isFinite(segundos) || segundos < 0) {
+    return "";
+  }
+
+  return `${segundos.toFixed(1).replace(".", ",")} s`;
+}
+
+function criarIndicadorDuracao(video) {
+  const indicador = document.createElement("span");
+  indicador.className = "duracao-figurinha";
+  indicador.textContent = "Carregando...";
+  indicador.setAttribute("aria-label", "Duração do vídeo");
+
+  function atualizarDuracao() {
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      indicador.textContent = formatarDuracaoVideo(video.duration);
+    } else {
+      indicador.textContent = "";
+    }
+  }
+
+  video.addEventListener("loadedmetadata", atualizarDuracao);
+  video.addEventListener("durationchange", atualizarDuracao);
+
+  if (video.readyState >= 1) {
+    atualizarDuracao();
+  }
+
+  return indicador;
 }
 
 // ---------- API ----------
@@ -558,7 +609,7 @@ function criarCard(figurinha, tipo = "publica") {
     const video = document.createElement("video");
     video.src = videoUrl;
     video.playsInline = true;
-    video.preload = "none";
+    video.preload = "metadata";
     video.controls = false;
     video.muted = false;
     video.volume = 1;
@@ -575,6 +626,10 @@ function criarCard(figurinha, tipo = "publica") {
 
     card.appendChild(areaMidia);
 
+    // Mostra a duração do vídeo abaixo da figurinha.
+    const duracao = criarIndicadorDuracao(video);
+    card.appendChild(duracao);
+
   } else {
     card.appendChild(titulo);
 
@@ -585,9 +640,6 @@ function criarCard(figurinha, tipo = "publica") {
       imagem.loading = "lazy";
       card.appendChild(imagem);
     }
-
-    // Não exibe player normal nas figurinhas públicas.
-    // Sem video_url, não há vídeo para reproduzir pelo botão.
   }
 
   if (tipo === "minha") {
@@ -1084,10 +1136,7 @@ async function analisarFocoAutomatico() {
       contexto.drawImage(video, 0, 0, largura, altura);
 
       const pixels = contexto.getImageData(
-        0,
-        0,
-        largura,
-        altura
+        0, 0, largura, altura
       ).data;
 
       amostras.push(new Uint8ClampedArray(pixels));
@@ -1850,4 +1899,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-}
+      }
