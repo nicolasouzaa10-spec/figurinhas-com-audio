@@ -322,6 +322,32 @@ select:focus {
   font-size: 19px;
 }
 
+/* TAMANHO COMPACTO DAS FIGURINHAS APROVADAS */
+
+.grid .figurinha-linha {
+  width: 110px;
+  height: 110px;
+  aspect-ratio: 1 / 1;
+  margin: 5px auto 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.grid .card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.grid .audio-btn {
+  width: 32px;
+  height: 32px;
+  right: 5px;
+  bottom: 5px;
+  font-size: 15px;
+}
+
 .card h3 {
   font-size: 15px;
   margin: 13px 3px 5px;
@@ -958,6 +984,17 @@ footer {
   }
 
   .card h3 {
+    font-size: 13px;
+  }
+
+  .grid .figurinha-linha {
+    width: 90px;
+    height: 90px;
+  }
+
+  .grid .audio-btn {
+    width: 29px;
+    height: 29px;
     font-size: 13px;
   }
 
