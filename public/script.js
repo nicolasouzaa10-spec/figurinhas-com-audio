@@ -585,8 +585,6 @@ function criarCard(figurinha, tipo = "publica") {
   const imagemUrl = figurinha.image_url || figurinha.imagem;
   const audioUrl = figurinha.audio_url || figurinha.audio;
 
-  // MODERAÇÃO: AGORA USA O MESMO BOTÃO DE SOM E DURAÇÃO
-  // DAS FIGURINHAS PÚBLICAS.
   if (tipo === "moderacao") {
     card.appendChild(titulo);
 
@@ -696,6 +694,15 @@ function criarCard(figurinha, tipo = "publica") {
       card.appendChild(
         criarTexto("aprovada", "status-aprovado")
       );
+
+      if (figurinha.channel_posted_at) {
+        card.appendChild(
+          criarTexto(
+            "Publicada no canal do WhatsApp",
+            "status-aprovado"
+          )
+        );
+      }
 
     } else if (figurinha.status === "rejected") {
       card.appendChild(
@@ -887,17 +894,22 @@ function mostrarListaNotificacoes() {
     const item = document.createElement("article");
     item.className = "notificacao-item";
 
+    const publicada = Boolean(notificacao.channel_posted_at);
     const aprovada = notificacao.status === "approved";
 
     item.classList.add(
-      aprovada ? "aprovada" : "recusada"
+      publicada || aprovada ? "aprovada" : "recusada"
     );
 
     const titulo = document.createElement("strong");
 
-    titulo.textContent = aprovada
-      ? "Figurinha aprovada!"
-      : "Figurinha recusada";
+    if (publicada) {
+      titulo.textContent = "Figurinha publicada no canal! 🎉";
+    } else if (aprovada) {
+      titulo.textContent = "Figurinha aprovada!";
+    } else {
+      titulo.textContent = "Figurinha recusada";
+    }
 
     item.appendChild(titulo);
 
@@ -908,25 +920,48 @@ function mostrarListaNotificacoes() {
       )
     );
 
-    if (!aprovada && notificacao.rejection_reason) {
+    if (publicada) {
       item.appendChild(
         criarTexto(
-          `Motivo: ${notificacao.rejection_reason}`,
-          "notificacao-motivo"
+          "Sua figurinha foi publicada no canal do WhatsApp.",
+          "notificacao-mensagem"
         )
       );
-    }
 
-    if (notificacao.reviewed_at) {
-      const data = new Date(notificacao.reviewed_at);
+      const dataPublicacao = new Date(
+        notificacao.channel_posted_at
+      );
 
-      if (!Number.isNaN(data.getTime())) {
+      if (!Number.isNaN(dataPublicacao.getTime())) {
         item.appendChild(
           criarTexto(
-            data.toLocaleString("pt-BR"),
+            `Publicada em: ${dataPublicacao.toLocaleString("pt-BR")}`,
             "notificacao-data"
           )
         );
+      }
+
+    } else {
+      if (!aprovada && notificacao.rejection_reason) {
+        item.appendChild(
+          criarTexto(
+            `Motivo: ${notificacao.rejection_reason}`,
+            "notificacao-motivo"
+          )
+        );
+      }
+
+      if (notificacao.reviewed_at) {
+        const data = new Date(notificacao.reviewed_at);
+
+        if (!Number.isNaN(data.getTime())) {
+          item.appendChild(
+            criarTexto(
+              data.toLocaleString("pt-BR"),
+              "notificacao-data"
+            )
+          );
+        }
       }
     }
 
@@ -1753,7 +1788,7 @@ async function carregarPendentes() {
     lista.replaceChildren();
 
     if (!figurinhas.length) {
-      lista.textContent = "Nenhuma figurinha pendente.";
+      lista.textContent = "Nenhuma figurinha aguardando publicação ou aprovação.";
       return;
     }
 
@@ -1763,24 +1798,51 @@ async function carregarPendentes() {
       const botoes = document.createElement("div");
       botoes.className = "botoes-moderacao";
 
-      const aprovar = document.createElement("button");
-      aprovar.type = "button";
-      aprovar.textContent = "Aprovar";
+      if (figurinha.status === "pending") {
+        const aprovar = document.createElement("button");
+        aprovar.type = "button";
+        aprovar.textContent = "Aprovar";
 
-      aprovar.addEventListener("click", () => {
-        moderar(figurinha.id, "aprovar");
-      });
+        aprovar.addEventListener("click", () => {
+          moderar(figurinha.id, "aprovar");
+        });
 
-      const rejeitar = document.createElement("button");
-      rejeitar.type = "button";
-      rejeitar.textContent = "Rejeitar";
+        const rejeitar = document.createElement("button");
+        rejeitar.type = "button";
+        rejeitar.textContent = "Rejeitar";
 
-      rejeitar.addEventListener("click", () => {
-        moderar(figurinha.id, "rejeitar");
-      });
+        rejeitar.addEventListener("click", () => {
+          moderar(figurinha.id, "rejeitar");
+        });
 
-      botoes.append(aprovar, rejeitar);
-      card.appendChild(botoes);
+        botoes.append(aprovar, rejeitar);
+
+      } else if (
+        figurinha.status === "approved" &&
+        !figurinha.channel_posted_at
+      ) {
+        const publicada = document.createElement("button");
+        publicada.type = "button";
+        publicada.textContent = "Marcar como publicada no canal";
+        publicada.className = "botao-publicada";
+
+        publicada.addEventListener("click", () => {
+          marcarComoPublicada(figurinha.id, publicada);
+        });
+
+        botoes.appendChild(publicada);
+
+        const aviso = criarTexto(
+          "Aprovada — aguardando publicação no canal do WhatsApp.",
+          "status-pendente"
+        );
+
+        card.appendChild(aviso);
+      }
+
+      if (botoes.children.length) {
+        card.appendChild(botoes);
+      }
 
       lista.appendChild(card);
     });
@@ -1789,6 +1851,48 @@ async function carregarPendentes() {
     lista.textContent = error.message;
   }
 }
+
+// ---------- MARCAR FIGURINHA COMO PUBLICADA ----------
+
+async function marcarComoPublicada(id, botao) {
+  const confirmar = confirm(
+    "Você já publicou esta figurinha no canal do WhatsApp?"
+  );
+
+  if (!confirmar) return;
+
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Registrando publicação...";
+  }
+
+  try {
+    const resposta = await api(
+      `/api/moderador/figurinhas/${encodeURIComponent(id)}/publicada`,
+      {
+        method: "POST"
+      }
+    );
+
+    alert(
+      resposta.mensagem ||
+      "Publicação registrada com sucesso!"
+    );
+
+    await carregarPendentes();
+    await carregarFigurinhas();
+
+  } catch (error) {
+    alert(error.message);
+
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Marcar como publicada no canal";
+    }
+  }
+}
+
+// ---------- APROVAR OU REJEITAR ----------
 
 async function moderar(id, acao) {
   let body;
@@ -1850,8 +1954,6 @@ function filtrarFigurinhas() {
 function inicializarSite() {
   adicionarEstiloBotaoSom();
 
-  // O botão começa escondido até o servidor confirmar
-  // que a sessão pertence a um moderador.
   atualizarBotaoModerador();
 
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
