@@ -1038,27 +1038,39 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, status, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, created_at")
+      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, created_at")
       .eq("user_id", req.usuario.id)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
 
     const resultado = await Promise.all(
-      (data || []).map(async item => ({
-        id: item.id,
-        nome: item.title,
-        title: item.title,
-        status: item.status,
-        imagem: await criarUrlAssinada(item.image_url),
-        image_url: await criarUrlAssinada(item.image_url),
-        audio: await criarUrlAssinada(item.audio_url),
-        audio_url: await criarUrlAssinada(item.audio_url),
-        rejection_reason: item.rejection_reason,
-        reviewed_at: item.reviewed_at,
-        notification_seen_at: item.notification_seen_at,
-        created_at: item.created_at
-      }))
+      (data || []).map(async item => {
+        const videoUrl = await criarUrlAssinada(item.video_url);
+        const imagemUrl = await criarUrlAssinada(item.image_url);
+        const audioUrl = await criarUrlAssinada(item.audio_url);
+
+        return {
+          id: item.id,
+          nome: item.title,
+          title: item.title,
+          status: item.status,
+
+          video_url: videoUrl,
+          video: videoUrl,
+
+          imagem: imagemUrl,
+          image_url: imagemUrl,
+
+          audio: audioUrl,
+          audio_url: audioUrl,
+
+          rejection_reason: item.rejection_reason,
+          reviewed_at: item.reviewed_at,
+          notification_seen_at: item.notification_seen_at,
+          created_at: item.created_at
+        };
+      })
     );
 
     res.json(resultado);
