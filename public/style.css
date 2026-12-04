@@ -249,7 +249,7 @@ select:focus {
   border-color: #7c5cff;
 }
 
-/* FIGURINHAS */
+/* FIGURINHAS PÚBLICAS */
 
 .container {
   max-width: 1200px;
@@ -1032,13 +1032,14 @@ footer {
   }
 }
 
-/* CARDS DO PERFIL */
+/* =========================================
+   CARDS DO PERFIL
+   DUAS COLUNAS + VÍDEO + BOTÃO DE SOM
+========================================= */
 
 .perfil-lista {
   color: #fff;
 }
-
-/* DUAS COLUNAS: APROVADAS E RECUSADAS */
 
 #minhasFigurinhas {
   display: grid;
@@ -1047,12 +1048,9 @@ footer {
   align-items: start;
 }
 
-/* CARD MENOR */
-
 .perfil-lista .figurinha-card {
   width: 100%;
   min-width: 0;
-  max-width: 100%;
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -1069,39 +1067,56 @@ footer {
   border-color: #3a4146;
 }
 
-/* VÍDEO QUADRADO E COMPACTO */
-
-.perfil-lista .figurinha-card .figurinha-video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  height: auto;
-  margin: 0 auto 10px;
-  object-fit: cover;
-  background: #000;
-  border-radius: 12px;
-}
-
-/* TÍTULO */
-
 .perfil-lista .figurinha-card h3 {
   width: 100%;
   margin: 0 0 10px;
   color: #f5f5f5;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-/* DURAÇÃO */
+/* ÁREA DO VÍDEO */
 
-.perfil-lista .figurinha-card .figurinha-duracao {
+.figurinha-video-area {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #000;
+}
+
+.perfil-lista .figurinha-card .figurinha-video {
   display: block;
   width: 100%;
-  margin: 0 0 10px;
-  color: #aeb4bd;
-  font-size: 13px;
-  text-align: right;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  border-radius: 13px;
+}
+
+/* BOTÃO DE SOM */
+
+.figurinha-som {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .65);
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.figurinha-som:hover {
+  background: rgba(0, 0, 0, .85);
 }
 
 /* STATUS */
@@ -1112,11 +1127,11 @@ footer {
   display: inline-block;
   width: fit-content;
   max-width: 100%;
-  margin: 5px 0 8px;
-  padding: 6px 10px;
+  margin: 10px 0 5px;
+  padding: 7px 12px;
   border-radius: 30px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: bold;
   text-transform: lowercase;
 }
 
@@ -1139,13 +1154,13 @@ footer {
 
 .perfil-lista .figurinha-card .motivo-recusa {
   width: 100%;
-  margin: 0 0 10px;
-  padding: 8px;
+  margin: 8px 0;
+  padding: 9px;
   color: #ff999e;
   background: #351c27;
   border-left: 3px solid #e65a68;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: 7px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
@@ -1154,15 +1169,15 @@ footer {
 .perfil-lista .figurinha-card .botao-apagar-figurinha {
   display: block;
   width: 100%;
-  min-height: 42px;
-  margin-top: 5px;
+  min-height: 43px;
+  margin-top: 10px;
   padding: 8px;
-  border: 1px solid #292e32;
+  border: 1px solid #493036;
   border-radius: 12px;
   background: transparent;
   color: #ff777e;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: bold;
 }
 
 .perfil-lista .figurinha-card .botao-apagar-figurinha:hover {
@@ -1174,16 +1189,16 @@ footer {
   cursor: not-allowed;
 }
 
-/* CELULAR */
+/* RESPONSIVIDADE DO PERFIL */
 
 @media (max-width: 600px) {
-  .perfil-lista {
-    padding: 15px 4%;
-  }
-
   #minhasFigurinhas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .perfil-lista {
+    padding: 15px 4%;
   }
 
   .perfil-lista .figurinha-card {
@@ -1191,31 +1206,31 @@ footer {
     border-radius: 15px;
   }
 
-  .perfil-lista .figurinha-card .figurinha-video {
-    border-radius: 10px;
-    margin-bottom: 8px;
-  }
-
   .perfil-lista .figurinha-card h3 {
-    font-size: 13px;
-    margin-bottom: 7px;
+    font-size: 14px;
   }
 
-  .perfil-lista .figurinha-card .figurinha-duracao {
-    font-size: 11px;
-    margin-bottom: 7px;
+  .figurinha-video-area {
+    border-radius: 11px;
+  }
+
+  .figurinha-som {
+    width: 36px;
+    height: 36px;
+    right: 6px;
+    bottom: 6px;
+    font-size: 19px;
   }
 
   .perfil-lista .figurinha-card .status-aprovado,
   .perfil-lista .figurinha-card .status-recusada,
   .perfil-lista .figurinha-card .status-pendente {
-    padding: 5px 8px;
+    padding: 6px 9px;
     font-size: 11px;
   }
 
   .perfil-lista .figurinha-card .botao-apagar-figurinha {
-    min-height: 36px;
+    min-height: 38px;
     font-size: 12px;
-    border-radius: 9px;
   }
 }
