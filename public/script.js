@@ -272,8 +272,6 @@ function criarTexto(texto, classe) {
 
 function criarCard(figurinha, tipo = "publica") {
   const card = document.createElement("article");
-
-  // A classe card aplica os estilos que já existem no CSS.
   card.className = "figurinha-card card";
 
   if (tipo === "moderacao") {
@@ -284,13 +282,11 @@ function criarCard(figurinha, tipo = "publica") {
   titulo.textContent =
     figurinha.title || figurinha.nome || "Figurinha";
 
-  card.appendChild(titulo);
-
   const videoUrl = figurinha.video_url || figurinha.video;
   const imagemUrl = figurinha.image_url || figurinha.imagem;
   const audioUrl = figurinha.audio_url || figurinha.audio;
 
-  // VÍDEO ORIGINAL EM MINIATURA NO PERFIL
+  // VÍDEO NO PERFIL
   if (tipo === "minha" && videoUrl) {
     const video = document.createElement("video");
 
@@ -306,10 +302,30 @@ function criarCard(figurinha, tipo = "publica") {
     );
 
     card.appendChild(video);
+    card.appendChild(titulo);
+
+    // DURAÇÃO DO VÍDEO
+    const duracao = document.createElement("span");
+    duracao.className = "figurinha-duracao";
+    duracao.textContent = "Carregando duração...";
+
+    video.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(video.duration)) {
+        duracao.textContent =
+          video.duration.toFixed(1).replace(".", ",") + " s";
+      } else {
+        duracao.textContent = "";
+      }
+    });
+
+    video.addEventListener("error", () => {
+      duracao.textContent = "Vídeo indisponível";
+    });
+
+    card.appendChild(duracao);
 
   } else {
-    // IMAGEM E ÁUDIO NAS OUTRAS ÁREAS
-    // TAMBÉM É A ALTERNATIVA PARA FIGURINHAS ANTIGAS.
+    card.appendChild(titulo);
 
     if (imagemUrl) {
       const imagem = document.createElement("img");
@@ -347,16 +363,16 @@ function criarCard(figurinha, tipo = "publica") {
     }
   }
 
-  // STATUS DAS FIGURINHAS DO USUÁRIO
+  // STATUS E BOTÃO APAGAR
   if (tipo === "minha") {
     if (figurinha.status === "approved") {
       card.appendChild(
-        criarTexto("Aprovado", "status-aprovado")
+        criarTexto("aprovada", "status-aprovado")
       );
 
     } else if (figurinha.status === "rejected") {
       card.appendChild(
-        criarTexto("Recusada", "status-recusada")
+        criarTexto("recusada", "status-recusada")
       );
 
       if (figurinha.rejection_reason) {
@@ -368,15 +384,26 @@ function criarCard(figurinha, tipo = "publica") {
         );
       }
 
+    } else {
+      card.appendChild(
+        criarTexto("pendente", "status-pendente")
+      );
+    }
+
+    // Permite apagar figurinhas aprovadas ou recusadas.
+    if (
+      figurinha.status === "approved" ||
+      figurinha.status === "rejected"
+    ) {
       const apagar = document.createElement("button");
 
       apagar.type = "button";
-      apagar.textContent = "Apaga Figurinha";
+      apagar.textContent = "Apagar";
       apagar.className = "botao-apagar-figurinha";
 
       apagar.addEventListener("click", async () => {
         const confirmar = confirm(
-          "Tem certeza de que deseja apagar esta figurinha recusada?"
+          "Tem certeza de que deseja apagar esta figurinha?"
         );
 
         if (!confirmar) return;
@@ -396,16 +423,11 @@ function criarCard(figurinha, tipo = "publica") {
         } catch (error) {
           alert(error.message);
           apagar.disabled = false;
-          apagar.textContent = "Apaga Figurinha";
+          apagar.textContent = "Apagar";
         }
       });
 
       card.appendChild(apagar);
-
-    } else {
-      card.appendChild(
-        criarTexto("Pendente", "status-pendente")
-      );
     }
   }
 
