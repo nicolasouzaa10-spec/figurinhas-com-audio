@@ -19,8 +19,6 @@ const PORT = process.env.PORT || 3000;
 const BUCKET = "stickers";
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_DURATION = 15;
-
-// Rascunhos ficam disponíveis por 24 horas.
 const DRAFT_MINUTES = 1440;
 
 if (
@@ -189,6 +187,22 @@ async function criarUrlAssinada(caminho, validade = 3600) {
   if (error) throw error;
 
   return data.signedUrl;
+}
+
+async function removerArquivosStorage(caminhos) {
+  const arquivos = [...new Set(
+    (caminhos || []).filter(caminho =>
+      typeof caminho === "string" && caminho.trim()
+    )
+  )];
+
+  if (!arquivos.length) return;
+
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .remove(arquivos);
+
+  if (error) throw error;
 }
 
 // ---------- LIMPEZA DE RASCUNHOS EXPIRADOS ----------
@@ -1005,26 +1019,161 @@ app.get("/api/perfil/:username", async (req, res) => {
 
 // ---------- MINHAS FIGURINHAS ----------
 
-app.get("/api/minhas-figurinhas", autenticar, async (req, res) => {
+app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, status, created_at")
+      .select("id, title, status, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, created_at")
       .eq("user_id", req.usuario.id)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
 
-    res.json(data || []);
+    const resultado = await Promise.all(
+      (data || []).map(async item => ({
+        id: item.id,
+        nome: item.title,
+        title: item.title,
+        status: item.status,
+        imagem: await criarUrlAssinada(item.image_url),
+        image_url: await criarUrlAssinada(item.image_url),
+        audio: await criarUrlAssinada(item.audio_url),
+        audio_url: await criarUrlAssinada(item.audio_url),
+        rejection_reason: item.rejection_reason,
+        reviewed_at: item.reviewed_at,
+        notification_seen_at: item.notification_seen_at,
+        created_at: item.created_at
+      }))
+    );
+
+    res.json(resultado);
 
   } catch (erro) {
-    console.error(erro);
+    console.error("Erro ao carregar minhas figurinhas:", erro);
 
     res.status(500).json({
       erro: "Não foi possível carregar suas figurinhas."
     });
   }
 });
+
+// ---------- EXCLUIR FIGURINHA RECUSADA ----------
+
+app.delete(
+  "/api/minhas-figurinhas/:id",
+  usuarioComum,
+  async (req, res) => {
+    try {
+      const { data: figurinha, error: buscaError } = await supabase
+        .from("stickers")
+        .select("id, video_url, image_url, audio_url")
+        .eq("id", req.params.id)
+        .eq("user_id", req.usuario.id)
+        .eq("status", "rejected")
+        .maybeSingle();
+
+      if (buscaError) throw buscaError;
+
+      if (!figurinha) {
+        return res.status(404).json({
+          erro: "Figurinha recusada não encontrada."
+        });
+      }
+
+      await removerArquivosStorage([
+        figurinha.video_url,
+        figurinha.image_url,
+        figurinha.audio_url
+      ]);
+
+      const { data: removida, error: deleteError } = await supabase
+        .from("stickers")
+        .delete()
+        .eq("id", figurinha.id)
+        .eq("user_id", req.usuario.id)
+        .eq("status", "rejected")
+        .select("id")
+        .maybeSingle();
+
+      if (deleteError) throw deleteError;
+
+      if (!removida) {
+        return res.status(404).json({
+          erro: "A figurinha não pôde ser excluída."
+        });
+      }
+
+      res.json({
+        mensagem: "Figurinha excluída com sucesso!"
+      });
+
+    } catch (erro) {
+      console.error("Erro ao excluir figurinha:", erro);
+
+      res.status(500).json({
+        erro: "Não foi possível excluir a figurinha."
+      });
+    }
+  }
+);
+
+// ---------- NOTIFICAÇÕES DO USUÁRIO ----------
+
+app.get("/api/notificacoes", usuarioComum, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("stickers")
+      .select("id, title, status, rejection_reason, reviewed_at, notification_seen_at")
+      .eq("user_id", req.usuario.id)
+      .in("status", ["approved", "rejected"])
+      .not("reviewed_at", "is", null)
+      .order("reviewed_at", { ascending: false });
+
+    if (error) throw error;
+
+    res.json(data || []);
+
+  } catch (erro) {
+    console.error("Erro ao carregar notificações:", erro);
+
+    res.status(500).json({
+      erro: "Não foi possível carregar as notificações."
+    });
+  }
+});
+
+// ---------- MARCAR NOTIFICAÇÕES COMO VISUALIZADAS ----------
+
+app.post(
+  "/api/notificacoes/visualizadas",
+  usuarioComum,
+  async (req, res) => {
+    try {
+      const { error } = await supabase
+        .from("stickers")
+        .update({
+          notification_seen_at: new Date().toISOString()
+        })
+        .eq("user_id", req.usuario.id)
+        .in("status", ["approved", "rejected"])
+        .not("reviewed_at", "is", null)
+        .is("notification_seen_at", null);
+
+      if (error) throw error;
+
+      res.json({
+        mensagem: "Notificações visualizadas."
+      });
+
+    } catch (erro) {
+      console.error("Erro ao marcar notificações:", erro);
+
+      res.status(500).json({
+        erro: "Não foi possível atualizar as notificações."
+      });
+    }
+  }
+);
 
 // ---------- PREPARAR VÍDEO PARA EDIÇÃO ----------
 
@@ -1193,8 +1342,6 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     const posicao = { x, y };
     const agora = new Date().toISOString();
 
-    // A atualização condicional impede o envio simultâneo
-    // do mesmo rascunho mais de uma vez.
     const { data, error } = await supabase
       .from("video_drafts")
       .update({ status: "processing" })
@@ -1238,8 +1385,6 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
       posicao
     );
 
-    // A figurinha já foi criada. Falhas na limpeza do rascunho
-    // são registradas, mas não desfazem o envio para aprovação.
     const { error: removeError } = await supabase.storage
       .from(BUCKET)
       .remove([rascunho.source_path]);
@@ -1359,13 +1504,20 @@ app.post(
     try {
       const { data, error } = await supabase
         .from("stickers")
-        .update({ status: "approved" })
+        .update({
+          status: "approved",
+          reviewed_at: new Date().toISOString(),
+          notification_seen_at: null,
+          rejection_reason: null
+        })
         .eq("id", req.params.id)
         .eq("status", "pending")
         .select("id")
-        .single();
+        .maybeSingle();
 
-      if (error || !data) {
+      if (error) throw error;
+
+      if (!data) {
         return res.status(404).json({
           erro: "Figurinha não encontrada ou já analisada."
         });
@@ -1376,7 +1528,7 @@ app.post(
       });
 
     } catch (erro) {
-      console.error(erro);
+      console.error("Erro ao aprovar:", erro);
 
       res.status(500).json({
         erro: "Não foi possível aprovar."
@@ -1392,15 +1544,32 @@ app.post(
   moderador,
   async (req, res) => {
     try {
+      const motivo = String(req.body?.reason || "")
+        .trim()
+        .slice(0, 500);
+
+      if (!motivo) {
+        return res.status(400).json({
+          erro: "Informe o motivo da recusa."
+        });
+      }
+
       const { data, error } = await supabase
         .from("stickers")
-        .update({ status: "rejected" })
+        .update({
+          status: "rejected",
+          rejection_reason: motivo,
+          reviewed_at: new Date().toISOString(),
+          notification_seen_at: null
+        })
         .eq("id", req.params.id)
         .eq("status", "pending")
         .select("id")
-        .single();
+        .maybeSingle();
 
-      if (error || !data) {
+      if (error) throw error;
+
+      if (!data) {
         return res.status(404).json({
           erro: "Figurinha não encontrada ou já analisada."
         });
@@ -1411,7 +1580,7 @@ app.post(
       });
 
     } catch (erro) {
-      console.error(erro);
+      console.error("Erro ao rejeitar:", erro);
 
       res.status(500).json({
         erro: "Não foi possível rejeitar."
