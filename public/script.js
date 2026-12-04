@@ -1540,93 +1540,118 @@ card.hidden = !titulo.includes(termo);
 
 // ---------- INICIALIZAÇÃO ----------
 
-document.addEventListener("DOMContentLoaded", () => {
-$("formConta")?.addEventListener("submit", entrarOuCadastrar);
-$("formCriar")?.addEventListener("submit", buscarVideo);
-$("formModerador")?.addEventListener("submit", loginModerador);
+function inicializarSite() {
+  // LOGIN E CADASTRO
+  $("formConta")?.addEventListener("submit", entrarOuCadastrar);
+  $("formCriar")?.addEventListener("submit", buscarVideo);
+  $("formModerador")?.addEventListener("submit", loginModerador);
 
-$("btnEntrar")?.addEventListener("click", () => {
-modoConta = "login";
-atualizarConta();
-abrirPainel("areaConta");
-});
+  // BOTÃO ENTRAR
+  $("btnEntrar")?.addEventListener("click", () => {
+    modoConta = "login";
+    atualizarConta();
 
-$("btnModerador")?.addEventListener("click", () => {
-abrirPainel("moderacao");
-});
+    fecharPainel("moderacao");
+    fecharPainel("criar");
+    fecharPainel("perfil");
 
-$("linkPerfil")?.addEventListener("click", (event) => {
-event.preventDefault();
-abrirPainel("perfil");
-carregarMinhasFigurinhas();
-});
+    abrirPainel("areaConta");
+  });
 
-$("criarFigurinha")?.addEventListener("click", () => {
-abrirPainel("criar");
-});
+  // BOTÃO MODERADOR
+  $("btnModerador")?.addEventListener("click", () => {
+    fecharPainel("areaConta");
+    fecharPainel("criar");
+    fecharPainel("perfil");
 
-$("sairConta")?.addEventListener("click", sair);
-$("sairModerador")?.addEventListener("click", sair);
+    abrirPainel("moderacao");
+  });
 
-$("fecharConta")?.addEventListener("click", () => {
-fecharPainel("areaConta");
-});
+  // PERFIL
+  $("linkPerfil")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    abrirPainel("perfil");
+    carregarMinhasFigurinhas();
+  });
 
-$("fecharCriar")?.addEventListener("click", () => {
-fecharPainel("criar");
-limparEditor();
-});
+  // CRIAR FIGURINHA
+  $("criarFigurinha")?.addEventListener("click", () => {
+    fecharPainel("perfil");
+    abrirPainel("criar");
+  });
 
-$("fecharModeracao")?.addEventListener("click", () => {
-fecharPainel("moderacao");
-});
+  // SAIR
+  $("sairConta")?.addEventListener("click", sair);
+  $("sairModerador")?.addEventListener("click", sair);
 
-$("btnNotificacoes")?.addEventListener(
-"click",
-abrirNotificacoes
-);
+  // FECHAR PAINÉIS
+  $("fecharConta")?.addEventListener("click", () => {
+    fecharPainel("areaConta");
+  });
 
-$("fecharNotificacoes")?.addEventListener("click", () => {
-fecharPainel("painelNotificacoes");
+  $("fecharCriar")?.addEventListener("click", () => {
+    fecharPainel("criar");
+    limparEditor();
+  });
 
-$("btnNotificacoes")?.setAttribute(  
-  "aria-expanded",  
-  "false"  
-);
+  $("fecharModeracao")?.addEventListener("click", () => {
+    fecharPainel("moderacao");
+  });
 
-});
+  // NOTIFICAÇÕES
+  $("btnNotificacoes")?.addEventListener("click", abrirNotificacoes);
 
-$("mostrarSenhaModerador")?.addEventListener(
-"click",
-alternarVisibilidadeSenha
-);
+  $("fecharNotificacoes")?.addEventListener("click", () => {
+    fecharPainel("painelNotificacoes");
 
-$("pesquisa")?.addEventListener("input", filtrarFigurinhas);
+    $("btnNotificacoes")?.setAttribute(
+      "aria-expanded",
+      "false"
+    );
+  });
 
-$("btnPreencher")?.addEventListener("click", preencherVideo);
-$("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
-$("enviarParaFila")?.addEventListener("click", enviarParaFila);
+  // SENHA DO MODERADOR
+  $("mostrarSenhaModerador")?.addEventListener(
+    "click",
+    alternarVisibilidadeSenha
+  );
 
-$("enquadramento")?.addEventListener(
-"change",
-atualizarEnquadramento
-);
+  // PESQUISA
+  $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
 
-$("nivelZoom")?.addEventListener("input", (event) => {
-alterarZoom(event.target.value);
-});
+  // EDITOR
+  $("btnPreencher")?.addEventListener("click", preencherVideo);
+  $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
+  $("enviarParaFila")?.addEventListener("click", enviarParaFila);
 
-const area = $("areaPrevia");
+  $("enquadramento")?.addEventListener(
+    "change",
+    atualizarEnquadramento
+  );
 
-area?.addEventListener("pointerdown", iniciarArrasto);
-area?.addEventListener("pointermove", moverArrasto);
-area?.addEventListener("pointerup", finalizarArrasto);
-area?.addEventListener("pointercancel", finalizarArrasto);
+  $("nivelZoom")?.addEventListener("input", (event) => {
+    alterarZoom(event.target.value);
+  });
 
-atualizarConta();
-atualizarVisibilidadeNotificacoes();
-atualizarZoom();
+  const area = $("areaPrevia");
 
-carregarUsuario();
-carregarFigurinhas();
-});
+  area?.addEventListener("pointerdown", iniciarArrasto);
+  area?.addEventListener("pointermove", moverArrasto);
+  area?.addEventListener("pointerup", finalizarArrasto);
+  area?.addEventListener("pointercancel", finalizarArrasto);
+
+  // ESTADO INICIAL
+  atualizarConta();
+  atualizarVisibilidadeNotificacoes();
+  atualizarZoom();
+
+  // CARREGAMENTO
+  carregarUsuario();
+  carregarFigurinhas();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", inicializarSite);
+} else {
+  inicializarSite();
+}
