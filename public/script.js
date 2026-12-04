@@ -1,167 +1,1632 @@
-function criarCard(figurinha, tipo = "publica") {
-  const card = document.createElement("article");
-  card.className = "figurinha-card card";
+const $ = (id) => document.getElementById(id);
 
-  if (tipo === "moderacao") {
-    card.classList.add("card-moderacao");
-  }
+let modoConta = "login";
+let usuarioAtual = null;
 
-  const titulo = document.createElement("h3");
-  titulo.textContent =
-    figurinha.title || figurinha.nome || "Figurinha";
+// EDITOR
+let tokenVideo = null;
+let posicaoVideo = { x: 50, y: 50 };
+let modoMover = false;
+let arrastando = false;
+let ponteiroId = null;
+let inicioArrasto = null;
+let zoomPercent = 0;
+let analisandoFoco = false;
 
-  card.appendChild(titulo);
+// NOTIFICAÇÕES
+let notificacoesCarregadas = [];
 
-  const videoUrl = figurinha.video_url || figurinha.video;
-  const imagemUrl = figurinha.image_url || figurinha.imagem;
-  const audioUrl = figurinha.audio_url || figurinha.audio;
+// ---------- API ----------
 
-  if (tipo === "minha" && videoUrl) {
-    const areaVideo = document.createElement("div");
-    areaVideo.className = "figurinha-video-area";
+async function api(url, options = {}) {
+const config = {
+...options,
+headers: { ...(options.headers || {}) }
+};
 
-    const video = document.createElement("video");
-    video.src = videoUrl;
-    video.playsInline = true;
-    video.preload = "metadata";
-    video.muted = true;
-    video.loop = true;
-    video.className = "figurinha-video";
-
-    video.setAttribute(
-      "aria-label",
-      `Vídeo da figurinha ${titulo.textContent}`
-    );
-
-    const som = document.createElement("button");
-    som.type = "button";
-    som.className = "figurinha-som";
-    som.textContent = "🔊";
-    som.setAttribute("aria-label", "Ativar ou desativar o som");
-
-    som.addEventListener("click", async (event) => {
-      event.stopPropagation();
-
-      video.muted = !video.muted;
-      som.textContent = video.muted ? "🔇" : "🔊";
-
-      if (video.paused) {
-        try {
-          await video.play();
-        } catch (error) {
-          console.error("Não foi possível reproduzir o vídeo:", error);
-        }
-      }
-    });
-
-    video.addEventListener("click", async () => {
-      if (video.paused) {
-        try {
-          await video.play();
-        } catch (error) {
-          console.error(error);
-        }
-      } else {
-        video.pause();
-      }
-    });
-
-    areaVideo.append(video, som);
-    card.appendChild(areaVideo);
-
-  } else {
-    if (imagemUrl) {
-      const imagem = document.createElement("img");
-      imagem.src = imagemUrl;
-      imagem.alt = titulo.textContent;
-      imagem.loading = "lazy";
-
-      if (tipo === "moderacao") {
-        imagem.style.width = "90px";
-        imagem.style.height = "90px";
-        imagem.style.maxWidth = "90px";
-        imagem.style.objectFit = "contain";
-        imagem.style.display = "block";
-        imagem.style.margin = "10px auto";
-      }
-
-      card.appendChild(imagem);
-    }
-
-    if (audioUrl) {
-      const audio = document.createElement("audio");
-      audio.controls = true;
-      audio.preload = "none";
-      audio.src = audioUrl;
-
-      if (tipo === "moderacao") {
-        audio.style.width = "100%";
-        audio.style.maxWidth = "150px";
-      }
-
-      card.appendChild(audio);
-    }
-  }
-
-  if (tipo === "minha") {
-    if (figurinha.status === "approved") {
-      card.appendChild(
-        criarTexto("Aprovada", "status-aprovado")
-      );
-
-    } else if (figurinha.status === "rejected") {
-      card.appendChild(
-        criarTexto("Recusada", "status-recusada")
-      );
-
-      if (figurinha.rejection_reason) {
-        card.appendChild(
-          criarTexto(
-            `Motivo: ${figurinha.rejection_reason}`,
-            "motivo-recusa"
-          )
-        );
-      }
-
-      const apagar = document.createElement("button");
-      apagar.type = "button";
-      apagar.textContent = "Apagar";
-      apagar.className = "botao-apagar-figurinha";
-
-      apagar.addEventListener("click", async () => {
-        const confirmar = confirm(
-          "Tem certeza de que deseja apagar esta figurinha recusada?"
-        );
-
-        if (!confirmar) return;
-
-        apagar.disabled = true;
-        apagar.textContent = "Apagando...";
-
-        try {
-          await api(
-            `/api/minhas-figurinhas/${encodeURIComponent(figurinha.id)}`,
-            { method: "DELETE" }
-          );
-
-          await carregarMinhasFigurinhas();
-          await carregarNotificacoes();
-
-        } catch (error) {
-          alert(error.message);
-          apagar.disabled = false;
-          apagar.textContent = "Apagar";
-        }
-      });
-
-      card.appendChild(apagar);
-
-    } else {
-      card.appendChild(
-        criarTexto("Pendente", "status-pendente")
-      );
-    }
-  }
-
-  return card;
+if (
+config.body &&
+typeof config.body !== "string" &&
+!(config.body instanceof FormData)
+) {
+config.headers["Content-Type"] = "application/json";
+config.body = JSON.stringify(config.body);
 }
+
+const response = await fetch(url, config);
+const data = await response.json().catch(() => ({}));
+
+if (!response.ok) {
+throw new Error(data.erro || data.error || "Ocorreu um erro.");
+}
+
+return data;
+}
+
+function mensagem(id, texto, erro = false) {
+const elemento = $(id);
+if (!elemento) return;
+
+elemento.textContent = texto;
+elemento.style.color = erro ? "#ff6b6b" : "#65d69a";
+}
+
+function abrirPainel(id) {
+if ($(id)) $(id).hidden = false;
+}
+
+function fecharPainel(id) {
+if ($(id)) $(id).hidden = true;
+}
+
+// ---------- CONTA ----------
+
+function atualizarConta() {
+const titulo = $("tituloConta");
+const botao = $("enviarConta");
+const trocar = $("trocarConta");
+
+if (titulo) {
+titulo.textContent =
+modoConta === "login" ? "Entrar" : "Criar conta";
+}
+
+if (botao) {
+botao.textContent =
+modoConta === "login" ? "Entrar" : "Criar conta";
+}
+
+if (trocar) {
+trocar.replaceChildren(
+document.createTextNode(
+modoConta === "login" ? "Não tem conta? " : "Já tem conta? "
+)
+);
+
+const alternar = document.createElement("button");  
+alternar.type = "button";  
+alternar.textContent =  
+  modoConta === "login" ? "Criar conta" : "Entrar";  
+
+alternar.addEventListener("click", () => {  
+  modoConta = modoConta === "login" ? "cadastro" : "login";  
+  mensagem("mensagemConta", "");  
+  atualizarConta();  
+});  
+
+trocar.appendChild(alternar);
+
+}
+}
+
+// ---------- CARREGAR USUÁRIO ----------
+
+async function carregarUsuario() {
+try {
+const data = await api("/api/eu");
+usuarioAtual = data.usuario || null;
+
+atualizarVisibilidadeNotificacoes();  
+
+if (!usuarioAtual) return;  
+
+if (usuarioAtual.tipo === "moderador") {  
+  if ($("formModerador")) {  
+    $("formModerador").hidden = true;  
+  }  
+
+  if ($("painelPendentes")) {  
+    $("painelPendentes").hidden = false;  
+  }  
+
+  abrirPainel("moderacao");  
+  await carregarPendentes();  
+  return;  
+}  
+
+if ($("nomePerfil")) {  
+  $("nomePerfil").textContent = usuarioAtual.username;  
+}  
+
+if ($("linkPerfil")) {  
+  $("linkPerfil").hidden = false;  
+}  
+
+await carregarMinhasFigurinhas();  
+await carregarNotificacoes();
+
+} catch {
+usuarioAtual = null;
+atualizarVisibilidadeNotificacoes();
+}
+}
+
+// ---------- LOGIN E CADASTRO ----------
+
+async function entrarOuCadastrar(event) {
+event.preventDefault();
+
+const username = $("username")?.value.trim();
+const password = $("password")?.value;
+
+if (!username || !password) {
+mensagem("mensagemConta", "Preencha todos os campos.", true);
+return;
+}
+
+try {
+if (modoConta === "login") {
+await api("/api/login", {
+method: "POST",
+body: { username, password }
+});
+
+await carregarUsuario();  
+
+  if (usuarioAtual?.tipo !== "moderador") {  
+    fecharPainel("areaConta");  
+    abrirPainel("perfil");  
+  }  
+
+} else {  
+  await api("/api/cadastro", {  
+    method: "POST",  
+    body: { username, password }  
+  });  
+
+  mensagem("mensagemConta", "Conta criada! Faça login para continuar.");  
+
+  modoConta = "login";  
+  atualizarConta();  
+}
+
+} catch (error) {
+mensagem("mensagemConta", error.message, true);
+}
+}
+
+// ---------- LOGIN DO MODERADOR ----------
+
+async function loginModerador(event) {
+event.preventDefault();
+
+const password = $("senhaModerador")?.value;
+
+if (!password) {
+mensagem("mensagemModerador", "Digite a senha.", true);
+return;
+}
+
+const botao = $("formModerador")?.querySelector(
+"button[type='submit']"
+);
+
+if (botao) {
+botao.disabled = true;
+botao.textContent = "Verificando...";
+}
+
+try {
+await api("/api/moderador/login", {
+method: "POST",
+body: { password }
+});
+
+const data = await api("/api/eu");  
+
+if (data.usuario?.tipo !== "moderador") {  
+  throw new Error("A sessão não foi reconhecida como moderador.");  
+}  
+
+usuarioAtual = data.usuario;  
+atualizarVisibilidadeNotificacoes();  
+
+if ($("formModerador")) {  
+  $("formModerador").hidden = true;  
+}  
+
+if ($("painelPendentes")) {  
+  $("painelPendentes").hidden = false;  
+}  
+
+mensagem("mensagemModerador", "Login de moderador realizado!");  
+await carregarPendentes();
+
+} catch (error) {
+mensagem("mensagemModerador", error.message, true);
+
+} finally {
+if (botao) {
+botao.disabled = false;
+botao.textContent = "Entrar na moderação";
+}
+}
+}
+
+// ---------- SAIR ----------
+
+async function sair() {
+try {
+await api("/api/logout", { method: "POST" });
+location.reload();
+
+} catch (error) {
+alert(error.message);
+}
+}
+
+// ---------- CRIAR ELEMENTO DE TEXTO ----------
+
+function criarTexto(texto, classe) {
+const elemento = document.createElement("p");
+elemento.textContent = texto;
+
+if (classe) {
+elemento.className = classe;
+}
+
+return elemento;
+}
+
+// ---------- CARDS DE FIGURINHAS ----------
+
+function criarCard(figurinha, tipo = "publica") {
+const card = document.createElement("article");
+card.className = "figurinha-card card";
+
+if (tipo === "moderacao") {
+card.classList.add("card-moderacao");
+}
+
+const titulo = document.createElement("h3");
+titulo.textContent =
+figurinha.title || figurinha.nome || "Figurinha";
+
+const videoUrl = figurinha.video_url || figurinha.video;
+const imagemUrl = figurinha.image_url || figurinha.imagem;
+const audioUrl = figurinha.audio_url || figurinha.audio;
+
+// VÍDEO NO PERFIL
+if (tipo === "minha" && videoUrl) {
+const video = document.createElement("video");
+
+video.src = videoUrl;  
+video.controls = true;  
+video.playsInline = true;  
+video.preload = "metadata";  
+video.className = "figurinha-video";  
+
+video.setAttribute(  
+  "aria-label",  
+  `Vídeo da figurinha ${titulo.textContent}`  
+);  
+
+card.appendChild(video);  
+card.appendChild(titulo);  
+
+// DURAÇÃO DO VÍDEO  
+const duracao = document.createElement("span");  
+duracao.className = "figurinha-duracao";  
+duracao.textContent = "Carregando duração...";  
+
+video.addEventListener("loadedmetadata", () => {  
+  if (Number.isFinite(video.duration)) {  
+    duracao.textContent =  
+      video.duration.toFixed(1).replace(".", ",") + " s";  
+  } else {  
+    duracao.textContent = "";  
+  }  
+});  
+
+video.addEventListener("error", () => {  
+  duracao.textContent = "Vídeo indisponível";  
+});  
+
+card.appendChild(duracao);
+
+} else {
+card.appendChild(titulo);
+
+if (imagemUrl) {  
+  const imagem = document.createElement("img");  
+
+  imagem.src = imagemUrl;  
+  imagem.alt = titulo.textContent;  
+  imagem.loading = "lazy";  
+
+  if (tipo === "moderacao") {  
+    imagem.style.width = "90px";  
+    imagem.style.height = "90px";  
+    imagem.style.maxWidth = "90px";  
+    imagem.style.aspectRatio = "1 / 1";  
+    imagem.style.objectFit = "contain";  
+    imagem.style.display = "block";  
+    imagem.style.margin = "10px auto";  
+  }  
+
+  card.appendChild(imagem);  
+}  
+
+if (audioUrl) {  
+  const audio = document.createElement("audio");  
+
+  audio.controls = true;  
+  audio.preload = "none";  
+  audio.src = audioUrl;  
+
+  if (tipo === "moderacao") {  
+    audio.style.width = "100%";  
+    audio.style.maxWidth = "150px";  
+  }  
+
+  card.appendChild(audio);  
+}
+
+}
+
+// STATUS E BOTÃO APAGAR
+if (tipo === "minha") {
+if (figurinha.status === "approved") {
+card.appendChild(
+criarTexto("aprovada", "status-aprovado")
+);
+
+} else if (figurinha.status === "rejected") {  
+  card.appendChild(  
+    criarTexto("recusada", "status-recusada")  
+  );  
+
+  if (figurinha.rejection_reason) {  
+    card.appendChild(  
+      criarTexto(  
+        `Motivo: ${figurinha.rejection_reason}`,  
+        "motivo-recusa"  
+      )  
+    );  
+  }  
+
+} else {  
+  card.appendChild(  
+    criarTexto("pendente", "status-pendente")  
+  );  
+}  
+
+// Permite apagar figurinhas aprovadas ou recusadas.  
+if (  
+  figurinha.status === "approved" ||  
+  figurinha.status === "rejected"  
+) {  
+  const apagar = document.createElement("button");  
+
+  apagar.type = "button";  
+  apagar.textContent = "Apagar";  
+  apagar.className = "botao-apagar-figurinha";  
+
+  apagar.addEventListener("click", async () => {  
+    const confirmar = confirm(  
+      "Tem certeza de que deseja apagar esta figurinha?"  
+    );  
+
+    if (!confirmar) return;  
+
+    apagar.disabled = true;  
+    apagar.textContent = "Apagando...";  
+
+    try {  
+      await api(  
+        `/api/minhas-figurinhas/${encodeURIComponent(figurinha.id)}`,  
+        { method: "DELETE" }  
+      );  
+
+      await carregarMinhasFigurinhas();  
+      await carregarNotificacoes();  
+
+    } catch (error) {  
+      alert(error.message);  
+      apagar.disabled = false;  
+      apagar.textContent = "Apagar";  
+    }  
+  });  
+
+  card.appendChild(apagar);  
+}
+
+}
+
+return card;
+}
+
+// ---------- FIGURINHAS PÚBLICAS ----------
+
+async function carregarFigurinhas() {
+const lista = $("lista");
+const vazio = $("vazio");
+const contador = $("contador");
+
+if (!lista) return;
+
+try {
+const resposta = await api("/api/figurinhas");
+
+const figurinhas = Array.isArray(resposta)  
+  ? resposta  
+  : resposta.figurinhas || [];  
+
+lista.replaceChildren();  
+
+if (contador) {  
+  contador.textContent = `${figurinhas.length} figurinha(s)`;  
+}  
+
+if (vazio) {  
+  vazio.hidden = figurinhas.length !== 0;  
+}  
+
+figurinhas.forEach((figurinha) => {  
+  lista.appendChild(criarCard(figurinha));  
+});  
+
+filtrarFigurinhas();
+
+} catch (error) {
+console.error(error);
+
+if (contador) {  
+  contador.textContent = "Erro ao carregar";  
+}
+
+}
+}
+
+// ---------- MINHAS FIGURINHAS ----------
+
+async function carregarMinhasFigurinhas() {
+const lista = $("minhasFigurinhas");
+if (!lista) return;
+
+try {
+const resposta = await api("/api/minhas-figurinhas");
+
+const figurinhas = Array.isArray(resposta)  
+  ? resposta  
+  : resposta.figurinhas || [];  
+
+lista.replaceChildren();  
+
+if (!figurinhas.length) {  
+  lista.textContent = "Você ainda não enviou figurinhas.";  
+  return;  
+}  
+
+figurinhas.forEach((figurinha) => {  
+  lista.appendChild(criarCard(figurinha, "minha"));  
+});
+
+} catch (error) {
+console.error(error);
+lista.textContent = error.message;
+}
+}
+
+// ---------- NOTIFICAÇÕES ----------
+
+function atualizarVisibilidadeNotificacoes() {
+const area = $("areaNotificacoes");
+
+if (!area) return;
+
+const mostrar =
+usuarioAtual &&
+usuarioAtual.tipo === "usuario";
+
+area.hidden = !mostrar;
+
+if (!mostrar) {
+fecharPainel("painelNotificacoes");
+}
+}
+
+function atualizarContadorNotificacoes() {
+const contador = $("contadorNotificacoes");
+
+if (!contador) return;
+
+const naoLidas = notificacoesCarregadas.filter(
+notificacao => !notificacao.notification_seen_at
+).length;
+
+contador.textContent = naoLidas > 99
+? "99+"
+: String(naoLidas);
+
+contador.hidden = naoLidas === 0;
+}
+
+function mostrarListaNotificacoes() {
+const lista = $("listaNotificacoes");
+
+if (!lista) return;
+
+lista.replaceChildren();
+
+if (!notificacoesCarregadas.length) {
+lista.appendChild(
+criarTexto(
+"Você ainda não tem notificações.",
+"notificacoes-vazias"
+)
+);
+
+return;
+
+}
+
+notificacoesCarregadas.forEach((notificacao) => {
+const item = document.createElement("article");
+item.className = "notificacao-item";
+
+const aprovada = notificacao.status === "approved";  
+
+item.classList.add(  
+  aprovada ? "aprovada" : "recusada"  
+);  
+
+const titulo = document.createElement("strong");  
+
+titulo.textContent = aprovada  
+  ? "Figurinha aprovada!"  
+  : "Figurinha recusada";  
+
+item.appendChild(titulo);  
+
+item.appendChild(  
+  criarTexto(  
+    notificacao.title || "Sua figurinha",  
+    "notificacao-titulo"  
+  )  
+);  
+
+if (!aprovada && notificacao.rejection_reason) {  
+  item.appendChild(  
+    criarTexto(  
+      `Motivo: ${notificacao.rejection_reason}`,  
+      "notificacao-motivo"  
+    )  
+  );  
+}  
+
+if (notificacao.reviewed_at) {  
+  const data = new Date(notificacao.reviewed_at);  
+
+  if (!Number.isNaN(data.getTime())) {  
+    item.appendChild(  
+      criarTexto(  
+        data.toLocaleString("pt-BR"),  
+        "notificacao-data"  
+      )  
+    );  
+  }  
+}  
+
+if (!notificacao.notification_seen_at) {  
+  item.classList.add("nao-lida");  
+}  
+
+lista.appendChild(item);
+
+});
+}
+
+async function carregarNotificacoes() {
+if (
+!usuarioAtual ||
+usuarioAtual.tipo !== "usuario"
+) {
+notificacoesCarregadas = [];
+atualizarContadorNotificacoes();
+return;
+}
+
+try {
+const resposta = await api("/api/notificacoes");
+
+notificacoesCarregadas = Array.isArray(resposta)  
+  ? resposta  
+  : [];  
+
+atualizarContadorNotificacoes();  
+mostrarListaNotificacoes();
+
+} catch (error) {
+console.error("Erro nas notificações:", error);
+}
+}
+
+async function abrirNotificacoes() {
+const painel = $("painelNotificacoes");
+
+if (!painel) return;
+
+const vaiAbrir = painel.hidden;
+
+painel.hidden = !vaiAbrir;
+
+$("btnNotificacoes")?.setAttribute(
+"aria-expanded",
+String(vaiAbrir)
+);
+
+if (!vaiAbrir) return;
+
+await carregarNotificacoes();
+
+const existemNaoLidas = notificacoesCarregadas.some(
+notificacao => !notificacao.notification_seen_at
+);
+
+if (existemNaoLidas) {
+try {
+await api("/api/notificacoes/visualizadas", {
+method: "POST"
+});
+
+const agora = new Date().toISOString();  
+
+  notificacoesCarregadas = notificacoesCarregadas.map(  
+    notificacao => ({  
+      ...notificacao,  
+      notification_seen_at:  
+        notificacao.notification_seen_at || agora  
+    })  
+  );  
+
+  atualizarContadorNotificacoes();  
+  mostrarListaNotificacoes();  
+
+} catch (error) {  
+  console.error(  
+    "Não foi possível marcar as notificações:",  
+    error  
+  );  
+}
+
+}
+}
+
+// ---------- SENHA DO MODERADOR ----------
+
+function alternarVisibilidadeSenha() {
+const senha = $("senhaModerador");
+const botao = $("mostrarSenhaModerador");
+
+if (!senha || !botao) return;
+
+const mostrar = senha.type === "password";
+
+senha.type = mostrar ? "text" : "password";
+
+botao.textContent = mostrar
+? "Parar de mostrar senha"
+: "Mostrar senha";
+
+botao.setAttribute(
+"aria-pressed",
+String(mostrar)
+);
+}
+
+// ---------- CONTROLE DE ZOOM ----------
+
+function atualizarZoom() {
+const video = $("videoPrevia");
+const controle = $("controleZoom");
+const nivel = $("nivelZoom");
+const valor = $("valorZoom");
+
+const enquadramento = $("enquadramento")?.value || "preencher";
+
+if (controle) {
+controle.hidden = enquadramento !== "zoom";
+}
+
+if (nivel) {
+nivel.value = String(zoomPercent);
+}
+
+if (valor) {
+valor.textContent = ${zoomPercent}%;
+}
+
+if (video) {
+const escala = 1 + zoomPercent / 50;
+
+video.style.transform =  
+  enquadramento === "zoom"  
+    ? `scale(${escala})`  
+    : "scale(1)";  
+
+video.style.transformOrigin = "center center";
+
+}
+}
+
+function alterarZoom(novoValor) {
+zoomPercent = Math.max(
+0,
+Math.min(100, Number(novoValor) || 0)
+);
+
+atualizarZoom();
+}
+
+// ---------- ESPERAR EVENTO DO VÍDEO ----------
+
+function esperarEventoVideo(video, evento, tempoLimite = 5000) {
+return new Promise((resolve, reject) => {
+const temporizador = setTimeout(() => {
+limpar();
+reject(new Error("Tempo esgotado ao analisar o vídeo."));
+}, tempoLimite);
+
+function concluir() {  
+  limpar();  
+  resolve();  
+}  
+
+function falhar() {  
+  limpar();  
+  reject(new Error("Não foi possível analisar este vídeo."));  
+}  
+
+function limpar() {  
+  clearTimeout(temporizador);  
+  video.removeEventListener(evento, concluir);  
+  video.removeEventListener("error", falhar);  
+}  
+
+video.addEventListener(evento, concluir, { once: true });  
+video.addEventListener("error", falhar, { once: true });
+
+});
+}
+
+// ---------- FOCO AUTOMÁTICO ----------
+
+async function analisarFocoAutomatico() {
+const video = $("videoPrevia");
+
+if (!video || !tokenVideo || analisandoFoco) return;
+
+if (!video.videoWidth || !video.videoHeight) {
+mensagem(
+"mensagemEditor",
+"Aguarde o vídeo carregar para usar o foco automático."
+);
+return;
+}
+
+analisandoFoco = true;
+
+const tempoOriginal = video.currentTime;
+const estavaPausado = video.paused;
+
+mensagem(
+"mensagemEditor",
+"Analisando o movimento do vídeo..."
+);
+
+try {
+const canvas = document.createElement("canvas");
+const contexto = canvas.getContext("2d", {
+willReadFrequently: true
+});
+
+if (!contexto) {  
+  throw new Error("Não foi possível iniciar a análise.");  
+}  
+
+const largura = 48;  
+const altura = 48;  
+
+canvas.width = largura;  
+canvas.height = altura;  
+
+const duracao = Number.isFinite(video.duration)  
+  ? video.duration  
+  : 0;  
+
+if (!duracao) {  
+  throw new Error("A duração do vídeo não está disponível.");  
+}  
+
+const quantidade = 8;  
+
+const amostras = [];  
+
+const tempos = Array.from(  
+  { length: quantidade },  
+  (_, indice) => {  
+    return Math.min(  
+      duracao - 0.05,  
+      Math.max(  
+        0,  
+        (duracao * (indice + 1)) / (quantidade + 1)  
+      )  
+    );  
+  }  
+);  
+
+video.pause();  
+
+for (const tempo of tempos) {  
+  if (Math.abs(video.currentTime - tempo) > 0.02) {  
+    const aguardando = esperarEventoVideo(video, "seeked");  
+    video.currentTime = tempo;  
+    await aguardando;  
+  }  
+
+  contexto.drawImage(video, 0, 0, largura, altura);  
+
+  const pixels = contexto.getImageData(  
+    0,  
+    0,  
+    largura,  
+    altura  
+  ).data;  
+
+  amostras.push(new Uint8ClampedArray(pixels));  
+}  
+
+let somaX = 0;  
+let somaY = 0;  
+let pesoTotal = 0;  
+
+for (let quadro = 1; quadro < amostras.length; quadro++) {  
+  const anterior = amostras[quadro - 1];  
+  const atual = amostras[quadro];  
+
+  for (let y = 0; y < altura; y++) {  
+    for (let x = 0; x < largura; x++) {  
+      const indice = (y * largura + x) * 4;  
+
+      const diferenca =  
+        Math.abs(atual[indice] - anterior[indice]) +  
+        Math.abs(atual[indice + 1] - anterior[indice + 1]) +  
+        Math.abs(atual[indice + 2] - anterior[indice + 2]);  
+
+      if (diferenca > 65) {  
+        const peso = diferenca - 65;  
+
+        somaX += x * peso;  
+        somaY += y * peso;  
+        pesoTotal += peso;  
+      }  
+    }  
+  }  
+}  
+
+if (pesoTotal > 0) {  
+  posicaoVideo.x = Math.max(  
+    0,  
+    Math.min(100, (somaX / pesoTotal / (largura - 1)) * 100)  
+  );  
+
+  posicaoVideo.y = Math.max(  
+    0,  
+    Math.min(100, (somaY / pesoTotal / (altura - 1)) * 100)  
+  );  
+} else {  
+  posicaoVideo = { x: 50, y: 50 };  
+}  
+
+mensagem(  
+  "mensagemEditor",  
+  "Foco automático aplicado! A região com mais movimento foi estimada."  
+);
+
+} catch (error) {
+console.error("Erro no foco automático:", error);
+
+posicaoVideo = { x: 50, y: 50 };  
+
+mensagem(  
+  "mensagemEditor",  
+  "Não foi possível analisar o vídeo. Foi usado o centro como foco.",  
+  true  
+);
+
+} finally {
+try {
+if (Math.abs(video.currentTime - tempoOriginal) > 0.02) {
+const aguardando = esperarEventoVideo(video, "seeked");
+video.currentTime = tempoOriginal;
+await aguardando;
+}
+} catch (error) {
+console.warn(
+"Não foi possível restaurar a posição do vídeo:",
+error
+);
+}
+
+if (!estavaPausado) {  
+  video.play().catch(() => {});  
+}  
+
+analisandoFoco = false;  
+
+video.style.objectFit = "cover";  
+video.style.transform = "scale(1)";  
+video.style.objectPosition =  
+  `${posicaoVideo.x}% ${posicaoVideo.y}%`;  
+
+atualizarModoMover();
+
+}
+}
+
+// ---------- CONFIGURAR PRÉVIA CONFORME ENQUADRAMENTO ----------
+
+async function atualizarEnquadramento() {
+const video = $("videoPrevia");
+const enquadramento = $("enquadramento")?.value || "preencher";
+
+atualizarZoom();
+
+if (!video || !tokenVideo) return;
+
+if (enquadramento === "inteiro") {
+modoMover = false;
+posicaoVideo = { x: 50, y: 50 };
+
+video.style.objectFit = "contain";  
+video.style.objectPosition = "50% 50%";  
+video.style.transform = "scale(1)";  
+
+atualizarModoMover();  
+
+mensagem(  
+  "mensagemEditor",  
+  "O vídeo inteiro será exibido dentro do quadrado."  
+);  
+
+return;
+
+}
+
+if (enquadramento === "foco") {
+modoMover = false;
+
+video.style.objectFit = "cover";  
+video.style.transform = "scale(1)";  
+video.style.objectPosition =  
+  `${posicaoVideo.x}% ${posicaoVideo.y}%`;  
+
+atualizarModoMover();  
+
+await analisarFocoAutomatico();  
+
+return;
+
+}
+
+video.style.objectFit = "cover";
+video.style.objectPosition =
+${posicaoVideo.x}% ${posicaoVideo.y}%;
+
+atualizarModoMover();
+atualizarZoom();
+
+if (enquadramento === "zoom") {
+mensagem(
+"mensagemEditor",
+"Ajuste o nível de zoom usando o controle de 0% a 100%."
+);
+} else {
+mensagem(
+"mensagemEditor",
+"O vídeo preencherá o quadrado. Você pode ajustar a posição."
+);
+}
+}
+
+// ---------- LIMPAR EDITOR ----------
+
+function limparEditor() {
+tokenVideo = null;
+posicaoVideo = { x: 50, y: 50 };
+modoMover = false;
+arrastando = false;
+ponteiroId = null;
+inicioArrasto = null;
+zoomPercent = 0;
+analisandoFoco = false;
+
+const video = $("videoPrevia");
+
+if (video) {
+video.pause();
+video.removeAttribute("src");
+video.load();
+video.style.objectPosition = "50% 50%";
+video.style.objectFit = "cover";
+video.style.transform = "scale(1)";
+}
+
+if ($("editorFigurinha")) {
+$("editorFigurinha").hidden = true;
+}
+
+if ($("enviarParaFila")) {
+$("enviarParaFila").hidden = true;
+}
+
+if ($("controleZoom")) {
+$("controleZoom").hidden = true;
+}
+
+if ($("nivelZoom")) {
+$("nivelZoom").value = "0";
+}
+
+if ($("valorZoom")) {
+$("valorZoom").textContent = "0%";
+}
+
+if ($("btnMoverVideo")) {
+$("btnMoverVideo").classList.remove("ativo");
+$("btnMoverVideo").setAttribute("aria-pressed", "false");
+$("btnMoverVideo").textContent = "Mover vídeo";
+}
+
+if ($("btnPreencher")) {
+$("btnPreencher").classList.remove("ativo");
+}
+
+atualizarModoMover();
+}
+
+// ---------- BUSCAR VÍDEO ----------
+
+async function buscarVideo(event) {
+event.preventDefault();
+
+if (!usuarioAtual || usuarioAtual.tipo === "moderador") {
+mensagem(
+"resultadoLink",
+"Entre em uma conta para criar uma figurinha.",
+true
+);
+return;
+}
+
+const botao = $("importarLink");
+const url = $("linkVideo")?.value.trim();
+const title = $("tituloFigurinha")?.value.trim();
+const autorizado = $("autorizadoVideo")?.checked === true;
+
+if (!url || !title) {
+mensagem("resultadoLink", "Preencha o nome e o link do vídeo.", true);
+return;
+}
+
+if (!autorizado) {
+mensagem(
+"resultadoLink",
+"Confirme que tem autorização para usar o vídeo.",
+true
+);
+return;
+}
+
+limparEditor();
+
+if (botao) {
+botao.disabled = true;
+botao.textContent = "Buscando...";
+}
+
+mensagem("resultadoLink", "Buscando vídeo. Aguarde...");
+
+try {
+const data = await api("/api/preparar-video", {
+method: "POST",
+body: { url, autorizado: true }
+});
+
+if (!data.token || !data.preview_url) {  
+  throw new Error("O servidor não retornou os dados da prévia.");  
+}  
+
+tokenVideo = data.token;  
+
+const video = $("videoPrevia");  
+
+if (!video) {  
+  throw new Error("Elemento de prévia não encontrado.");  
+}  
+
+video.crossOrigin = "anonymous";  
+video.src = data.preview_url;  
+video.style.objectFit = "cover";  
+video.style.objectPosition = "50% 50%";  
+video.style.transform = "scale(1)";  
+
+posicaoVideo = { x: 50, y: 50 };  
+zoomPercent = 0;  
+
+if ($("enquadramento")) {  
+  $("enquadramento").value = "preencher";  
+}  
+
+if ($("nivelZoom")) {  
+  $("nivelZoom").value = "0";  
+}  
+
+atualizarZoom();  
+
+abrirPainel("editorFigurinha");  
+
+if ($("enviarParaFila")) {  
+  $("enviarParaFila").hidden = false;  
+}  
+
+video.load();  
+atualizarEnquadramento();  
+
+mensagem(  
+  "resultadoLink",  
+  "Vídeo carregado! Confira a prévia e ajuste o enquadramento."  
+);  
+
+mensagem("mensagemEditor", "Vídeo pronto para editar.");
+
+} catch (error) {
+mensagem("resultadoLink", error.message, true);
+limparEditor();
+
+} finally {
+if (botao) {
+botao.disabled = false;
+botao.textContent = "Buscar vídeo";
+}
+}
+}
+
+// ---------- BOTÃO PREENCHER ----------
+
+function preencherVideo() {
+const video = $("videoPrevia");
+
+if (!video || !tokenVideo) return;
+
+posicaoVideo = { x: 50, y: 50 };
+modoMover = false;
+zoomPercent = 0;
+
+video.style.objectFit = "cover";
+video.style.objectPosition = "50% 50%";
+video.style.transform = "scale(1)";
+
+if ($("enquadramento")) {
+$("enquadramento").value = "preencher";
+}
+
+atualizarZoom();
+atualizarModoMover();
+
+if ($("btnPreencher")) {
+$("btnPreencher").classList.add("ativo");
+}
+
+mensagem("mensagemEditor", "Vídeo ajustado ao formato quadrado.");
+}
+
+// ---------- ATUALIZAR MODO DE MOVIMENTAÇÃO ----------
+
+function atualizarModoMover() {
+const area = $("areaPrevia");
+const botao = $("btnMoverVideo");
+const enquadramento = $("enquadramento")?.value || "preencher";
+
+const permiteMover =
+enquadramento !== "inteiro" &&
+enquadramento !== "foco";
+
+if (!permiteMover) {
+modoMover = false;
+}
+
+if (area) {
+area.classList.toggle("modo-mover", modoMover);
+}
+
+if (botao) {
+botao.disabled = !tokenVideo || !permiteMover;
+botao.classList.toggle("ativo", modoMover);
+botao.setAttribute("aria-pressed", String(modoMover));
+botao.textContent = modoMover
+? "Concluir movimento"
+: "Mover vídeo";
+}
+}
+
+// ---------- ATIVAR/DESATIVAR MOVER VÍDEO ----------
+
+function alternarMoverVideo() {
+if (!tokenVideo) return;
+
+const enquadramento = $("enquadramento")?.value || "preencher";
+
+if (enquadramento === "inteiro" || enquadramento === "foco") {
+mensagem(
+"mensagemEditor",
+"O movimento está disponível nos modos Preencher e Zoom.",
+true
+);
+return;
+}
+
+modoMover = !modoMover;
+atualizarModoMover();
+
+mensagem(
+"mensagemEditor",
+modoMover
+? "Arraste o vídeo com o dedo para posicioná-lo."
+: "Posicionamento concluído."
+);
+}
+
+// ---------- ARRASTAR VÍDEO ----------
+
+function iniciarArrasto(event) {
+if (!modoMover || !tokenVideo) return;
+
+const area = $("areaPrevia");
+if (!area) return;
+
+event.preventDefault();
+
+arrastando = true;
+ponteiroId = event.pointerId;
+
+inicioArrasto = {
+x: event.clientX,
+y: event.clientY,
+posX: posicaoVideo.x,
+posY: posicaoVideo.y,
+largura: area.clientWidth,
+altura: area.clientHeight
+};
+
+area.setPointerCapture?.(event.pointerId);
+}
+
+function moverArrasto(event) {
+if (
+!arrastando ||
+!inicioArrasto ||
+event.pointerId !== ponteiroId
+) {
+return;
+}
+
+event.preventDefault();
+
+const deltaX = event.clientX - inicioArrasto.x;
+const deltaY = event.clientY - inicioArrasto.y;
+
+const largura = Math.max(inicioArrasto.largura, 1);
+const altura = Math.max(inicioArrasto.altura, 1);
+
+posicaoVideo.x = Math.max(
+0,
+Math.min(100, inicioArrasto.posX - (deltaX / largura) * 100)
+);
+
+posicaoVideo.y = Math.max(
+0,
+Math.min(100, inicioArrasto.posY - (deltaY / altura) * 100)
+);
+
+const video = $("videoPrevia");
+
+if (video) {
+video.style.objectPosition =
+${posicaoVideo.x}% ${posicaoVideo.y}%;
+}
+}
+
+function finalizarArrasto(event) {
+if (
+!arrastando ||
+(event && event.pointerId !== ponteiroId)
+) {
+return;
+}
+
+arrastando = false;
+ponteiroId = null;
+inicioArrasto = null;
+}
+
+// ---------- ENVIAR PARA FILA ----------
+
+async function enviarParaFila() {
+if (!tokenVideo) {
+mensagem("mensagemEditor", "Busque um vídeo antes de enviar.", true);
+return;
+}
+
+const botao = $("enviarParaFila");
+const title = $("tituloFigurinha")?.value.trim();
+const framing = $("enquadramento")?.value || "preencher";
+const autorizado = $("autorizadoVideo")?.checked === true;
+
+if (!title) {
+mensagem("mensagemEditor", "Digite o nome da figurinha.", true);
+return;
+}
+
+if (!autorizado) {
+mensagem(
+"mensagemEditor",
+"Confirme que tem autorização para usar o vídeo.",
+true
+);
+return;
+}
+
+if (botao) {
+botao.disabled = true;
+botao.textContent = "Enviando...";
+}
+
+mensagem(
+"mensagemEditor",
+"Criando a figurinha e enviando para aprovação..."
+);
+
+try {
+await api("/api/enviar-para-fila", {
+method: "POST",
+body: {
+token: tokenVideo,
+title,
+framing,
+zoom: zoomPercent,
+position: {
+x: posicaoVideo.x,
+y: posicaoVideo.y
+},
+autorizado: true
+}
+});
+
+mensagem(  
+  "mensagemEditor",  
+  "Figurinha enviada para a fila de aprovação!"  
+);  
+
+limparEditor();  
+
+if ($("formCriar")) {  
+  $("formCriar").reset();  
+}  
+
+await carregarMinhasFigurinhas();
+
+} catch (error) {
+mensagem("mensagemEditor", error.message, true);
+
+} finally {
+if (botao) {
+botao.disabled = false;
+botao.textContent = "Enviar para Fila";
+}
+}
+}
+
+// ---------- MODERAÇÃO ----------
+
+async function carregarPendentes() {
+const lista = $("listaPendentes");
+if (!lista) return;
+
+try {
+const resposta = await api("/api/moderador/pendentes");
+
+const figurinhas = Array.isArray(resposta)  
+  ? resposta  
+  : resposta.figurinhas || [];  
+
+lista.replaceChildren();  
+
+if (!figurinhas.length) {  
+  lista.textContent = "Nenhuma figurinha pendente.";  
+  return;  
+}  
+
+figurinhas.forEach((figurinha) => {  
+  const card = criarCard(figurinha, "moderacao");  
+
+  const botoes = document.createElement("div");  
+  botoes.className = "botoes-moderacao";  
+
+  const aprovar = document.createElement("button");  
+  aprovar.type = "button";  
+  aprovar.textContent = "Aprovar";  
+
+  aprovar.addEventListener("click", () => {  
+    moderar(figurinha.id, "aprovar");  
+  });  
+
+  const rejeitar = document.createElement("button");  
+  rejeitar.type = "button";  
+  rejeitar.textContent = "Rejeitar";  
+
+  rejeitar.addEventListener("click", () => {  
+    moderar(figurinha.id, "rejeitar");  
+  });  
+
+  botoes.append(aprovar, rejeitar);  
+  card.appendChild(botoes);  
+
+  lista.appendChild(card);  
+});
+
+} catch (error) {
+lista.textContent = error.message;
+}
+}
+
+async function moderar(id, acao) {
+let body;
+
+if (acao === "rejeitar") {
+const motivo = prompt(
+"Digite o motivo da recusa desta figurinha:"
+);
+
+if (motivo === null) return;  
+
+if (!motivo.trim()) {  
+  alert("Você precisa informar o motivo da recusa.");  
+  return;  
+}  
+
+body = {  
+  reason: motivo.trim()  
+};
+
+}
+
+try {
+await api(
+/api/moderador/figurinhas/${encodeURIComponent(id)}/${acao},
+{
+method: "POST",
+body
+}
+);
+
+await carregarPendentes();  
+await carregarFigurinhas();
+
+} catch (error) {
+alert(error.message);
+}
+}
+
+// ---------- PESQUISA ----------
+
+function filtrarFigurinhas() {
+const campo = $("pesquisa");
+if (!campo) return;
+
+const termo = campo.value.toLowerCase().trim();
+
+document
+.querySelectorAll("#lista .figurinha-card")
+.forEach((card) => {
+const titulo =
+card.querySelector("h3")?.textContent.toLowerCase() || "";
+
+card.hidden = !titulo.includes(termo);  
+});
+
+}
+
+// ---------- INICIALIZAÇÃO ----------
+
+document.addEventListener("DOMContentLoaded", () => {
+$("formConta")?.addEventListener("submit", entrarOuCadastrar);
+$("formCriar")?.addEventListener("submit", buscarVideo);
+$("formModerador")?.addEventListener("submit", loginModerador);
+
+$("btnEntrar")?.addEventListener("click", () => {
+modoConta = "login";
+atualizarConta();
+abrirPainel("areaConta");
+});
+
+$("btnModerador")?.addEventListener("click", () => {
+abrirPainel("moderacao");
+});
+
+$("linkPerfil")?.addEventListener("click", (event) => {
+event.preventDefault();
+abrirPainel("perfil");
+carregarMinhasFigurinhas();
+});
+
+$("criarFigurinha")?.addEventListener("click", () => {
+abrirPainel("criar");
+});
+
+$("sairConta")?.addEventListener("click", sair);
+$("sairModerador")?.addEventListener("click", sair);
+
+$("fecharConta")?.addEventListener("click", () => {
+fecharPainel("areaConta");
+});
+
+$("fecharCriar")?.addEventListener("click", () => {
+fecharPainel("criar");
+limparEditor();
+});
+
+$("fecharModeracao")?.addEventListener("click", () => {
+fecharPainel("moderacao");
+});
+
+$("btnNotificacoes")?.addEventListener(
+"click",
+abrirNotificacoes
+);
+
+$("fecharNotificacoes")?.addEventListener("click", () => {
+fecharPainel("painelNotificacoes");
+
+$("btnNotificacoes")?.setAttribute(  
+  "aria-expanded",  
+  "false"  
+);
+
+});
+
+$("mostrarSenhaModerador")?.addEventListener(
+"click",
+alternarVisibilidadeSenha
+);
+
+$("pesquisa")?.addEventListener("input", filtrarFigurinhas);
+
+$("btnPreencher")?.addEventListener("click", preencherVideo);
+$("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
+$("enviarParaFila")?.addEventListener("click", enviarParaFila);
+
+$("enquadramento")?.addEventListener(
+"change",
+atualizarEnquadramento
+);
+
+$("nivelZoom")?.addEventListener("input", (event) => {
+alterarZoom(event.target.value);
+});
+
+const area = $("areaPrevia");
+
+area?.addEventListener("pointerdown", iniciarArrasto);
+area?.addEventListener("pointermove", moverArrasto);
+area?.addEventListener("pointerup", finalizarArrasto);
+area?.addEventListener("pointercancel", finalizarArrasto);
+
+atualizarConta();
+atualizarVisibilidadeNotificacoes();
+atualizarZoom();
+
+carregarUsuario();
+carregarFigurinhas();
+});
