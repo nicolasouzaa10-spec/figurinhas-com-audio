@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -11,9 +12,51 @@
 
 <header class="header">
   <a href="/" class="logo">🔊 Figurinhas com áudio</a>
+
   <nav id="menu">
     <a href="#figurinhas">Figurinhas</a>
     <a href="#sobre">Sobre</a>
+
+    <!-- NOTIFICAÇÕES -->
+    <div id="areaNotificacoes" class="area-notificacoes" hidden>
+      <button
+        id="btnNotificacoes"
+        class="botao-notificacoes"
+        type="button"
+        aria-label="Abrir notificações"
+        aria-expanded="false"
+      >
+        <svg
+          class="icone-sino"
+          xmlns="http://www.w3.org/2000/svg"
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+          <path d="M10 21h4"/>
+        </svg>
+
+        <span id="contadorNotificacoes" class="contador-notificacoes" hidden>0</span>
+      </button>
+
+      <div id="painelNotificacoes" class="painel-notificacoes" hidden>
+        <div class="topo-notificacoes">
+          <h3>Notificações</h3>
+          <button id="fecharNotificacoes" type="button" aria-label="Fechar notificações">✕</button>
+        </div>
+
+        <div id="listaNotificacoes">
+          <p class="notificacoes-vazias">Nenhuma notificação por enquanto.</p>
+        </div>
+      </div>
+    </div>
+
     <a href="#" id="linkPerfil" hidden>Perfil</a>
     <button id="btnEntrar" type="button">Entrar</button>
     <button id="btnModerador" type="button">Moderador</button>
@@ -25,6 +68,7 @@
     <span class="badge">🔊 FIGURINHAS COM ÁUDIO</span>
     <h1>Suas figurinhas favoritas em um só lugar</h1>
     <p>Escute, crie e compartilhe figurinhas com áudio.</p>
+
     <div class="search">
       <input id="pesquisa" type="search" placeholder="🔎 Pesquisar figurinha...">
     </div>
@@ -199,7 +243,18 @@
     <div class="painel-conteudo">
       <button class="fechar" id="fecharModeracao" type="button">✕</button>
 
-      <h2>Área do moderador</h2>
+      <div class="titulo-moderador">
+        <h2>Área do moderador</h2>
+
+        <button
+          id="mostrarSenhaModerador"
+          class="botao-mostrar-senha"
+          type="button"
+          aria-pressed="false"
+        >
+          Mostra Senha
+        </button>
+      </div>
 
       <form id="formModerador">
         <label for="senhaModerador">Senha do moderador</label>
