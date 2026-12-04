@@ -1,3 +1,4 @@
+
 const $ = (id) => document.getElementById(id);
 
 let modoConta = "login";
@@ -156,7 +157,7 @@ async function entrarOuCadastrar(event) {
         body: { username, password }
       });
 
-      mensagem("mensagemConta", "Conta criada com sucesso!");
+      mensagem("mensagemConta", "Conta criada! Faça login para continuar.");
 
       modoConta = "login";
       atualizarConta();
@@ -209,11 +210,7 @@ async function loginModerador(event) {
       $("painelPendentes").hidden = false;
     }
 
-    mensagem(
-      "mensagemModerador",
-      "Login de moderador realizado!"
-    );
-
+    mensagem("mensagemModerador", "Login de moderador realizado!");
     await carregarPendentes();
   } catch (error) {
     mensagem("mensagemModerador", error.message, true);
@@ -248,8 +245,7 @@ function criarCard(figurinha, tipo = "publica") {
 
   card.appendChild(titulo);
 
-  const imagemUrl =
-    figurinha.image_url || figurinha.imagem;
+  const imagemUrl = figurinha.image_url || figurinha.imagem;
 
   if (imagemUrl) {
     const imagem = document.createElement("img");
@@ -259,8 +255,7 @@ function criarCard(figurinha, tipo = "publica") {
     card.appendChild(imagem);
   }
 
-  const audioUrl =
-    figurinha.audio_url || figurinha.audio;
+  const audioUrl = figurinha.audio_url || figurinha.audio;
 
   if (audioUrl) {
     const audio = document.createElement("audio");
@@ -274,7 +269,6 @@ function criarCard(figurinha, tipo = "publica") {
     const status = document.createElement("p");
     status.textContent =
       `Status: ${figurinha.status || "pendente"}`;
-
     card.appendChild(status);
   }
 
@@ -300,8 +294,7 @@ async function carregarFigurinhas() {
     lista.replaceChildren();
 
     if (contador) {
-      contador.textContent =
-        `${figurinhas.length} figurinha(s)`;
+      contador.textContent = `${figurinhas.length} figurinha(s)`;
     }
 
     if (vazio) {
@@ -338,8 +331,7 @@ async function carregarMinhasFigurinhas() {
     lista.replaceChildren();
 
     if (!figurinhas.length) {
-      lista.textContent =
-        "Você ainda não enviou figurinhas.";
+      lista.textContent = "Você ainda não enviou figurinhas.";
       return;
     }
 
@@ -350,6 +342,41 @@ async function carregarMinhasFigurinhas() {
     console.error(error);
     lista.textContent = error.message;
   }
+}
+
+// CONFIGURAR PRÉVIA CONFORME ENQUADRAMENTO
+
+function atualizarEnquadramento() {
+  const video = $("videoPrevia");
+  const enquadramento = $("enquadramento")?.value || "preencher";
+
+  if (!video || !tokenVideo) return;
+
+  if (enquadramento === "inteiro" || enquadramento === "foco") {
+    modoMover = false;
+    posicaoVideo = { x: 50, y: 50 };
+
+    video.style.objectFit = "contain";
+    video.style.objectPosition = "50% 50%";
+
+    atualizarModoMover();
+
+    mensagem(
+      "mensagemEditor",
+      "O vídeo inteiro será exibido dentro do quadrado."
+    );
+
+    return;
+  }
+
+  video.style.objectFit = "cover";
+  video.style.objectPosition =
+    `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+
+  mensagem(
+    "mensagemEditor",
+    "O vídeo preencherá o quadrado. Você pode ajustar a posição."
+  );
 }
 
 // LIMPAR EDITOR
@@ -410,15 +437,10 @@ async function buscarVideo(event) {
   const botao = $("importarLink");
   const url = $("linkVideo")?.value.trim();
   const title = $("tituloFigurinha")?.value.trim();
-  const autorizado =
-    $("autorizadoVideo")?.checked === true;
+  const autorizado = $("autorizadoVideo")?.checked === true;
 
   if (!url || !title) {
-    mensagem(
-      "resultadoLink",
-      "Preencha o nome e o link do vídeo.",
-      true
-    );
+    mensagem("resultadoLink", "Preencha o nome e o link do vídeo.", true);
     return;
   }
 
@@ -438,24 +460,16 @@ async function buscarVideo(event) {
     botao.textContent = "Buscando...";
   }
 
-  mensagem(
-    "resultadoLink",
-    "Buscando vídeo. Aguarde..."
-  );
+  mensagem("resultadoLink", "Buscando vídeo. Aguarde...");
 
   try {
     const data = await api("/api/preparar-video", {
       method: "POST",
-      body: {
-        url,
-        autorizado: true
-      }
+      body: { url, autorizado: true }
     });
 
     if (!data.token || !data.preview_url) {
-      throw new Error(
-        "O servidor não retornou os dados da prévia."
-      );
+      throw new Error("O servidor não retornou os dados da prévia.");
     }
 
     tokenVideo = data.token;
@@ -472,17 +486,18 @@ async function buscarVideo(event) {
 
     posicaoVideo = { x: 50, y: 50 };
 
+    if ($("enquadramento")) {
+      $("enquadramento").value = "preencher";
+    }
+
     abrirPainel("editorFigurinha");
 
     if ($("enviarParaFila")) {
       $("enviarParaFila").hidden = false;
     }
 
-    if ($("enquadramento")) {
-      $("enquadramento").value = "preencher";
-    }
-
     video.load();
+    atualizarEnquadramento();
 
     mensagem(
       "resultadoLink",
@@ -509,6 +524,7 @@ function preencherVideo() {
   if (!video || !tokenVideo) return;
 
   posicaoVideo = { x: 50, y: 50 };
+  modoMover = false;
 
   video.style.objectFit = "cover";
   video.style.objectPosition = "50% 50%";
@@ -517,10 +533,13 @@ function preencherVideo() {
     $("enquadramento").value = "preencher";
   }
 
-  mensagem(
-    "mensagemEditor",
-    "Vídeo ajustado ao formato quadrado."
-  );
+  atualizarModoMover();
+
+  if ($("btnPreencher")) {
+    $("btnPreencher").classList.add("ativo");
+  }
+
+  mensagem("mensagemEditor", "Vídeo ajustado ao formato quadrado.");
 }
 
 // ATUALIZAR MODO DE MOVIMENTAÇÃO
@@ -528,18 +547,24 @@ function preencherVideo() {
 function atualizarModoMover() {
   const area = $("areaPrevia");
   const botao = $("btnMoverVideo");
+  const enquadramento = $("enquadramento")?.value || "preencher";
+
+  const permiteMover =
+    enquadramento !== "inteiro" &&
+    enquadramento !== "foco";
+
+  if (!permiteMover) {
+    modoMover = false;
+  }
 
   if (area) {
     area.classList.toggle("modo-mover", modoMover);
   }
 
   if (botao) {
+    botao.disabled = !tokenVideo || !permiteMover;
     botao.classList.toggle("ativo", modoMover);
-    botao.setAttribute(
-      "aria-pressed",
-      String(modoMover)
-    );
-
+    botao.setAttribute("aria-pressed", String(modoMover));
     botao.textContent = modoMover
       ? "Concluir movimento"
       : "Mover vídeo";
@@ -550,6 +575,17 @@ function atualizarModoMover() {
 
 function alternarMoverVideo() {
   if (!tokenVideo) return;
+
+  const enquadramento = $("enquadramento")?.value || "preencher";
+
+  if (enquadramento === "inteiro" || enquadramento === "foco") {
+    mensagem(
+      "mensagemEditor",
+      "O movimento está disponível nos modos Preencher e Zoom.",
+      true
+    );
+    return;
+  }
 
   modoMover = !modoMover;
   atualizarModoMover();
@@ -562,7 +598,7 @@ function alternarMoverVideo() {
   );
 }
 
-// ARRASTAR VÍDEO COM O DEDO
+// ARRASTAR VÍDEO
 
 function iniciarArrasto(event) {
   if (!modoMover || !tokenVideo) return;
@@ -604,23 +640,16 @@ function moverArrasto(event) {
   const largura = Math.max(inicioArrasto.largura, 1);
   const altura = Math.max(inicioArrasto.altura, 1);
 
-  // Movimento limitado entre 0 e 100%.
-  const novoX =
-    inicioArrasto.posX -
-    (deltaX / largura) * 100;
-
-  const novoY =
-    inicioArrasto.posY -
-    (deltaY / altura) * 100;
-
+  // O percentual acompanha o object-position usado na prévia
+  // e enviado ao servidor para o recorte final.
   posicaoVideo.x = Math.max(
     0,
-    Math.min(100, novoX)
+    Math.min(100, inicioArrasto.posX - (deltaX / largura) * 100)
   );
 
   posicaoVideo.y = Math.max(
     0,
-    Math.min(100, novoY)
+    Math.min(100, inicioArrasto.posY - (deltaY / altura) * 100)
   );
 
   const video = $("videoPrevia");
@@ -648,26 +677,17 @@ function finalizarArrasto(event) {
 
 async function enviarParaFila() {
   if (!tokenVideo) {
-    mensagem(
-      "mensagemEditor",
-      "Busque um vídeo antes de enviar.",
-      true
-    );
+    mensagem("mensagemEditor", "Busque um vídeo antes de enviar.", true);
     return;
   }
 
   const botao = $("enviarParaFila");
   const title = $("tituloFigurinha")?.value.trim();
   const framing = $("enquadramento")?.value || "preencher";
-  const autorizado =
-    $("autorizadoVideo")?.checked === true;
+  const autorizado = $("autorizadoVideo")?.checked === true;
 
   if (!title) {
-    mensagem(
-      "mensagemEditor",
-      "Digite o nome da figurinha.",
-      true
-    );
+    mensagem("mensagemEditor", "Digite o nome da figurinha.", true);
     return;
   }
 
@@ -718,11 +738,7 @@ async function enviarParaFila() {
 
     await carregarMinhasFigurinhas();
   } catch (error) {
-    mensagem(
-      "mensagemEditor",
-      error.message,
-      true
-    );
+    mensagem("mensagemEditor", error.message, true);
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -738,9 +754,7 @@ async function carregarPendentes() {
   if (!lista) return;
 
   try {
-    const resposta = await api(
-      "/api/moderador/pendentes"
-    );
+    const resposta = await api("/api/moderador/pendentes");
 
     const figurinhas = Array.isArray(resposta)
       ? resposta
@@ -782,10 +796,9 @@ async function carregarPendentes() {
 
 async function moderar(id, acao) {
   try {
-    await api(
-      `/api/moderador/figurinhas/${id}/${acao}`,
-      { method: "POST" }
-    );
+    await api(`/api/moderador/figurinhas/${id}/${acao}`, {
+      method: "POST"
+    });
 
     await carregarPendentes();
     await carregarFigurinhas();
@@ -815,21 +828,9 @@ function filtrarFigurinhas() {
 // INICIALIZAÇÃO
 
 document.addEventListener("DOMContentLoaded", () => {
-  $("formConta")?.addEventListener(
-    "submit",
-    entrarOuCadastrar
-  );
-
-  // Buscar vídeo ao enviar o formulário.
-  $("formCriar")?.addEventListener(
-    "submit",
-    buscarVideo
-  );
-
-  $("formModerador")?.addEventListener(
-    "submit",
-    loginModerador
-  );
+  $("formConta")?.addEventListener("submit", entrarOuCadastrar);
+  $("formCriar")?.addEventListener("submit", buscarVideo);
+  $("formModerador")?.addEventListener("submit", loginModerador);
 
   $("btnEntrar")?.addEventListener("click", () => {
     modoConta = "login";
@@ -867,50 +868,24 @@ document.addEventListener("DOMContentLoaded", () => {
     fecharPainel("moderacao");
   });
 
-  $("pesquisa")?.addEventListener(
-    "input",
-    filtrarFigurinhas
-  );
+  $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
+  $("btnPreencher")?.addEventListener("click", preencherVideo);
+  $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
+  $("enviarParaFila")?.addEventListener("click", enviarParaFila);
 
-  $("btnPreencher")?.addEventListener(
-    "click",
-    preencherVideo
-  );
-
-  $("btnMoverVideo")?.addEventListener(
-    "click",
-    alternarMoverVideo
-  );
-
-  $("enviarParaFila")?.addEventListener(
-    "click",
-    enviarParaFila
+  $("enquadramento")?.addEventListener(
+    "change",
+    atualizarEnquadramento
   );
 
   const area = $("areaPrevia");
 
-  area?.addEventListener(
-    "pointerdown",
-    iniciarArrasto
-  );
-
-  area?.addEventListener(
-    "pointermove",
-    moverArrasto
-  );
-
-  area?.addEventListener(
-    "pointerup",
-    finalizarArrasto
-  );
-
-  area?.addEventListener(
-    "pointercancel",
-    finalizarArrasto
-  );
+  area?.addEventListener("pointerdown", iniciarArrasto);
+  area?.addEventListener("pointermove", moverArrasto);
+  area?.addEventListener("pointerup", finalizarArrasto);
+  area?.addEventListener("pointercancel", finalizarArrasto);
 
   atualizarConta();
-
   carregarUsuario();
   carregarFigurinhas();
 });
