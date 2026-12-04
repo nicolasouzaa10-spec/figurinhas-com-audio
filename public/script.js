@@ -59,6 +59,347 @@ function adicionarLinkTermosUso() {
   document.body.appendChild(rodape);
 }
 
+// ---------- PERFIL PÚBLICO E DADOS DA CONTA ----------
+
+function formatarNomeUsuario(username) {
+  const nome = String(username || "")
+    .replace(/^@/, "")
+    .trim();
+
+  if (!nome) return "@usuario";
+
+  return "@" + nome.charAt(0).toUpperCase() + nome.slice(1);
+}
+
+function formatarDataConta(data) {
+  if (!data) return "Data indisponível";
+
+  const dataConta = new Date(data);
+
+  if (Number.isNaN(dataConta.getTime())) {
+    return "Data indisponível";
+  }
+
+  return dataConta.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  });
+}
+
+function adicionarEstiloPerfilPublico() {
+  if ($("estiloPerfilPublico")) return;
+
+  const estilo = document.createElement("style");
+  estilo.id = "estiloPerfilPublico";
+
+  estilo.textContent = `
+    .resumo-perfil {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+
+    .resumo-perfil-item {
+      padding: 16px 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      background: rgba(255,255,255,.04);
+      text-align: center;
+      min-width: 0;
+    }
+
+    .resumo-perfil-valor {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      overflow-wrap: anywhere;
+    }
+
+    .resumo-perfil-label {
+      display: block;
+      font-size: 13px;
+      color: #aeb7c4;
+    }
+
+    #areaPerfilPublico {
+      width: 100%;
+      margin: 20px 0;
+    }
+
+    #areaPerfilPublico .perfil-publico-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    #areaPerfilPublico .perfil-publico-voltar {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    #areaPerfilPublico .perfil-publico-lista {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    #areaPerfilPublico .perfil-publico-vazio {
+      color: #aeb7c4;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    @media (max-width: 480px) {
+      .resumo-perfil {
+        gap: 8px;
+      }
+
+      .resumo-perfil-item {
+        padding: 13px 8px;
+      }
+
+      .resumo-perfil-valor {
+        font-size: 19px;
+      }
+
+      #areaPerfilPublico .perfil-publico-lista {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+  `;
+
+  document.head.appendChild(estilo);
+}
+
+function criarResumoPerfil(perfil, quantidade) {
+  const resumo = document.createElement("div");
+  resumo.className = "resumo-perfil";
+
+  const itemFigurinhas = document.createElement("div");
+  itemFigurinhas.className = "resumo-perfil-item";
+
+  const valorFigurinhas = document.createElement("strong");
+  valorFigurinhas.className = "resumo-perfil-valor";
+  valorFigurinhas.textContent = String(quantidade);
+
+  const labelFigurinhas = document.createElement("span");
+  labelFigurinhas.className = "resumo-perfil-label";
+  labelFigurinhas.textContent = "Figurinhas aprovadas";
+
+  itemFigurinhas.append(
+    valorFigurinhas,
+    labelFigurinhas
+  );
+
+  const itemData = document.createElement("div");
+  itemData.className = "resumo-perfil-item";
+
+  const valorData = document.createElement("strong");
+  valorData.className = "resumo-perfil-valor";
+  valorData.textContent = formatarDataConta(perfil.created_at);
+
+  const labelData = document.createElement("span");
+  labelData.className = "resumo-perfil-label";
+  labelData.textContent = "Conta criada em";
+
+  itemData.append(
+    valorData,
+    labelData
+  );
+
+  resumo.append(
+    itemFigurinhas,
+    itemData
+  );
+
+  return resumo;
+}
+
+function criarAreaPerfilPublico() {
+  if ($("areaPerfilPublico")) {
+    return $("areaPerfilPublico");
+  }
+
+  const area = document.createElement("section");
+  area.id = "areaPerfilPublico";
+  area.hidden = true;
+
+  const principal = $("figurinhas") || document.querySelector("main");
+
+  if (principal) {
+    principal.prepend(area);
+  } else {
+    document.body.prepend(area);
+  }
+
+  return area;
+}
+
+async function abrirPerfilPublico(username) {
+  const area = criarAreaPerfilPublico();
+
+  if (!area) return;
+
+  fecharPainel("areaConta");
+  fecharPainel("perfil");
+  fecharPainel("criar");
+  fecharPainel("moderacao");
+
+  area.hidden = false;
+  area.replaceChildren();
+
+  const topo = document.createElement("div");
+  topo.className = "perfil-publico-topo";
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = formatarNomeUsuario(username);
+
+  const voltar = document.createElement("button");
+  voltar.type = "button";
+  voltar.className = "perfil-publico-voltar";
+  voltar.textContent = "Voltar";
+
+  voltar.addEventListener("click", () => {
+    area.hidden = true;
+    area.replaceChildren();
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("perfil");
+
+    window.history.pushState({}, "", url);
+
+    carregarFigurinhas();
+
+    if (usuarioAtual?.tipo === "usuario") {
+      abrirPainel("perfil");
+    }
+  });
+
+  topo.append(titulo, voltar);
+  area.appendChild(topo);
+
+  const carregando = criarTexto("Carregando perfil...");
+  area.appendChild(carregando);
+
+  try {
+    const nomeBusca = String(username || "").replace(/^@/, "").trim();
+
+    const resposta = await api(
+      `/api/perfil/${encodeURIComponent(nomeBusca)}`
+    );
+
+    const perfil = resposta.perfil;
+    const figurinhas = Array.isArray(resposta.figurinhas)
+      ? resposta.figurinhas
+      : [];
+
+    if (!perfil) {
+      throw new Error("Perfil não encontrado.");
+    }
+
+    titulo.textContent = formatarNomeUsuario(perfil.username);
+
+    carregando.remove();
+
+    area.appendChild(
+      criarResumoPerfil(perfil, figurinhas.length)
+    );
+
+    const tituloFigurinhas = document.createElement("h3");
+    tituloFigurinhas.textContent = "Figurinhas aprovadas";
+
+    area.appendChild(tituloFigurinhas);
+
+    const lista = document.createElement("div");
+    lista.className = "perfil-publico-lista";
+
+    if (!figurinhas.length) {
+      const vazio = criarTexto(
+        "Este usuário ainda não possui figurinhas aprovadas.",
+        "perfil-publico-vazio"
+      );
+
+      lista.appendChild(vazio);
+
+    } else {
+      figurinhas.forEach((figurinha) => {
+        lista.appendChild(criarCard(figurinha));
+      });
+    }
+
+    area.appendChild(lista);
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("perfil", nomeBusca);
+
+    window.history.pushState({}, "", url);
+
+    area.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+  } catch (error) {
+    console.error("Erro ao abrir perfil público:", error);
+
+    carregando.textContent = error.message ||
+      "Não foi possível carregar este perfil.";
+  }
+}
+
+async function carregarResumoMeuPerfil() {
+  if (!usuarioAtual || usuarioAtual.tipo !== "usuario") {
+    return;
+  }
+
+  const nomePerfil = $("nomePerfil");
+
+  if (!nomePerfil) return;
+
+  const resumoExistente = $("resumoMeuPerfil");
+
+  if (resumoExistente) {
+    resumoExistente.remove();
+  }
+
+  try {
+    const username = String(usuarioAtual.username || "")
+      .replace(/^@/, "")
+      .trim();
+
+    const resposta = await api(
+      `/api/perfil/${encodeURIComponent(username)}`
+    );
+
+    if (!resposta.perfil) return;
+
+    const figurinhas = Array.isArray(resposta.figurinhas)
+      ? resposta.figurinhas
+      : [];
+
+    const resumo = criarResumoPerfil(
+      resposta.perfil,
+      figurinhas.length
+    );
+
+    resumo.id = "resumoMeuPerfil";
+
+    nomePerfil.insertAdjacentElement("afterend", resumo);
+
+  } catch (error) {
+    console.error("Erro ao carregar resumo do perfil:", error);
+  }
+}
+
 // ---------- ESTILO DO BOTÃO DE SOM E DURAÇÃO ----------
 
 function adicionarEstiloBotaoSom() {
@@ -398,13 +739,15 @@ async function carregarUsuario() {
     }
 
     if ($("nomePerfil")) {
-      $("nomePerfil").textContent = usuarioAtual.username;
+      $("nomePerfil").textContent =
+        formatarNomeUsuario(usuarioAtual.username);
     }
 
     if ($("linkPerfil")) {
       $("linkPerfil").hidden = false;
     }
 
+    await carregarResumoMeuPerfil();
     await carregarMinhasFigurinhas();
     await carregarNotificacoes();
 
@@ -2222,6 +2565,7 @@ function filtrarFigurinhas() {
 function inicializarSite() {
   adicionarEstiloBotaoSom();
   adicionarLinkTermosUso();
+  adicionarEstiloPerfilPublico();
 
   atualizarBotaoModerador();
 
@@ -2318,6 +2662,14 @@ function inicializarSite() {
   atualizarVisibilidadeNotificacoes();
   atualizarZoom();
 
+  const perfilNaUrl = new URLSearchParams(
+    window.location.search
+  ).get("perfil");
+
+  if (perfilNaUrl) {
+    abrirPerfilPublico(perfilNaUrl);
+  }
+
   carregarUsuario();
   carregarFigurinhas();
 }
@@ -2328,4 +2680,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-}
+  }
