@@ -202,6 +202,21 @@ function mensagem(id, texto, erro = false) {
   elemento.style.color = erro ? "#ff6b6b" : "#65d69a";
 }
 
+// ---------- VISIBILIDADE DO BOTÃO MODERADOR ----------
+
+function atualizarBotaoModerador() {
+  const botao = $("btnModerador");
+  if (!botao) return;
+
+  const autorizado = usuarioAtual?.tipo === "moderador";
+
+  botao.style.setProperty(
+    "display",
+    autorizado ? "inline-block" : "none",
+    "important"
+  );
+}
+
 // ---------- PAINÉIS ----------
 
 function abrirPainel(id) {
@@ -283,6 +298,7 @@ async function carregarUsuario() {
     const data = await api("/api/eu");
     usuarioAtual = data.usuario || null;
 
+    atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
 
     if (!usuarioAtual) return;
@@ -315,6 +331,7 @@ async function carregarUsuario() {
   } catch (error) {
     console.error("Erro ao carregar usuário:", error);
     usuarioAtual = null;
+    atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
   }
 }
@@ -411,6 +428,7 @@ async function loginModerador(event) {
     }
 
     usuarioAtual = data.usuario;
+    atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
 
     if ($("formModerador")) {
@@ -626,7 +644,6 @@ function criarCard(figurinha, tipo = "publica") {
 
     card.appendChild(areaMidia);
 
-    // Mostra a duração do vídeo abaixo da figurinha.
     const duracao = criarIndicadorDuracao(video);
     card.appendChild(duracao);
 
@@ -1801,6 +1818,10 @@ function filtrarFigurinhas() {
 function inicializarSite() {
   adicionarEstiloBotaoSom();
 
+  // O botão começa escondido até o servidor confirmar
+  // que a sessão pertence a um moderador.
+  atualizarBotaoModerador();
+
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
   $("formCriar")?.addEventListener("submit", buscarVideo);
   $("formModerador")?.addEventListener("submit", loginModerador);
@@ -1817,6 +1838,8 @@ function inicializarSite() {
   });
 
   $("btnModerador")?.addEventListener("click", () => {
+    if (usuarioAtual?.tipo !== "moderador") return;
+
     fecharPainel("areaConta");
     fecharPainel("criar");
     fecharPainel("perfil");
@@ -1899,4 +1922,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-      }
+}
