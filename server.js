@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -1038,7 +1039,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, created_at")
+      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, created_at")
       .eq("user_id", req.usuario.id)
       .order("created_at", { ascending: false });
 
@@ -1068,6 +1069,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
           rejection_reason: item.rejection_reason,
           reviewed_at: item.reviewed_at,
           notification_seen_at: item.notification_seen_at,
+          channel_posted_at: item.channel_posted_at,
           created_at: item.created_at
         };
       })
@@ -1150,7 +1152,7 @@ app.get("/api/notificacoes", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, status, rejection_reason, reviewed_at, notification_seen_at")
+      .select("id, title, status, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at")
       .eq("user_id", req.usuario.id)
       .in("status", ["approved", "rejected"])
       .not("reviewed_at", "is", null)
@@ -1547,7 +1549,8 @@ app.post(
           status: "approved",
           reviewed_at: new Date().toISOString(),
           notification_seen_at: null,
-          rejection_reason: null
+          rejection_reason: null,
+          channel_posted_at: null
         })
         .eq("id", req.params.id)
         .eq("status", "pending")
@@ -1571,6 +1574,53 @@ app.post(
 
       res.status(500).json({
         erro: "Não foi possível aprovar."
+      });
+    }
+  }
+);
+
+// ---------- MARCAR COMO PUBLICADA NO CANAL ----------
+
+app.post(
+  "/api/moderador/figurinhas/:id/publicada",
+  moderador,
+  async (req, res) => {
+    try {
+      const horario = new Date().toISOString();
+
+      const { data, error } = await supabase
+        .from("stickers")
+        .update({
+          channel_posted_at: horario
+        })
+        .eq("id", req.params.id)
+        .eq("status", "approved")
+        .is("channel_posted_at", null)
+        .select("id, title, channel_posted_at")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        return res.status(404).json({
+          erro: "Figurinha não encontrada, não aprovada ou já marcada como publicada."
+        });
+      }
+
+      res.json({
+        mensagem: "Figurinha marcada como publicada no canal!",
+        figurinha: {
+          id: data.id,
+          title: data.title,
+          channel_posted_at: data.channel_posted_at
+        }
+      });
+
+    } catch (erro) {
+      console.error("Erro ao marcar publicação no canal:", erro);
+
+      res.status(500).json({
+        erro: "Não foi possível registrar a publicação."
       });
     }
   }
