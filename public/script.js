@@ -1548,6 +1548,8 @@ function inicializarSite() {
 
   // BOTÃO ENTRAR
   $("btnEntrar")?.addEventListener("click", () => {
+    alert("Botão Entrar funcionando!");
+
     modoConta = "login";
     atualizarConta();
 
@@ -1560,6 +1562,8 @@ function inicializarSite() {
 
   // BOTÃO MODERADOR
   $("btnModerador")?.addEventListener("click", () => {
+    alert("Botão Moderador funcionando!");
+
     fecharPainel("areaConta");
     fecharPainel("criar");
     fecharPainel("perfil");
@@ -1603,11 +1607,7 @@ function inicializarSite() {
 
   $("fecharNotificacoes")?.addEventListener("click", () => {
     fecharPainel("painelNotificacoes");
-
-    $("btnNotificacoes")?.setAttribute(
-      "aria-expanded",
-      "false"
-    );
+    $("btnNotificacoes")?.setAttribute("aria-expanded", "false");
   });
 
   // SENHA DO MODERADOR
@@ -1635,6 +1635,26 @@ function inicializarSite() {
 
   const area = $("areaPrevia");
 
+  area?.addEventListener("pointerdown", iniciarArrasto);
+  area?.addEventListener("pointermove", moverArrasto);
+  area?.addEventListener("pointerup", finalizarArrasto);
+  area?.addEventListener("pointercancel", finalizarArrasto);
+
+  // ESTADO INICIAL
+  atualizarConta();
+  atualizarVisibilidadeNotificacoes();
+  atualizarZoom();
+
+  // CARREGAMENTO
+  carregarUsuario();
+  carregarFigurinhas();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", inicializarSite);
+} else {
+  inicializarSite();
+                                        }
   area?.addEventListener("pointerdown", iniciarArrasto);
   area?.addEventListener("pointermove", moverArrasto);
   area?.addEventListener("pointerup", finalizarArrasto);
