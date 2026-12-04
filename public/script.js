@@ -314,6 +314,7 @@ async function carregarUsuario() {
 
       abrirPainel("moderacao");
       await carregarPendentes();
+      await carregarHistoricoModeracao();
       return;
     }
 
@@ -441,6 +442,7 @@ async function loginModerador(event) {
 
     mensagem("mensagemModerador", "Login de moderador realizado!");
     await carregarPendentes();
+    await carregarHistoricoModeracao();
 
   } catch (error) {
     mensagem("mensagemModerador", error.message, true);
@@ -1871,7 +1873,129 @@ async function carregarPendentes() {
   }
 }
 
+// ---------- HISTÓRICO DA MODERAÇÃO ----------
+
+function criarAreaHistoricoModeracao() {
+  const figurinhas = $("figurinhas");
+
+  if (!figurinhas || $("historicoModeracao")) return;
+
+  const area = document.createElement("section");
+  area.id = "historicoModeracao";
+  area.hidden = true;
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = "Meu histórico de moderação";
+
+  const tituloAprovadas = document.createElement("h3");
+  tituloAprovadas.textContent = "Aprovadas por mim";
+
+  const aprovadas = document.createElement("div");
+  aprovadas.id = "historicoAprovadas";
+  aprovadas.className = "grid";
+
+  const tituloRecusadas = document.createElement("h3");
+  tituloRecusadas.textContent = "Recusadas por mim";
+
+  const recusadas = document.createElement("div");
+  recusadas.id = "historicoRecusadas";
+  recusadas.className = "grid";
+
+  area.append(
+    titulo,
+    tituloAprovadas,
+    aprovadas,
+    tituloRecusadas,
+    recusadas
+  );
+
+  const topo = figurinhas.querySelector(".topo");
+
+  if (topo) {
+    topo.insertAdjacentElement("afterend", area);
+  } else {
+    figurinhas.prepend(area);
+  }
+}
+
+async function carregarHistoricoModeracao() {
+  if (usuarioAtual?.tipo !== "moderador") return;
+
+  criarAreaHistoricoModeracao();
+
+  const area = $("historicoModeracao");
+  const aprovadas = $("historicoAprovadas");
+  const recusadas = $("historicoRecusadas");
+
+  if (!area || !aprovadas || !recusadas) return;
+
+  area.hidden = false;
+  aprovadas.textContent = "Carregando...";
+  recusadas.textContent = "Carregando...";
+
+  try {
+    const resposta = await api("/api/moderador/historico");
+
+    const figurinhas = Array.isArray(resposta)
+      ? resposta
+      : resposta.figurinhas || [];
+
+    aprovadas.replaceChildren();
+    recusadas.replaceChildren();
+
+    const listaAprovadas = figurinhas.filter(
+      item => item.status === "approved"
+    );
+
+    const listaRecusadas = figurinhas.filter(
+      item => item.status === "rejected"
+    );
+
+    function adicionarItens(lista, destino, rejeitada = false) {
+      if (!lista.length) {
+        destino.textContent = "Nenhuma figurinha encontrada.";
+        return;
+      }
+
+      lista.forEach(item => {
+        const card = criarCard(item, "moderacao");
+
+        card.appendChild(
+          criarTexto(
+            `Decisão em: ${
+              item.reviewed_at
+                ? new Date(item.reviewed_at).toLocaleString("pt-BR")
+                : "Data indisponível"
+            }`,
+            "notificacao-data"
+          )
+        );
+
+        if (rejeitada && item.rejection_reason) {
+          card.appendChild(
+            criarTexto(
+              `Motivo: ${item.rejection_reason}`,
+              "motivo-recusa"
+            )
+          );
+        }
+
+        destino.appendChild(card);
+      });
+    }
+
+    adicionarItens(listaAprovadas, aprovadas);
+    adicionarItens(listaRecusadas, recusadas, true);
+
+  } catch (error) {
+    console.error("Erro ao carregar histórico:", error);
+    aprovadas.textContent = error.message;
+    recusadas.textContent = error.message;
+  }
+}
+
 // ---------- ENVIAR FIGURINHA PARA MEU WHATSAPP ----------
+
 async function enviarFigurinhaParaWhatsApp(id, botao) {
   if (botao) {
     botao.disabled = true;
@@ -1989,6 +2113,7 @@ async function moderar(id, acao) {
 
     await carregarPendentes();
     await carregarFigurinhas();
+    await carregarHistoricoModeracao();
 
   } catch (error) {
     alert(error.message);
@@ -2043,6 +2168,7 @@ function inicializarSite() {
     fecharPainel("perfil");
 
     abrirPainel("moderacao");
+    carregarHistoricoModeracao();
   });
 
   $("linkPerfil")?.addEventListener("click", (event) => {
