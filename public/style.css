@@ -67,13 +67,131 @@ button {
   color: #9a86ff;
 }
 
-.header nav button {
+.header nav > button {
   background: #7c5cff;
   color: white;
   border: none;
   padding: 10px 18px;
   border-radius: 9px;
   font-weight: bold;
+}
+
+/* NOTIFICAÇÕES */
+
+.area-notificacoes {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.header nav .botao-notificacoes {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #303950;
+  border-radius: 50%;
+  background: #1a2335;
+  color: #fff;
+}
+
+.botao-notificacoes:hover {
+  background: #29344b;
+}
+
+.icone-sino {
+  display: block;
+}
+
+.contador-notificacoes {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 2px 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: #e94455;
+  color: #fff;
+  font-size: 10px;
+  font-weight: bold;
+  border: 2px solid #101625;
+}
+
+.painel-notificacoes {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  z-index: 50;
+  width: min(340px, calc(100vw - 30px));
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 15px;
+  background: #141c2c;
+  border: 1px solid #303950;
+  border-radius: 13px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .4);
+}
+
+.topo-notificacoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #303950;
+}
+
+.topo-notificacoes h3 {
+  font-size: 16px;
+}
+
+.header nav .topo-notificacoes button {
+  padding: 5px 9px;
+  background: transparent;
+  color: #aeb6c8;
+  border: none;
+  font-size: 18px;
+}
+
+.notificacao-item {
+  padding: 12px;
+  margin-bottom: 9px;
+  background: #1b2639;
+  border: 1px solid #303950;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+
+.notificacao-item h4 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.notificacao-item p {
+  color: #b8c0d0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notificacao-item.aprovada {
+  border-left: 3px solid #20c46b;
+}
+
+.notificacao-item.recusada {
+  border-left: 3px solid #e65a68;
+}
+
+.notificacoes-vazias {
+  padding: 15px 5px;
+  color: #aeb6c8;
+  text-align: center;
+  font-size: 13px;
 }
 
 /* INÍCIO */
@@ -214,6 +332,48 @@ select:focus {
   color: #b8c0d0;
   font-size: 13px;
   margin: 8px 3px;
+}
+
+/* STATUS DAS FIGURINHAS */
+
+.status-aprovado {
+  display: inline-block;
+  width: fit-content;
+  margin: 7px 3px 2px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #123d29;
+  color: #55e58b;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.botao-apagar-figurinha {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #9f3441;
+  border-radius: 8px;
+  background: #4a1d27;
+  color: #ffb4bc;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.botao-apagar-figurinha:hover {
+  background: #702733;
+}
+
+.status-pendente {
+  display: inline-block;
+  margin: 7px 3px 2px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #3b3218;
+  color: #f4d36e;
+  font-size: 10px;
+  font-weight: bold;
 }
 
 .vazio {
@@ -523,7 +683,7 @@ select:focus {
   accent-color: #7c5cff;
 }
 
-/* PERFIL VERDE */
+/* PERFIL */
 
 .perfil {
   min-height: 80vh;
@@ -595,6 +755,68 @@ select:focus {
   color: #175a2c;
 }
 
+.perfil-lista .status-aprovado {
+  background: #d0f8dc;
+  color: #087c37;
+}
+
+.perfil-lista .status-pendente {
+  background: #fff0bd;
+  color: #735400;
+}
+
+/* ÁREA DO MODERADOR */
+
+.titulo-moderador {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-right: 25px;
+  margin-bottom: 15px;
+}
+
+.titulo-moderador h2 {
+  margin: 0;
+}
+
+.botao-mostrar-senha {
+  padding: 7px 10px;
+  border: 1px solid #594b91;
+  border-radius: 7px;
+  background: #282044;
+  color: #c8baff;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.botao-mostrar-senha:hover {
+  background: #3a2d65;
+}
+
+#painelPendentes {
+  margin-top: 22px;
+}
+
+#painelPendentes h3 {
+  margin-bottom: 15px;
+}
+
+#listaPendentes {
+  display: grid;
+  gap: 15px;
+}
+
+#listaPendentes .card video {
+  margin: 12px 0;
+  border-radius: 9px;
+  background: #000;
+}
+
+#listaPendentes .card button {
+  margin: 5px 5px 5px 0;
+}
+
 /* SOBRE E RODAPÉ */
 
 .sobre {
@@ -620,23 +842,6 @@ footer {
   font-size: 13px;
 }
 
-/* MODERAÇÃO */
-
-#listaPendentes {
-  display: grid;
-  gap: 15px;
-}
-
-#listaPendentes .card video {
-  margin: 12px 0;
-  border-radius: 9px;
-  background: #000;
-}
-
-#listaPendentes .card button {
-  margin: 5px 5px 5px 0;
-}
-
 /* CELULAR */
 
 @media (max-width: 600px) {
@@ -650,9 +855,15 @@ footer {
 
   .header nav {
     gap: 13px;
+    flex-wrap: wrap;
   }
 
   .header nav a {
+    font-size: 12px;
+  }
+
+  .header nav > button {
+    padding: 9px 12px;
     font-size: 12px;
   }
 
@@ -700,5 +911,18 @@ footer {
   .opcoes-editor button {
     min-height: 48px;
     font-size: 14px;
+  }
+
+  .painel-notificacoes {
+    right: -80px;
+    max-height: 65vh;
+  }
+
+  .titulo-moderador {
+    padding-right: 25px;
+  }
+
+  .titulo-moderador h2 {
+    font-size: 21px;
   }
 }
