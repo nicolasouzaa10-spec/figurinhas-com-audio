@@ -322,7 +322,7 @@ select:focus {
   font-size: 19px;
 }
 
-/* TAMANHO COMPACTO DAS FIGURINHAS APROVADAS */
+/* FIGURINHAS COMPACTAS NA PÁGINA PRINCIPAL */
 
 .grid .figurinha-linha {
   width: 110px;
@@ -805,6 +805,39 @@ select:focus {
   color: #175a2c;
 }
 
+/* FIGURINHAS PEQUENAS NO PERFIL DO USUÁRIO */
+
+.perfil-lista .card .figurinha-linha {
+  position: relative;
+  display: block;
+  width: 90px;
+  min-width: 90px;
+  max-width: 90px;
+  height: 90px;
+  min-height: 90px;
+  aspect-ratio: 1 / 1;
+  margin: 8px auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.perfil-lista .card .card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.perfil-lista .card .audio-btn {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  right: 4px;
+  bottom: 4px;
+  font-size: 13px;
+}
+
 .perfil-lista .status-aprovado {
   background: #d0f8dc;
   color: #087c37;
@@ -996,6 +1029,22 @@ footer {
     width: 29px;
     height: 29px;
     font-size: 13px;
+  }
+
+  /* PERFIL NO CELULAR */
+
+  .perfil-lista .card .figurinha-linha {
+    width: 80px;
+    min-width: 80px;
+    max-width: 80px;
+    height: 80px;
+    min-height: 80px;
+  }
+
+  .perfil-lista .card .audio-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
   }
 
   .painel-conteudo {
