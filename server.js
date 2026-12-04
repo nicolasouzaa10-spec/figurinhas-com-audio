@@ -18,7 +18,7 @@ const execFileAsync = promisify(execFile);
 const PORT = process.env.PORT || 3000;
 const BUCKET = "stickers";
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
-const MAX_DURATION = 15;
+const MAX_DURATION = 25;
 const DRAFT_MINUTES = 1440;
 
 if (
