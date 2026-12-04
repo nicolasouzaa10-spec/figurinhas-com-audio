@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -1533,6 +1534,39 @@ app.get("/api/moderador/pendentes", moderador, async (req, res) => {
 
     res.status(500).json({
       erro: "Não foi possível carregar as figurinhas pendentes."
+    });
+  }
+});
+
+// ---------- HISTÓRICO DA MODERAÇÃO ----------
+
+app.get("/api/moderador/historico", moderador, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("stickers")
+      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, created_at")
+      .in("status", ["approved", "rejected"])
+      .not("reviewed_at", "is", null)
+      .order("reviewed_at", { ascending: false });
+
+    if (error) throw error;
+
+    const resultado = await Promise.all(
+      (data || []).map(async item => ({
+        ...item,
+        video_url: await criarUrlAssinada(item.video_url),
+        image_url: await criarUrlAssinada(item.image_url),
+        audio_url: await criarUrlAssinada(item.audio_url)
+      }))
+    );
+
+    res.json(resultado);
+
+  } catch (erro) {
+    console.error("Erro ao carregar histórico da moderação:", erro);
+
+    res.status(500).json({
+      erro: "Não foi possível carregar o histórico."
     });
   }
 });
