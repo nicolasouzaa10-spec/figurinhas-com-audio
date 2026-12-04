@@ -620,7 +620,8 @@ async function processarVideo(
   titulo,
   enquadramento,
   tipoVideo = "application/octet-stream",
-  posicao = { x: 50, y: 50 }
+  posicao = { x: 50, y: 50 },
+  zoomPercent = 0
 ) {
   let pasta;
   const caminhosEnviados = [];
@@ -647,6 +648,7 @@ async function processarVideo(
 
     const x = Number(posicao?.x ?? 50);
     const y = Number(posicao?.y ?? 50);
+    const zoom = Number(zoomPercent ?? 0);
 
     if (
       !Number.isFinite(x) ||
@@ -655,6 +657,14 @@ async function processarVideo(
       y < 0 || y > 100
     ) {
       throw new Error("A posição do vídeo é inválida.");
+    }
+
+    if (
+      !Number.isFinite(zoom) ||
+      zoom < 0 ||
+      zoom > 100
+    ) {
+      throw new Error("O nível de zoom é inválido.");
     }
 
     pasta = await fs.promises.mkdtemp(
@@ -671,13 +681,18 @@ async function processarVideo(
 
     let filtro;
 
-    if (enquadramento === "inteiro" || enquadramento === "foco") {
+    if (enquadramento === "inteiro") {
       filtro =
         "scale=512:512:force_original_aspect_ratio=decrease," +
         "pad=512:512:(ow-iw)/2:(oh-ih)/2";
     } else {
+      const fator = enquadramento === "zoom"
+        ? 1 + zoom / 50
+        : 1;
+
       filtro =
         "scale=512:512:force_original_aspect_ratio=increase," +
+        `scale=iw*${fator}:ih*${fator},` +
         `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
@@ -1327,6 +1342,7 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
 
     const x = Number(req.body?.position?.x ?? 50);
     const y = Number(req.body?.position?.y ?? 50);
+    const zoom = Number(req.body?.zoom ?? 0);
 
     if (
       !Number.isFinite(x) ||
@@ -1336,6 +1352,16 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     ) {
       return res.status(400).json({
         erro: "A posição escolhida é inválida."
+      });
+    }
+
+    if (
+      !Number.isFinite(zoom) ||
+      zoom < 0 ||
+      zoom > 100
+    ) {
+      return res.status(400).json({
+        erro: "O nível de zoom é inválido."
       });
     }
 
@@ -1382,7 +1408,8 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
       titulo,
       enquadramento,
       rascunho.source_type,
-      posicao
+      posicao,
+      zoom
     );
 
     const { error: removeError } = await supabase.storage
