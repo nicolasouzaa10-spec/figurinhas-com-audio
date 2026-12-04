@@ -10,6 +10,8 @@ let modoMover = false;
 let arrastando = false;
 let ponteiroId = null;
 let inicioArrasto = null;
+let zoomPercent = 0;
+let analisandoFoco = false;
 
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
@@ -131,6 +133,7 @@ async function carregarUsuario() {
 
     await carregarMinhasFigurinhas();
     await carregarNotificacoes();
+
   } catch {
     usuarioAtual = null;
     atualizarVisibilidadeNotificacoes();
@@ -163,6 +166,7 @@ async function entrarOuCadastrar(event) {
         fecharPainel("areaConta");
         abrirPainel("perfil");
       }
+
     } else {
       await api("/api/cadastro", {
         method: "POST",
@@ -174,6 +178,7 @@ async function entrarOuCadastrar(event) {
       modoConta = "login";
       atualizarConta();
     }
+
   } catch (error) {
     mensagem("mensagemConta", error.message, true);
   }
@@ -225,8 +230,10 @@ async function loginModerador(event) {
 
     mensagem("mensagemModerador", "Login de moderador realizado!");
     await carregarPendentes();
+
   } catch (error) {
     mensagem("mensagemModerador", error.message, true);
+
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -241,6 +248,7 @@ async function sair() {
   try {
     await api("/api/logout", { method: "POST" });
     location.reload();
+
   } catch (error) {
     alert(error.message);
   }
@@ -416,6 +424,7 @@ async function carregarFigurinhas() {
     });
 
     filtrarFigurinhas();
+
   } catch (error) {
     console.error(error);
 
@@ -448,6 +457,7 @@ async function carregarMinhasFigurinhas() {
     figurinhas.forEach((figurinha) => {
       lista.appendChild(criarCard(figurinha, "minha"));
     });
+
   } catch (error) {
     console.error(error);
     lista.textContent = error.message;
@@ -594,6 +604,11 @@ async function abrirNotificacoes() {
 
   painel.hidden = !vaiAbrir;
 
+  $("btnNotificacoes")?.setAttribute(
+    "aria-expanded",
+    String(vaiAbrir)
+  );
+
   if (!vaiAbrir) return;
 
   await carregarNotificacoes();
@@ -643,8 +658,8 @@ function alternarVisibilidadeSenha() {
   senha.type = mostrar ? "text" : "password";
 
   botao.textContent = mostrar
-    ? "Para de mostrar senha"
-    : "Mostra Senha";
+    ? "Parar de mostrar senha"
+    : "Mostrar senha";
 
   botao.setAttribute(
     "aria-pressed",
@@ -652,20 +667,260 @@ function alternarVisibilidadeSenha() {
   );
 }
 
+// ---------- CONTROLE DE ZOOM ----------
+
+function atualizarZoom() {
+  const video = $("videoPrevia");
+  const controle = $("controleZoom");
+  const nivel = $("nivelZoom");
+  const valor = $("valorZoom");
+
+  const enquadramento = $("enquadramento")?.value || "preencher";
+
+  if (controle) {
+    controle.hidden = enquadramento !== "zoom";
+  }
+
+  if (nivel) {
+    nivel.value = String(zoomPercent);
+  }
+
+  if (valor) {
+    valor.textContent = `${zoomPercent}%`;
+  }
+
+  if (video) {
+    const escala = 1 + zoomPercent / 50;
+
+    video.style.transform =
+      enquadramento === "zoom"
+        ? `scale(${escala})`
+        : "scale(1)";
+
+    video.style.transformOrigin = "center center";
+  }
+}
+
+function alterarZoom(novoValor) {
+  zoomPercent = Math.max(
+    0,
+    Math.min(100, Number(novoValor) || 0)
+  );
+
+  atualizarZoom();
+}
+
+// ---------- ESPERAR EVENTO DO VÍDEO ----------
+
+function esperarEventoVideo(video, evento, tempoLimite = 5000) {
+  return new Promise((resolve, reject) => {
+    const temporizador = setTimeout(() => {
+      limpar();
+      reject(new Error("Tempo esgotado ao analisar o vídeo."));
+    }, tempoLimite);
+
+    function concluir() {
+      limpar();
+      resolve();
+    }
+
+    function falhar() {
+      limpar();
+      reject(new Error("Não foi possível analisar este vídeo."));
+    }
+
+    function limpar() {
+      clearTimeout(temporizador);
+      video.removeEventListener(evento, concluir);
+      video.removeEventListener("error", falhar);
+    }
+
+    video.addEventListener(evento, concluir, { once: true });
+    video.addEventListener("error", falhar, { once: true });
+  });
+}
+
+// ---------- FOCO AUTOMÁTICO ----------
+
+async function analisarFocoAutomatico() {
+  const video = $("videoPrevia");
+
+  if (!video || !tokenVideo || analisandoFoco) return;
+
+  if (!video.videoWidth || !video.videoHeight) {
+    mensagem(
+      "mensagemEditor",
+      "Aguarde o vídeo carregar para usar o foco automático."
+    );
+    return;
+  }
+
+  analisandoFoco = true;
+
+  const tempoOriginal = video.currentTime;
+  const estavaPausado = video.paused;
+
+  mensagem(
+    "mensagemEditor",
+    "Analisando o movimento do vídeo..."
+  );
+
+  try {
+    const canvas = document.createElement("canvas");
+    const contexto = canvas.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    if (!contexto) {
+      throw new Error("Não foi possível iniciar a análise.");
+    }
+
+    const largura = 48;
+    const altura = 48;
+
+    canvas.width = largura;
+    canvas.height = altura;
+
+    const duracao = Number.isFinite(video.duration)
+      ? video.duration
+      : 0;
+
+    if (!duracao) {
+      throw new Error("A duração do vídeo não está disponível.");
+    }
+
+    const quantidade = 8;
+    const amostras = [];
+
+    const tempos = Array.from(
+      { length: quantidade },
+      (_, indice) => {
+        return Math.min(
+          duracao - 0.05,
+          Math.max(
+            0,
+            (duracao * (indice + 1)) / (quantidade + 1)
+          )
+        );
+      }
+    );
+
+    video.pause();
+
+    for (const tempo of tempos) {
+      if (Math.abs(video.currentTime - tempo) > 0.02) {
+        const aguardando = esperarEventoVideo(video, "seeked");
+        video.currentTime = tempo;
+        await aguardando;
+      }
+
+      contexto.drawImage(video, 0, 0, largura, altura);
+
+      const pixels = contexto.getImageData(
+        0,
+        0,
+        largura,
+        altura
+      ).data;
+
+      amostras.push(new Uint8ClampedArray(pixels));
+    }
+
+    let somaX = 0;
+    let somaY = 0;
+    let pesoTotal = 0;
+
+    for (let quadro = 1; quadro < amostras.length; quadro++) {
+      const anterior = amostras[quadro - 1];
+      const atual = amostras[quadro];
+
+      for (let y = 0; y < altura; y++) {
+        for (let x = 0; x < largura; x++) {
+          const indice = (y * largura + x) * 4;
+
+          const diferenca =
+            Math.abs(atual[indice] - anterior[indice]) +
+            Math.abs(atual[indice + 1] - anterior[indice + 1]) +
+            Math.abs(atual[indice + 2] - anterior[indice + 2]);
+
+          if (diferenca > 65) {
+            const peso = diferenca - 65;
+
+            somaX += x * peso;
+            somaY += y * peso;
+            pesoTotal += peso;
+          }
+        }
+      }
+    }
+
+    if (pesoTotal > 0) {
+      posicaoVideo.x = Math.max(
+        0,
+        Math.min(100, (somaX / pesoTotal / (largura - 1)) * 100)
+      );
+
+      posicaoVideo.y = Math.max(
+        0,
+        Math.min(100, (somaY / pesoTotal / (altura - 1)) * 100)
+      );
+    } else {
+      posicaoVideo = { x: 50, y: 50 };
+    }
+
+    mensagem(
+      "mensagemEditor",
+      "Foco automático aplicado! A região com mais movimento foi estimada."
+    );
+
+  } catch (error) {
+    console.error("Erro no foco automático:", error);
+
+    posicaoVideo = { x: 50, y: 50 };
+
+    mensagem(
+      "mensagemEditor",
+      "Não foi possível analisar o vídeo. Foi usado o centro como foco.",
+      true
+    );
+
+  } finally {
+    try {
+      if (Math.abs(video.currentTime - tempoOriginal) > 0.02) {
+        const aguardando = esperarEventoVideo(video, "seeked");
+        video.currentTime = tempoOriginal;
+        await aguardando;
+      }
+    } catch (error) {
+      console.warn("Não foi possível restaurar a posição do vídeo:", error);
+    }
+
+    if (!estavaPausado) {
+      video.play().catch(() => {});
+    }
+
+    analisandoFoco = false;
+    atualizarEnquadramento();
+  }
+}
+
 // ---------- CONFIGURAR PRÉVIA CONFORME ENQUADRAMENTO ----------
 
-function atualizarEnquadramento() {
+async function atualizarEnquadramento() {
   const video = $("videoPrevia");
   const enquadramento = $("enquadramento")?.value || "preencher";
 
+  atualizarZoom();
+
   if (!video || !tokenVideo) return;
 
-  if (enquadramento === "inteiro" || enquadramento === "foco") {
+  if (enquadramento === "inteiro") {
     modoMover = false;
     posicaoVideo = { x: 50, y: 50 };
 
     video.style.objectFit = "contain";
     video.style.objectPosition = "50% 50%";
+    video.style.transform = "scale(1)";
 
     atualizarModoMover();
 
@@ -677,14 +932,39 @@ function atualizarEnquadramento() {
     return;
   }
 
+  if (enquadramento === "foco") {
+    modoMover = false;
+
+    video.style.objectFit = "cover";
+    video.style.transform = "scale(1)";
+    video.style.objectPosition =
+      `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+
+    atualizarModoMover();
+
+    await analisarFocoAutomatico();
+
+    return;
+  }
+
   video.style.objectFit = "cover";
   video.style.objectPosition =
     `${posicaoVideo.x}% ${posicaoVideo.y}%`;
 
-  mensagem(
-    "mensagemEditor",
-    "O vídeo preencherá o quadrado. Você pode ajustar a posição."
-  );
+  atualizarModoMover();
+  atualizarZoom();
+
+  if (enquadramento === "zoom") {
+    mensagem(
+      "mensagemEditor",
+      "Ajuste o nível de zoom usando o controle de 0% a 100%."
+    );
+  } else {
+    mensagem(
+      "mensagemEditor",
+      "O vídeo preencherá o quadrado. Você pode ajustar a posição."
+    );
+  }
 }
 
 // ---------- LIMPAR EDITOR ----------
@@ -696,6 +976,8 @@ function limparEditor() {
   arrastando = false;
   ponteiroId = null;
   inicioArrasto = null;
+  zoomPercent = 0;
+  analisandoFoco = false;
 
   const video = $("videoPrevia");
 
@@ -705,6 +987,7 @@ function limparEditor() {
     video.load();
     video.style.objectPosition = "50% 50%";
     video.style.objectFit = "cover";
+    video.style.transform = "scale(1)";
   }
 
   if ($("editorFigurinha")) {
@@ -713,6 +996,18 @@ function limparEditor() {
 
   if ($("enviarParaFila")) {
     $("enviarParaFila").hidden = true;
+  }
+
+  if ($("controleZoom")) {
+    $("controleZoom").hidden = true;
+  }
+
+  if ($("nivelZoom")) {
+    $("nivelZoom").value = "0";
+  }
+
+  if ($("valorZoom")) {
+    $("valorZoom").textContent = "0%";
   }
 
   if ($("btnMoverVideo")) {
@@ -788,15 +1083,24 @@ async function buscarVideo(event) {
       throw new Error("Elemento de prévia não encontrado.");
     }
 
+    video.crossOrigin = "anonymous";
     video.src = data.preview_url;
     video.style.objectFit = "cover";
     video.style.objectPosition = "50% 50%";
+    video.style.transform = "scale(1)";
 
     posicaoVideo = { x: 50, y: 50 };
+    zoomPercent = 0;
 
     if ($("enquadramento")) {
       $("enquadramento").value = "preencher";
     }
+
+    if ($("nivelZoom")) {
+      $("nivelZoom").value = "0";
+    }
+
+    atualizarZoom();
 
     abrirPainel("editorFigurinha");
 
@@ -813,9 +1117,11 @@ async function buscarVideo(event) {
     );
 
     mensagem("mensagemEditor", "Vídeo pronto para editar.");
+
   } catch (error) {
     mensagem("resultadoLink", error.message, true);
     limparEditor();
+
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -833,14 +1139,17 @@ function preencherVideo() {
 
   posicaoVideo = { x: 50, y: 50 };
   modoMover = false;
+  zoomPercent = 0;
 
   video.style.objectFit = "cover";
   video.style.objectPosition = "50% 50%";
+  video.style.transform = "scale(1)";
 
   if ($("enquadramento")) {
     $("enquadramento").value = "preencher";
   }
 
+  atualizarZoom();
   atualizarModoMover();
 
   if ($("btnPreencher")) {
@@ -1023,6 +1332,7 @@ async function enviarParaFila() {
         token: tokenVideo,
         title,
         framing,
+        zoom: zoomPercent,
         position: {
           x: posicaoVideo.x,
           y: posicaoVideo.y
@@ -1214,6 +1524,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("fecharNotificacoes")?.addEventListener("click", () => {
     fecharPainel("painelNotificacoes");
+
+    $("btnNotificacoes")?.setAttribute(
+      "aria-expanded",
+      "false"
+    );
   });
 
   // MOSTRAR/ESCONDER SENHA
@@ -1223,6 +1538,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
+
   $("btnPreencher")?.addEventListener("click", preencherVideo);
   $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
   $("enviarParaFila")?.addEventListener("click", enviarParaFila);
@@ -1231,6 +1547,11 @@ document.addEventListener("DOMContentLoaded", () => {
     "change",
     atualizarEnquadramento
   );
+
+  // CONTROLE DESLIZANTE DO ZOOM
+  $("nivelZoom")?.addEventListener("input", (event) => {
+    alterarZoom(event.target.value);
+  });
 
   const area = $("areaPrevia");
 
@@ -1241,6 +1562,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   atualizarConta();
   atualizarVisibilidadeNotificacoes();
+  atualizarZoom();
 
   carregarUsuario();
   carregarFigurinhas();
