@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -55,6 +54,14 @@ if (!ffmpeg) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+
+// ---------- TERMOS DE USO ----------
+
+app.get("/termos-de-uso", (req, res) => {
+  res.sendFile(
+    path.join(__dirname, "public", "termos-de-uso.html")
+  );
+});
 
 // ---------- SESSÃO ----------
 
