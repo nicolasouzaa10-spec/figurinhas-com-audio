@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -1505,13 +1504,14 @@ app.get("/api/figurinhas", async (req, res) => {
 });
 
 // ---------- MODERAÇÃO ----------
+// Retorna pendentes e aprovadas que ainda não foram marcadas como publicadas.
 
 app.get("/api/moderador/pendentes", moderador, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("stickers")
-      .select("id, title, video_url, image_url, audio_url, created_at")
-      .eq("status", "pending")
+      .select("id, title, status, video_url, image_url, audio_url, created_at, channel_posted_at")
+      .or("status.eq.pending,and(status.eq.approved,channel_posted_at.is.null)")
       .order("created_at", { ascending: true });
 
     if (error) throw error;
@@ -1591,7 +1591,8 @@ app.post(
       const { data, error } = await supabase
         .from("stickers")
         .update({
-          channel_posted_at: horario
+          channel_posted_at: horario,
+          notification_seen_at: null
         })
         .eq("id", req.params.id)
         .eq("status", "approved")
