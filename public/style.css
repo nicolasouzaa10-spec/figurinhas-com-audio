@@ -1115,3 +1115,55 @@ footer {
     max-width: 120px;
   }
 }
+
+/* CARDS DE VÍDEO COMPACTOS NO PERFIL */
+
+.perfil-lista .figurinha-card {
+  width: 100%;
+  max-width: 190px;
+  padding: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.perfil-lista .figurinha-card h3 {
+  width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.perfil-lista .figurinha-card .figurinha-video {
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  height: 150px;
+  margin: 8px auto;
+  object-fit: contain;
+  background: #000;
+  border-radius: 9px;
+}
+
+.perfil-lista .figurinha-card .motivo-recusa {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.perfil-lista .figurinha-card .botao-apagar-figurinha {
+  width: 100%;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .perfil-lista .figurinha-card {
+    max-width: 100%;
+    padding: 8px;
+  }
+
+  .perfil-lista .figurinha-card .figurinha-video {
+    width: 115px;
+    height: 115px;
+  }
+}
