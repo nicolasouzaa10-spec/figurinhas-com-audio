@@ -16,6 +16,106 @@ let analisandoFoco = false;
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
 
+// ---------- ESTILO DO BOTÃO DE SOM ----------
+
+function adicionarEstiloBotaoSom() {
+  if ($("estiloBotaoSom")) return;
+
+  const estilo = document.createElement("style");
+  estilo.id = "estiloBotaoSom";
+
+  estilo.textContent = `
+    .figurinha-midia {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #080b12;
+    }
+
+    .figurinha-midia video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #080b12;
+    }
+
+    .botao-som-figurinha {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 5;
+      width: 66px;
+      height: 66px;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 50%;
+      background: rgba(0,0,0,.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: transform .18s ease, background .18s ease;
+    }
+
+    .botao-som-figurinha:active {
+      transform: scale(.91);
+    }
+
+    .botao-som-figurinha svg {
+      width: 47px;
+      height: 47px;
+      display: block;
+    }
+
+    .botao-som-figurinha .ondas-som {
+      fill: none;
+      stroke: #50e4dc;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+
+    .botao-som-figurinha.tocando {
+      background: rgba(0,0,0,.88);
+      box-shadow: 0 0 15px rgba(80,228,220,.25);
+    }
+
+    .botao-som-figurinha.tocando .ondas-som {
+      animation: ondasSomAnimacao 1s ease-in-out infinite;
+    }
+
+    @keyframes ondasSomAnimacao {
+      0%, 100% { opacity: .45; }
+      50% { opacity: 1; }
+    }
+
+    .figurinha-midia video::-webkit-media-controls {
+      display: none !important;
+    }
+
+    @media (max-width: 480px) {
+      .botao-som-figurinha {
+        width: 60px;
+        height: 60px;
+        right: 10px;
+        bottom: 10px;
+      }
+
+      .botao-som-figurinha svg {
+        width: 43px;
+        height: 43px;
+      }
+    }
+  `;
+
+  document.head.appendChild(estilo);
+}
+
 // ---------- API ----------
 
 async function api(url, options = {}) {
@@ -51,10 +151,11 @@ function mensagem(id, texto, erro = false) {
   elemento.style.color = erro ? "#ff6b6b" : "#65d69a";
 }
 
-// ---------- ABRIR E FECHAR PAINÉIS ----------
+// ---------- PAINÉIS ----------
 
 function abrirPainel(id) {
   const elemento = $(id);
+
   if (!elemento) {
     console.error(`Painel não encontrado: ${id}`);
     return;
@@ -225,7 +326,7 @@ async function entrarOuCadastrar(event) {
   }
 }
 
-// ---------- LOGIN DO MODERADOR ----------
+// ---------- LOGIN MODERADOR ----------
 
 async function loginModerador(event) {
   event.preventDefault();
@@ -289,26 +390,115 @@ async function sair() {
   try {
     await api("/api/logout", { method: "POST" });
     location.reload();
-
   } catch (error) {
     alert(error.message);
   }
 }
 
-// ---------- CRIAR ELEMENTO DE TEXTO ----------
+// ---------- TEXTO ----------
 
 function criarTexto(texto, classe) {
   const elemento = document.createElement("p");
   elemento.textContent = texto;
 
-  if (classe) {
-    elemento.className = classe;
-  }
+  if (classe) elemento.className = classe;
 
   return elemento;
 }
 
-// ---------- CARDS DE FIGURINHAS ----------
+// ---------- CONTROLE DE REPRODUÇÃO ----------
+
+function pararOutrosVideos(videoAtual) {
+  document.querySelectorAll(".video-figurinha-publica").forEach((video) => {
+    if (video !== videoAtual) {
+      video.pause();
+      video.currentTime = 0;
+
+      const botao = video
+        .closest(".figurinha-midia")
+        ?.querySelector(".botao-som-figurinha");
+
+      botao?.classList.remove("tocando");
+      botao?.setAttribute("aria-pressed", "false");
+    }
+  });
+}
+
+function criarBotaoSom(video, titulo) {
+  const botao = document.createElement("button");
+
+  botao.type = "button";
+  botao.className = "botao-som-figurinha";
+  botao.setAttribute("aria-label", `Reproduzir vídeo: ${titulo}`);
+  botao.setAttribute("aria-pressed", "false");
+  botao.title = "Reproduzir vídeo com som";
+
+  botao.innerHTML = `
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <g transform="rotate(-24 21 26)">
+        <path
+          d="M8 19 H15 L27 10 V38 L15 29 H8 Z"
+          fill="#f1f3f5"
+          stroke="#cbd0d5"
+          stroke-width="1.4"
+          stroke-linejoin="round"
+        />
+      </g>
+      <path class="ondas-som" d="M30 15 Q39 24 30 33"/>
+      <path class="ondas-som" d="M34 10 Q47 24 34 38"/>
+    </svg>
+  `;
+
+  botao.addEventListener("click", async () => {
+    if (video.paused) {
+      pararOutrosVideos(video);
+
+      video.currentTime = 0;
+      video.muted = false;
+      video.volume = 1;
+
+      try {
+        await video.play();
+
+        botao.classList.add("tocando");
+        botao.setAttribute("aria-pressed", "true");
+        botao.title = "Parar e voltar ao início";
+
+      } catch (error) {
+        console.error("Erro ao reproduzir vídeo:", error);
+      }
+
+    } else {
+      video.pause();
+      video.currentTime = 0;
+
+      botao.classList.remove("tocando");
+      botao.setAttribute("aria-pressed", "false");
+      botao.title = "Reproduzir vídeo com som";
+    }
+  });
+
+  video.addEventListener("ended", () => {
+    video.pause();
+    video.currentTime = 0;
+
+    botao.classList.remove("tocando");
+    botao.setAttribute("aria-pressed", "false");
+    botao.title = "Reproduzir vídeo com som";
+  });
+
+  video.addEventListener("pause", () => {
+    if (video.currentTime === 0) {
+      botao.classList.remove("tocando");
+      botao.setAttribute("aria-pressed", "false");
+      botao.title = "Reproduzir vídeo com som";
+    }
+  });
+
+  return botao;
+}
+
+// ---------- CARDS ----------
 
 function criarCard(figurinha, tipo = "publica") {
   const card = document.createElement("article");
@@ -326,79 +516,78 @@ function criarCard(figurinha, tipo = "publica") {
   const imagemUrl = figurinha.image_url || figurinha.imagem;
   const audioUrl = figurinha.audio_url || figurinha.audio;
 
-  if (tipo === "minha" && videoUrl) {
-    const video = document.createElement("video");
-
-    video.src = videoUrl;
-    video.controls = true;
-    video.playsInline = true;
-    video.preload = "metadata";
-    video.className = "figurinha-video";
-
-    video.setAttribute(
-      "aria-label",
-      `Vídeo da figurinha ${titulo.textContent}`
-    );
-
-    card.appendChild(video);
+  if (tipo === "moderacao") {
     card.appendChild(titulo);
 
-    const duracao = document.createElement("span");
-    duracao.className = "figurinha-duracao";
-    duracao.textContent = "Carregando duração...";
+    if (imagemUrl) {
+      const imagem = document.createElement("img");
+      imagem.src = imagemUrl;
+      imagem.alt = titulo.textContent;
+      imagem.loading = "lazy";
+      imagem.style.width = "90px";
+      imagem.style.height = "90px";
+      imagem.style.objectFit = "contain";
+      imagem.style.display = "block";
+      imagem.style.margin = "10px auto";
+      card.appendChild(imagem);
+    }
 
-    video.addEventListener("loadedmetadata", () => {
-      if (Number.isFinite(video.duration)) {
-        duracao.textContent =
-          video.duration.toFixed(1).replace(".", ",") + " s";
-      } else {
-        duracao.textContent = "";
-      }
-    });
+    if (videoUrl) {
+      const video = document.createElement("video");
+      video.src = videoUrl;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.className = "figurinha-video";
+      card.appendChild(video);
 
-    video.addEventListener("error", () => {
-      duracao.textContent = "Vídeo indisponível";
-    });
+    } else if (audioUrl) {
+      const audio = document.createElement("audio");
+      audio.src = audioUrl;
+      audio.controls = true;
+      audio.preload = "none";
+      card.appendChild(audio);
+    }
 
-    card.appendChild(duracao);
+  } else if (videoUrl) {
+    card.appendChild(titulo);
+
+    const areaMidia = document.createElement("div");
+    areaMidia.className = "figurinha-midia";
+
+    const video = document.createElement("video");
+    video.src = videoUrl;
+    video.playsInline = true;
+    video.preload = "none";
+    video.controls = false;
+    video.muted = false;
+    video.volume = 1;
+    video.poster = imagemUrl || "";
+    video.className = "video-figurinha-publica";
+
+    video.setAttribute("disablepictureinpicture", "");
+    video.setAttribute("controlslist", "nodownload noplaybackrate");
+
+    areaMidia.appendChild(video);
+
+    const botaoSom = criarBotaoSom(video, titulo.textContent);
+    areaMidia.appendChild(botaoSom);
+
+    card.appendChild(areaMidia);
 
   } else {
     card.appendChild(titulo);
 
     if (imagemUrl) {
       const imagem = document.createElement("img");
-
       imagem.src = imagemUrl;
       imagem.alt = titulo.textContent;
       imagem.loading = "lazy";
-
-      if (tipo === "moderacao") {
-        imagem.style.width = "90px";
-        imagem.style.height = "90px";
-        imagem.style.maxWidth = "90px";
-        imagem.style.aspectRatio = "1 / 1";
-        imagem.style.objectFit = "contain";
-        imagem.style.display = "block";
-        imagem.style.margin = "10px auto";
-      }
-
       card.appendChild(imagem);
     }
 
-    if (audioUrl) {
-      const audio = document.createElement("audio");
-
-      audio.controls = true;
-      audio.preload = "none";
-      audio.src = audioUrl;
-
-      if (tipo === "moderacao") {
-        audio.style.width = "100%";
-        audio.style.maxWidth = "150px";
-      }
-
-      card.appendChild(audio);
-    }
+    // Não exibe player normal nas figurinhas públicas.
+    // Sem video_url, não há vídeo para reproduzir pelo botão.
   }
 
   if (tipo === "minha") {
@@ -745,7 +934,7 @@ function alternarVisibilidadeSenha() {
   );
 }
 
-// ---------- CONTROLE DE ZOOM ----------
+// ---------- ZOOM ----------
 
 function atualizarZoom() {
   const video = $("videoPrevia");
@@ -788,7 +977,7 @@ function alterarZoom(novoValor) {
   atualizarZoom();
 }
 
-// ---------- ESPERAR EVENTO DO VÍDEO ----------
+// ---------- EVENTO DO VÍDEO ----------
 
 function esperarEventoVideo(video, evento, tempoLimite = 5000) {
   return new Promise((resolve, reject) => {
@@ -991,7 +1180,7 @@ async function analisarFocoAutomatico() {
   }
 }
 
-// ---------- CONFIGURAR PRÉVIA CONFORME ENQUADRAMENTO ----------
+// ---------- ENQUADRAMENTO ----------
 
 async function atualizarEnquadramento() {
   const video = $("videoPrevia");
@@ -1217,7 +1406,7 @@ async function buscarVideo(event) {
   }
 }
 
-// ---------- BOTÃO PREENCHER ----------
+// ---------- PREENCHER VÍDEO ----------
 
 function preencherVideo() {
   const video = $("videoPrevia");
@@ -1246,7 +1435,7 @@ function preencherVideo() {
   mensagem("mensagemEditor", "Vídeo ajustado ao formato quadrado.");
 }
 
-// ---------- ATUALIZAR MODO DE MOVIMENTAÇÃO ----------
+// ---------- MODO DE MOVIMENTAÇÃO ----------
 
 function atualizarModoMover() {
   const area = $("areaPrevia");
@@ -1274,8 +1463,6 @@ function atualizarModoMover() {
       : "Mover vídeo";
   }
 }
-
-// ---------- ATIVAR/DESATIVAR MOVER VÍDEO ----------
 
 function alternarMoverVideo() {
   if (!tokenVideo) return;
@@ -1563,12 +1750,12 @@ function filtrarFigurinhas() {
 // ---------- INICIALIZAÇÃO ----------
 
 function inicializarSite() {
-  // LOGIN E CADASTRO
+  adicionarEstiloBotaoSom();
+
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
   $("formCriar")?.addEventListener("submit", buscarVideo);
   $("formModerador")?.addEventListener("submit", loginModerador);
 
-  // BOTÃO ENTRAR
   $("btnEntrar")?.addEventListener("click", () => {
     modoConta = "login";
     atualizarConta();
@@ -1580,7 +1767,6 @@ function inicializarSite() {
     abrirPainel("areaConta");
   });
 
-  // BOTÃO MODERADOR
   $("btnModerador")?.addEventListener("click", () => {
     fecharPainel("areaConta");
     fecharPainel("criar");
@@ -1589,24 +1775,20 @@ function inicializarSite() {
     abrirPainel("moderacao");
   });
 
-  // PERFIL
   $("linkPerfil")?.addEventListener("click", (event) => {
     event.preventDefault();
     abrirPainel("perfil");
     carregarMinhasFigurinhas();
   });
 
-  // CRIAR FIGURINHA
   $("criarFigurinha")?.addEventListener("click", () => {
     fecharPainel("perfil");
     abrirPainel("criar");
   });
 
-  // SAIR
   $("sairConta")?.addEventListener("click", sair);
   $("sairModerador")?.addEventListener("click", sair);
 
-  // FECHAR PAINÉIS
   $("fecharConta")?.addEventListener("click", () => {
     fecharPainel("areaConta");
   });
@@ -1620,7 +1802,6 @@ function inicializarSite() {
     fecharPainel("moderacao");
   });
 
-  // NOTIFICAÇÕES
   $("btnNotificacoes")?.addEventListener("click", abrirNotificacoes);
 
   $("fecharNotificacoes")?.addEventListener("click", () => {
@@ -1628,16 +1809,13 @@ function inicializarSite() {
     $("btnNotificacoes")?.setAttribute("aria-expanded", "false");
   });
 
-  // SENHA DO MODERADOR
   $("mostrarSenhaModerador")?.addEventListener(
     "click",
     alternarVisibilidadeSenha
   );
 
-  // PESQUISA
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
 
-  // EDITOR
   $("btnPreencher")?.addEventListener("click", preencherVideo);
   $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
   $("enviarParaFila")?.addEventListener("click", enviarParaFila);
@@ -1658,12 +1836,10 @@ function inicializarSite() {
   area?.addEventListener("pointerup", finalizarArrasto);
   area?.addEventListener("pointercancel", finalizarArrasto);
 
-  // ESTADO INICIAL
   atualizarConta();
   atualizarVisibilidadeNotificacoes();
   atualizarZoom();
 
-  // CARREGAMENTO
   carregarUsuario();
   carregarFigurinhas();
 }
