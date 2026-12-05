@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -615,7 +616,6 @@ async function obterDuracaoVideo(entrada) {
     throw new Error("A duração do vídeo é inválida.");
   }
 
-  // Retorna a duração original, sem limitar a 25 segundos.
   return duracao;
 }
 
@@ -738,10 +738,6 @@ async function processarVideo(
       );
     }
 
-    if (!Number.isFinite(duracao) || duracao <= 0) {
-      throw new Error("A duração do trecho é inválida.");
-    }
-
     const tituloFinal =
       String(titulo || "").trim().slice(0, 80) || "Figurinha";
 
@@ -762,7 +758,6 @@ async function processarVideo(
         `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
-    // Gera a versão de vídeo usando o trecho selecionado.
     await execFileAsync(ffmpeg, [
       "-y",
       "-ss", String(inicio),
@@ -779,7 +774,6 @@ async function processarVideo(
       videoCortado
     ]);
 
-    // Gera a figurinha usando exatamente o mesmo trecho.
     await execFileAsync(ffmpeg, [
       "-y",
       "-ss", String(inicio),
@@ -793,7 +787,6 @@ async function processarVideo(
       imagem
     ]);
 
-    // Extrai o áudio do mesmo trecho.
     try {
       await execFileAsync(ffmpeg, [
         "-y",
@@ -1066,21 +1059,32 @@ app.get("/api/eu", autenticar, (req, res) => {
   });
 });
 
-// ---------- PERFIL ----------
+// ---------- PERFIL PRIVADO ----------
 
-app.get("/api/perfil/:username", async (req, res) => {
+app.get("/api/perfil/:username", autenticar, async (req, res) => {
   try {
     const username = "@" + String(req.params.username)
       .replace(/^@/, "")
       .toLowerCase();
 
-    const { data: perfil, error } = await supabase
+    // Somente o dono da conta pode consultar esse perfil.
+    if (
+      req.usuario.tipo !== "usuario" ||
+      req.usuario.username !== username
+    ) {
+      return res.status(403).json({
+        erro: "Você só pode visualizar suas próprias figurinhas."
+      });
+    }
+
+    const { data: perfil, error: perfilError } = await supabase
       .from("profiles")
       .select("id, username, created_at")
+      .eq("id", req.usuario.id)
       .eq("username", username)
       .single();
 
-    if (error || !perfil) {
+    if (perfilError || !perfil) {
       return res.status(404).json({
         erro: "Perfil não encontrado."
       });
@@ -1088,9 +1092,18 @@ app.get("/api/perfil/:username", async (req, res) => {
 
     const { data: stickers, error: stickerError } = await supabase
       .from("stickers")
-      .select("id, title, image_url, audio_url, created_at")
-      .eq("user_id", perfil.id)
-      .eq("status", "approved")
+      .select(`
+        id,
+        title,
+        image_url,
+        audio_url,
+        status,
+        rejection_reason,
+        reviewed_at,
+        created_at
+      `)
+      .eq("user_id", req.usuario.id)
+      .in("status", ["approved", "rejected"])
       .order("created_at", { ascending: false });
 
     if (stickerError) throw stickerError;
@@ -1099,8 +1112,11 @@ app.get("/api/perfil/:username", async (req, res) => {
       (stickers || []).map(async item => ({
         id: item.id,
         nome: item.title,
+        status: item.status,
         imagem: await criarUrlAssinada(item.image_url),
         audio: await criarUrlAssinada(item.audio_url),
+        rejection_reason: item.rejection_reason,
+        reviewed_at: item.reviewed_at,
         created_at: item.created_at
       }))
     );
@@ -1114,7 +1130,7 @@ app.get("/api/perfil/:username", async (req, res) => {
     console.error("Erro no perfil:", erro);
 
     res.status(500).json({
-      erro: "Não foi possível carregar o perfil."
+      erro: "Não foi possível carregar seu perfil."
     });
   }
 });
@@ -1585,36 +1601,10 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
   }
 });
 
-// ---------- FIGURINHAS PÚBLICAS ----------
+// ---------- FIGURINHAS PÚBLICAS DESATIVADAS ----------
 
-app.get("/api/figurinhas", async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("stickers")
-      .select("id, title, image_url, audio_url")
-      .eq("status", "approved")
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    const resultado = await Promise.all(
-      (data || []).map(async item => ({
-        id: item.id,
-        nome: item.title,
-        imagem: await criarUrlAssinada(item.image_url),
-        audio: await criarUrlAssinada(item.audio_url)
-      }))
-    );
-
-    res.json(resultado);
-
-  } catch (erro) {
-    console.error("Erro ao listar figurinhas:", erro);
-
-    res.status(500).json({
-      erro: "Não foi possível carregar as figurinhas."
-    });
-  }
+app.get("/api/figurinhas", (req, res) => {
+  res.json([]);
 });
 
 // ---------- MODERAÇÃO ----------
@@ -2003,8 +1993,6 @@ app.post(
     }
   }
 );
-
-// ---------- FIM DO ENVIO DE FIGURINHAS PARA O WHATSAPP ----------
 
 // ---------- REJEITAR ----------
 
