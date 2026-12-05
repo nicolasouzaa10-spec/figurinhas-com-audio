@@ -241,42 +241,19 @@
 
             <div class="controle-trecho">
               <label for="inicioTrecho">Início</label>
-              <input
-                id="inicioTrecho"
-                type="range"
-                min="0"
-                max="0"
-                value="0"
-                step="0.1"
-              >
+              <input id="inicioTrecho" type="range" min="0" max="0" value="0" step="0.1">
               <p id="textoInicioTrecho">Início de 0:00.00 de 0:00 s</p>
             </div>
 
             <div class="controle-trecho">
               <label for="duracaoTrecho">Duração</label>
-              <input
-                id="duracaoTrecho"
-                type="range"
-                min="1"
-                max="1"
-                value="1"
-                step="0.1"
-              >
+              <input id="duracaoTrecho" type="range" min="1" max="1" value="1" step="0.1">
               <p id="textoDuracaoTrecho">Duração: 1 segundo</p>
             </div>
 
             <div class="botoes-previa">
-              <button
-                id="btnPausarPrevia"
-                class="botao-secundario"
-                type="button"
-              >Tocar</button>
-
-              <button
-                id="btnSomPrevia"
-                class="botao-secundario"
-                type="button"
-              >Tirar som</button>
+              <button id="btnPausarPrevia" class="botao-secundario" type="button">Tocar</button>
+              <button id="btnSomPrevia" class="botao-secundario" type="button">Tirar som</button>
             </div>
           </div>
 
@@ -375,6 +352,7 @@
 
 <script src="script.js"></script>
 
+<!-- Botão de alto-falante: não reinicia nem altera as edições do vídeo -->
 <script>
 (() => {
   const video = document.getElementById("videoPrevia");
@@ -392,62 +370,50 @@
     }
   }
 
-  function parar() {
-    video.pause();
+  function atualizarBotao() {
+    const tocando = !video.paused && !video.ended;
 
-    try {
-      video.currentTime = 0;
-    } catch (_) {}
-
-    botao.classList.remove("tocando");
-    botao.setAttribute("aria-pressed", "false");
-    botao.setAttribute("aria-label", "Reproduzir vídeo com som");
+    botao.classList.toggle("tocando", tocando);
+    botao.setAttribute("aria-pressed", String(tocando));
+    botao.setAttribute(
+      "aria-label",
+      tocando ? "Pausar vídeo" : "Reproduzir vídeo com som"
+    );
   }
 
   botao.addEventListener("click", async (event) => {
     event.preventDefault();
     event.stopPropagation();
 
-    if (video.paused) {
-      try {
+    try {
+      // Não altera currentTime, trecho, enquadramento, zoom ou posição.
+      if (video.paused) {
         video.muted = false;
         video.volume = 1;
-        video.currentTime = 0;
-
         await video.play();
-
-        botao.classList.add("tocando");
-        botao.setAttribute("aria-pressed", "true");
-        botao.setAttribute("aria-label", "Pausar vídeo");
-      } catch (error) {
-        console.error("Não foi possível reproduzir a prévia:", error);
+      } else {
+        video.pause();
       }
-    } else {
-      parar();
+
+      atualizarBotao();
+    } catch (error) {
+      console.error("Erro ao reproduzir a prévia:", error);
     }
   });
 
   video.addEventListener("loadedmetadata", atualizarDuracao);
   video.addEventListener("durationchange", atualizarDuracao);
-  video.addEventListener("ended", parar);
-
-  video.addEventListener("pause", () => {
-    if (video.currentTime === 0 || video.ended) {
-      botao.classList.remove("tocando");
-      botao.setAttribute("aria-pressed", "false");
-      botao.setAttribute("aria-label", "Reproduzir vídeo com som");
-    }
-  });
-
-  video.addEventListener("play", () => {
-    botao.classList.add("tocando");
-    botao.setAttribute("aria-pressed", "true");
-  });
+  video.addEventListener("play", atualizarBotao);
+  video.addEventListener("pause", atualizarBotao);
+  video.addEventListener("ended", atualizarBotao);
 
   video.addEventListener("emptied", () => {
     duracao.textContent = "0,0 s";
-    parar();
+    atualizarBotao();
   });
+
+  atualizarDuracao();
+  atualizarBotao();
 })();
 </script>
 
