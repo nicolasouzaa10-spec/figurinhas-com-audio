@@ -19,7 +19,6 @@ let inicioTrecho = 0;
 let duracaoTrecho = 1;
 let somPreviaAtivado = true;
 
-// Disponibiliza o estado do som para outros scripts da página.
 window.obterSomPreviaAtivado = () => somPreviaAtivado;
 
 // NOTIFICAÇÕES
@@ -189,6 +188,7 @@ function adicionarEstiloPerfilPublico() {
   document.head.appendChild(estilo);
 }
 
+// Resumo privado do próprio usuário.
 function criarResumoPerfil(perfil, quantidade) {
   const resumo = document.createElement("div");
   resumo.className = "resumo-perfil";
@@ -229,6 +229,32 @@ function criarResumoPerfil(perfil, quantidade) {
     itemFigurinhas,
     itemData
   );
+
+  return resumo;
+}
+
+// Resumo público: não mostra quantidade de figurinhas.
+function criarResumoPerfilPublico(perfil) {
+  const resumo = document.createElement("div");
+  resumo.className = "resumo-perfil";
+
+  const itemData = document.createElement("div");
+  itemData.className = "resumo-perfil-item";
+
+  const valorData = document.createElement("strong");
+  valorData.className = "resumo-perfil-valor";
+  valorData.textContent = formatarDataConta(perfil.created_at);
+
+  const labelData = document.createElement("span");
+  labelData.className = "resumo-perfil-label";
+  labelData.textContent = "Conta criada em";
+
+  itemData.append(
+    valorData,
+    labelData
+  );
+
+  resumo.appendChild(itemData);
 
   return resumo;
 }
@@ -300,16 +326,15 @@ async function abrirPerfilPublico(username) {
   area.appendChild(carregando);
 
   try {
-    const nomeBusca = String(username || "").replace(/^@/, "").trim();
+    const nomeBusca = String(username || "")
+      .replace(/^@/, "")
+      .trim();
 
     const resposta = await api(
       `/api/perfil/${encodeURIComponent(nomeBusca)}`
     );
 
     const perfil = resposta.perfil;
-    const figurinhas = Array.isArray(resposta.figurinhas)
-      ? resposta.figurinhas
-      : [];
 
     if (!perfil) {
       throw new Error("Perfil não encontrado.");
@@ -320,32 +345,20 @@ async function abrirPerfilPublico(username) {
     carregando.remove();
 
     area.appendChild(
-      criarResumoPerfil(perfil, figurinhas.length)
+      criarResumoPerfilPublico(perfil)
     );
 
-    const tituloFigurinhas = document.createElement("h3");
-    tituloFigurinhas.textContent = "Figurinhas aprovadas";
+    const tituloPrivacidade = document.createElement("h3");
+    tituloPrivacidade.textContent = "Privacidade";
 
-    area.appendChild(tituloFigurinhas);
+    area.appendChild(tituloPrivacidade);
 
-    const lista = document.createElement("div");
-    lista.className = "perfil-publico-lista";
-
-    if (!figurinhas.length) {
-      const vazio = criarTexto(
-        "Este usuário ainda não possui figurinhas aprovadas.",
+    area.appendChild(
+      criarTexto(
+        "As figurinhas deste perfil são privadas e não ficam visíveis publicamente.",
         "perfil-publico-vazio"
-      );
-
-      lista.appendChild(vazio);
-
-    } else {
-      figurinhas.forEach((figurinha) => {
-        lista.appendChild(criarCard(figurinha));
-      });
-    }
-
-    area.appendChild(lista);
+      )
+    );
 
     const url = new URL(window.location.href);
     url.searchParams.set("perfil", nomeBusca);
@@ -360,11 +373,12 @@ async function abrirPerfilPublico(username) {
   } catch (error) {
     console.error("Erro ao abrir perfil público:", error);
 
-    carregando.textContent = error.message ||
-      "Não foi possível carregar este perfil.";
+    carregando.textContent =
+      error.message || "Não foi possível carregar este perfil.";
   }
 }
 
+// Busca os dados privados do próprio usuário.
 async function carregarResumoMeuPerfil() {
   if (!usuarioAtual || usuarioAtual.tipo !== "usuario") {
     return;
@@ -385,19 +399,24 @@ async function carregarResumoMeuPerfil() {
       .replace(/^@/, "")
       .trim();
 
-    const resposta = await api(
-      `/api/perfil/${encodeURIComponent(username)}`
+    const [respostaPerfil, respostaFigurinhas] = await Promise.all([
+      api(`/api/perfil/${encodeURIComponent(username)}`),
+      api("/api/minhas-figurinhas")
+    ]);
+
+    if (!respostaPerfil.perfil) return;
+
+    const figurinhas = Array.isArray(respostaFigurinhas)
+      ? respostaFigurinhas
+      : respostaFigurinhas.figurinhas || [];
+
+    const aprovadas = figurinhas.filter(
+      figurinha => figurinha.status === "approved"
     );
 
-    if (!resposta.perfil) return;
-
-    const figurinhas = Array.isArray(resposta.figurinhas)
-      ? resposta.figurinhas
-      : [];
-
     const resumo = criarResumoPerfil(
-      resposta.perfil,
-      figurinhas.length
+      respostaPerfil.perfil,
+      aprovadas.length
     );
 
     resumo.id = "resumoMeuPerfil";
@@ -686,7 +705,6 @@ function atualizarBotaoReproducaoPrevia() {
   botao.textContent = video.paused ? "Tocar" : "Pausar";
 }
 
-// CORRIGIDO: o texto agora corresponde ao estado real do áudio.
 function atualizarBotaoSomPrevia() {
   const botao = $("btnSomPrevia");
   const video = $("videoPrevia");
@@ -703,7 +721,6 @@ function atualizarBotaoSomPrevia() {
   }
 }
 
-// CORRIGIDO: alterna o áudio e atualiza o botão e o vídeo.
 function alternarSomPrevia() {
   somPreviaAtivado = !somPreviaAtivado;
 
@@ -765,8 +782,6 @@ function configurarTrechoVideo() {
       }
 
       video.currentTime = 0;
-
-      // Mantém o áudio conforme a opção selecionada.
       video.muted = !somPreviaAtivado;
       video.volume = 1;
 
@@ -994,7 +1009,9 @@ async function carregarUsuario() {
 
   } catch (error) {
     console.error("Erro ao carregar usuário:", error);
+
     usuarioAtual = null;
+
     atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
   }
@@ -1040,7 +1057,10 @@ async function entrarOuCadastrar(event) {
         body: { username, password }
       });
 
-      mensagem("mensagemConta", "Conta criada! Faça login para continuar.");
+      mensagem(
+        "mensagemConta",
+        "Conta criada! Faça login para continuar."
+      );
 
       modoConta = "login";
       atualizarConta();
@@ -1092,6 +1112,7 @@ async function loginModerador(event) {
     }
 
     usuarioAtual = data.usuario;
+
     atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
 
@@ -1104,6 +1125,7 @@ async function loginModerador(event) {
     }
 
     mensagem("mensagemModerador", "Login de moderador realizado!");
+
     await carregarPendentes();
     await carregarHistoricoModeracao();
 
@@ -1417,6 +1439,7 @@ function criarCard(figurinha, tipo = "publica") {
 
           await carregarMinhasFigurinhas();
           await carregarNotificacoes();
+          await carregarResumoMeuPerfil();
 
         } catch (error) {
           alert(error.message);
@@ -1663,7 +1686,7 @@ async function carregarNotificacoes() {
 
     notificacoesCarregadas = Array.isArray(resposta)
       ? resposta
-      : [];
+      : resposta.notificacoes || [];
 
     atualizarContadorNotificacoes();
     mostrarListaNotificacoes();
@@ -1939,6 +1962,7 @@ async function analisarFocoAutomatico() {
         0,
         Math.min(100, (somaY / pesoTotal / (altura - 1)) * 100)
       );
+
     } else {
       posicaoVideo = { x: 50, y: 50 };
     }
@@ -2183,7 +2207,6 @@ async function buscarVideo(event) {
     video.style.objectPosition = "50% 50%";
     video.style.transform = "scale(1)";
 
-    // CORRIGIDO: não força o áudio ligado.
     video.muted = !somPreviaAtivado;
     video.volume = 1;
 
@@ -2465,6 +2488,7 @@ async function enviarParaFila() {
     }
 
     await carregarMinhasFigurinhas();
+    await carregarResumoMeuPerfil();
 
   } catch (error) {
     mensagem("mensagemEditor", error.message, true);
@@ -2493,7 +2517,8 @@ async function carregarPendentes() {
     lista.replaceChildren();
 
     if (!figurinhas.length) {
-      lista.textContent = "Nenhuma figurinha aguardando publicação ou aprovação.";
+      lista.textContent =
+        "Nenhuma figurinha aguardando publicação ou aprovação.";
       return;
     }
 
@@ -2541,9 +2566,11 @@ async function carregarPendentes() {
         enviarWhatsApp.type = "button";
         enviarWhatsApp.textContent = "Enviar para meu WhatsApp 🔊";
         enviarWhatsApp.className = "botao-publicada";
+
         enviarWhatsApp.addEventListener("click", () => {
           enviarFigurinhaParaWhatsApp(figurinha.id, enviarWhatsApp);
         });
+
         botoes.appendChild(enviarWhatsApp);
 
         const aviso = criarTexto(
@@ -2702,9 +2729,14 @@ async function enviarFigurinhaParaWhatsApp(id, botao) {
     );
 
     alert(resposta.mensagem || "Pedido adicionado à fila!");
-    if (botao) botao.textContent = "Pedido enviado à fila ✓";
+
+    if (botao) {
+      botao.textContent = "Pedido enviado à fila ✓";
+    }
+
   } catch (error) {
     alert(error.message);
+
     if (botao) {
       botao.disabled = false;
       botao.textContent = "Enviar para meu WhatsApp 🔊";
@@ -2734,6 +2766,7 @@ async function marcarComoPublicada(id, botao) {
     ) {
       throw new Error("Link inválido");
     }
+
   } catch {
     alert("Cole o link de uma publicação específica do canal do WhatsApp.");
     return;
@@ -2897,7 +2930,11 @@ function inicializarSite() {
 
   $("fecharNotificacoes")?.addEventListener("click", () => {
     fecharPainel("painelNotificacoes");
-    $("btnNotificacoes")?.setAttribute("aria-expanded", "false");
+
+    $("btnNotificacoes")?.setAttribute(
+      "aria-expanded",
+      "false"
+    );
   });
 
   $("mostrarSenhaModerador")?.addEventListener(
@@ -2975,4 +3012,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+}
