@@ -1164,6 +1164,7 @@ app.delete(
   usuarioComum,
   async (req, res) => {
     try {
+      // Localiza somente uma figurinha pertencente ao usuário.
       const { data: figurinha, error: buscaError } = await supabase
         .from("stickers")
         .select("id, video_url, image_url, audio_url")
@@ -1180,9 +1181,17 @@ app.delete(
         });
       }
 
-      // Primeiro exclui o registro do banco.
-      // A condição user_id impede excluir figurinhas de outras contas.
+      // Remove os registros relacionados à fila do WhatsApp.
+      // Isso evita conflito com uma chave estrangeira.
+      const { error: jobsError } = await supabase
+        .from("whatsapp_delivery_jobs")
+        .delete()
+        .eq("sticker_id", figurinha.id);
 
+      if (jobsError) throw jobsError;
+
+      // Exclui a figurinha somente se continuar pertencendo
+      // ao usuário e tiver um dos status permitidos.
       const { data: removida, error: deleteError } = await supabase
         .from("stickers")
         .delete()
@@ -1201,8 +1210,6 @@ app.delete(
       }
 
       // Remove os arquivos do Storage.
-      // Se houver falha no Storage, o registro já foi excluído.
-
       try {
         await removerArquivosStorage([
           figurinha.video_url,
@@ -1229,6 +1236,7 @@ app.delete(
     }
   }
 );
+
 
 // ---------- NOTIFICAÇÕES DO USUÁRIO ----------
 
