@@ -667,6 +667,16 @@ async function processarVideo(
       throw new Error("O vídeo ultrapassa o limite de 30 MB.");
     }
 
+    // HASH SHA-256 DO VÍDEO ORIGINAL
+    // O hash é calculado antes do processamento.
+    // Assim, a mesma conta não pode enviar novamente
+    // o mesmo arquivo enquanto estiver pendente ou aprovado.
+
+    const sourceHash = crypto
+      .createHash("sha256")
+      .update(buffer)
+      .digest("hex");
+
     const enquadramentos = [
       "zoom",
       "foco",
@@ -846,12 +856,24 @@ async function processarVideo(
         audio_url: arquivos[2].caminho,
         duration_seconds: duracao,
         framing: enquadramento,
+        source_hash: sourceHash,
         status: "pending"
       })
       .select("id, title, status")
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === "23505") {
+        const duplicada = new Error(
+          "Você já enviou esse vídeo e ele está aguardando aprovação ou já foi aprovado."
+        );
+
+        duplicada.status = 409;
+        throw duplicada;
+      }
+
+      throw error;
+    }
 
     return data;
 
@@ -1086,9 +1108,6 @@ app.get("/api/perfil/:username", async (req, res) => {
       });
     }
 
-    // O perfil público nunca retorna figurinhas,
-    // arquivos, status de moderação ou motivos de rejeição.
-
     res.json({
       perfil,
       figurinhas: []
@@ -1126,16 +1145,12 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
           nome: item.title,
           title: item.title,
           status: item.status,
-
           video_url: videoUrl,
           video: videoUrl,
-
           imagem: imagemUrl,
           image_url: imagemUrl,
-
           audio: audioUrl,
           audio_url: audioUrl,
-
           rejection_reason: item.rejection_reason,
           reviewed_at: item.reviewed_at,
           notification_seen_at: item.notification_seen_at,
@@ -1164,7 +1179,6 @@ app.delete(
   usuarioComum,
   async (req, res) => {
     try {
-      // Localiza somente uma figurinha pertencente ao usuário.
       const { data: figurinha, error: buscaError } = await supabase
         .from("stickers")
         .select("id, video_url, image_url, audio_url")
@@ -1181,8 +1195,6 @@ app.delete(
         });
       }
 
-      // Remove os registros relacionados à fila do WhatsApp.
-      // Isso evita conflito com uma chave estrangeira.
       const { error: jobsError } = await supabase
         .from("whatsapp_delivery_jobs")
         .delete()
@@ -1190,8 +1202,6 @@ app.delete(
 
       if (jobsError) throw jobsError;
 
-      // Exclui a figurinha somente se continuar pertencendo
-      // ao usuário e tiver um dos status permitidos.
       const { data: removida, error: deleteError } = await supabase
         .from("stickers")
         .delete()
@@ -1209,7 +1219,6 @@ app.delete(
         });
       }
 
-      // Remove os arquivos do Storage.
       try {
         await removerArquivosStorage([
           figurinha.video_url,
@@ -1236,7 +1245,6 @@ app.delete(
     }
   }
 );
-
 
 // ---------- NOTIFICAÇÕES DO USUÁRIO ----------
 
@@ -1584,7 +1592,7 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
       }
     }
 
-    res.status(400).json({
+    res.status(erro.status || 400).json({
       erro: erro.message || "Não foi possível enviar a figurinha."
     });
   }
