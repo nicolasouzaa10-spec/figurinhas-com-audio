@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const os = require("os");
@@ -1059,78 +1058,47 @@ app.get("/api/eu", autenticar, (req, res) => {
   });
 });
 
-// ---------- PERFIL PRIVADO ----------
+// ---------- PERFIL PÚBLICO SEM FIGURINHAS ----------
 
-app.get("/api/perfil/:username", autenticar, async (req, res) => {
+app.get("/api/perfil/:username", async (req, res) => {
   try {
     const username = "@" + String(req.params.username)
       .replace(/^@/, "")
       .toLowerCase();
 
-    // Somente o dono da conta pode consultar esse perfil.
-    if (
-      req.usuario.tipo !== "usuario" ||
-      req.usuario.username !== username
-    ) {
-      return res.status(403).json({
-        erro: "Você só pode visualizar suas próprias figurinhas."
+    if (!/^@[a-z0-9_]{3,20}$/.test(username)) {
+      return res.status(400).json({
+        erro: "Nome de usuário inválido."
       });
     }
 
-    const { data: perfil, error: perfilError } = await supabase
+    const { data: perfil, error } = await supabase
       .from("profiles")
-      .select("id, username, created_at")
-      .eq("id", req.usuario.id)
+      .select("username, created_at")
       .eq("username", username)
-      .single();
+      .maybeSingle();
 
-    if (perfilError || !perfil) {
+    if (error) throw error;
+
+    if (!perfil) {
       return res.status(404).json({
         erro: "Perfil não encontrado."
       });
     }
 
-    const { data: stickers, error: stickerError } = await supabase
-      .from("stickers")
-      .select(`
-        id,
-        title,
-        image_url,
-        audio_url,
-        status,
-        rejection_reason,
-        reviewed_at,
-        created_at
-      `)
-      .eq("user_id", req.usuario.id)
-      .in("status", ["approved", "rejected"])
-      .order("created_at", { ascending: false });
-
-    if (stickerError) throw stickerError;
-
-    const resultado = await Promise.all(
-      (stickers || []).map(async item => ({
-        id: item.id,
-        nome: item.title,
-        status: item.status,
-        imagem: await criarUrlAssinada(item.image_url),
-        audio: await criarUrlAssinada(item.audio_url),
-        rejection_reason: item.rejection_reason,
-        reviewed_at: item.reviewed_at,
-        created_at: item.created_at
-      }))
-    );
+    // O perfil público nunca retorna figurinhas,
+    // arquivos, status de moderação ou motivos de rejeição.
 
     res.json({
       perfil,
-      figurinhas: resultado
+      figurinhas: []
     });
 
   } catch (erro) {
-    console.error("Erro no perfil:", erro);
+    console.error("Erro no perfil público:", erro);
 
     res.status(500).json({
-      erro: "Não foi possível carregar seu perfil."
+      erro: "Não foi possível carregar o perfil."
     });
   }
 });
@@ -1189,7 +1157,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   }
 });
 
-// ---------- EXCLUIR FIGURINHA RECUSADA ----------
+// ---------- EXCLUIR FIGURINHA APROVADA OU REJEITADA ----------
 
 app.delete(
   "/api/minhas-figurinhas/:id",
@@ -1201,29 +1169,26 @@ app.delete(
         .select("id, video_url, image_url, audio_url")
         .eq("id", req.params.id)
         .eq("user_id", req.usuario.id)
-        .eq("status", "rejected")
+        .in("status", ["approved", "rejected"])
         .maybeSingle();
 
       if (buscaError) throw buscaError;
 
       if (!figurinha) {
         return res.status(404).json({
-          erro: "Figurinha recusada não encontrada."
+          erro: "Figurinha não encontrada ou não pode ser excluída."
         });
       }
 
-      await removerArquivosStorage([
-        figurinha.video_url,
-        figurinha.image_url,
-        figurinha.audio_url
-      ]);
+      // Primeiro exclui o registro do banco.
+      // A condição user_id impede excluir figurinhas de outras contas.
 
       const { data: removida, error: deleteError } = await supabase
         .from("stickers")
         .delete()
         .eq("id", figurinha.id)
         .eq("user_id", req.usuario.id)
-        .eq("status", "rejected")
+        .in("status", ["approved", "rejected"])
         .select("id")
         .maybeSingle();
 
@@ -1233,6 +1198,22 @@ app.delete(
         return res.status(404).json({
           erro: "A figurinha não pôde ser excluída."
         });
+      }
+
+      // Remove os arquivos do Storage.
+      // Se houver falha no Storage, o registro já foi excluído.
+
+      try {
+        await removerArquivosStorage([
+          figurinha.video_url,
+          figurinha.image_url,
+          figurinha.audio_url
+        ]);
+      } catch (erroStorage) {
+        console.error(
+          "Erro ao remover arquivos da figurinha:",
+          erroStorage
+        );
       }
 
       res.json({
