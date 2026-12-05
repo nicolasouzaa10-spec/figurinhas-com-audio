@@ -19,6 +19,9 @@ let inicioTrecho = 0;
 let duracaoTrecho = 1;
 let somPreviaAtivado = true;
 
+// Disponibiliza o estado do som para outros scripts da página.
+window.obterSomPreviaAtivado = () => somPreviaAtivado;
+
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
 
@@ -683,25 +686,26 @@ function atualizarBotaoReproducaoPrevia() {
   botao.textContent = video.paused ? "Tocar" : "Pausar";
 }
 
+// CORRIGIDO: o texto agora corresponde ao estado real do áudio.
 function atualizarBotaoSomPrevia() {
   const botao = $("btnSomPrevia");
-
-  if (!botao) return;
-
-  botao.textContent = somPreviaAtivado
-    ? "Ouvir Som"
-    : "Tirar som";
-}
-
-function alternarSomPrevia() {
   const video = $("videoPrevia");
 
-  somPreviaAtivado = !somPreviaAtivado;
+  if (botao) {
+    botao.textContent = somPreviaAtivado
+      ? "Tirar som"
+      : "Ouvir Som";
+  }
 
   if (video) {
     video.muted = !somPreviaAtivado;
     video.volume = 1;
   }
+}
+
+// CORRIGIDO: alterna o áudio e atualiza o botão e o vídeo.
+function alternarSomPrevia() {
+  somPreviaAtivado = !somPreviaAtivado;
 
   atualizarBotaoSomPrevia();
 }
@@ -722,6 +726,7 @@ async function alternarReproducaoPrevia() {
     }
 
     video.muted = !somPreviaAtivado;
+    video.volume = 1;
 
     try {
       await video.play();
@@ -760,8 +765,14 @@ function configurarTrechoVideo() {
       }
 
       video.currentTime = 0;
+
+      // Mantém o áudio conforme a opção selecionada.
+      video.muted = !somPreviaAtivado;
+      video.volume = 1;
+
       atualizarControlesTrecho();
       atualizarBotaoReproducaoPrevia();
+      atualizarBotaoSomPrevia();
     }
   });
 
@@ -2066,7 +2077,8 @@ function limparEditor() {
     video.style.objectPosition = "50% 50%";
     video.style.objectFit = "cover";
     video.style.transform = "scale(1)";
-    video.muted = false;
+    video.muted = !somPreviaAtivado;
+    video.volume = 1;
   }
 
   if ($("editorFigurinha")) {
@@ -2170,7 +2182,10 @@ async function buscarVideo(event) {
     video.style.objectFit = "cover";
     video.style.objectPosition = "50% 50%";
     video.style.transform = "scale(1)";
-    video.muted = false;
+
+    // CORRIGIDO: não força o áudio ligado.
+    video.muted = !somPreviaAtivado;
+    video.volume = 1;
 
     posicaoVideo = { x: 50, y: 50 };
     zoomPercent = 0;
@@ -2193,6 +2208,7 @@ async function buscarVideo(event) {
 
     video.load();
     atualizarEnquadramento();
+    atualizarBotaoSomPrevia();
 
     mensagem(
       "resultadoLink",
@@ -2959,4 +2975,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-}
+    }
