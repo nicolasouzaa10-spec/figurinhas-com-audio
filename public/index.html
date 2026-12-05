@@ -113,6 +113,7 @@
     }
   </style>
 </head>
+
 <body>
 
 <header class="header">
@@ -352,7 +353,7 @@
 
 <script src="script.js"></script>
 
-<!-- Botão de alto-falante: não reinicia nem altera as edições do vídeo -->
+<!-- Botão de alto-falante corrigido -->
 <script>
 (() => {
   const video = document.getElementById("videoPrevia");
@@ -372,12 +373,18 @@
 
   function atualizarBotao() {
     const tocando = !video.paused && !video.ended;
+    const somAtivado = window.obterSomPreviaAtivado?.() ?? true;
 
     botao.classList.toggle("tocando", tocando);
     botao.setAttribute("aria-pressed", String(tocando));
+
     botao.setAttribute(
       "aria-label",
-      tocando ? "Pausar vídeo" : "Reproduzir vídeo com som"
+      tocando
+        ? "Pausar vídeo"
+        : somAtivado
+          ? "Reproduzir vídeo com som"
+          : "Reproduzir vídeo sem som"
     );
   }
 
@@ -386,10 +393,12 @@
     event.stopPropagation();
 
     try {
-      // Não altera currentTime, trecho, enquadramento, zoom ou posição.
-      if (video.paused) {
-        video.muted = false;
+      if (video.paused || video.ended) {
+        const somAtivado = window.obterSomPreviaAtivado?.() ?? true;
+
+        video.muted = !somAtivado;
         video.volume = 1;
+
         await video.play();
       } else {
         video.pause();
@@ -417,6 +426,7 @@
 })();
 </script>
 
+<!-- Acesso do moderador -->
 <script>
 (() => {
   const parametros = new URLSearchParams(window.location.search);
