@@ -2059,6 +2059,6 @@ app.use((erro, req, res, next) => {
 
 // ---------- INICIAR SERVIDOR ----------
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`Figurinhas com áudio rodando na porta ${PORT}`);
 });
