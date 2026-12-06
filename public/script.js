@@ -464,25 +464,14 @@ function adicionarEstiloBotaoSom() {
 }
 
 .botao-som-figurinha svg {
-  width: 47px;
-  height: 47px;
+  width: 65%;
+  height: 65%;
   display: block;
-}
-
-.botao-som-figurinha .ondas-som {
-  fill: none;
-  stroke: #50e4dc;
-  stroke-width: 2.5;
-  stroke-linecap: round;
 }
 
 .botao-som-figurinha.tocando {
   background: rgba(0,0,0,.88);
   box-shadow: 0 0 15px rgba(80,228,220,.25);
-}
-
-.botao-som-figurinha.tocando .ondas-som {
-  animation: ondasSomAnimacao 1s ease-in-out infinite;
 }
 
 .duracao-figurinha {
@@ -498,11 +487,6 @@ function adicionarEstiloBotaoSom() {
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes ondasSomAnimacao {
-  0%, 100% { opacity: .45; }
-  50% { opacity: 1; }
-}
-
 .figurinha-midia video::-webkit-media-controls {
   display: none !important;
 }
@@ -513,11 +497,6 @@ function adicionarEstiloBotaoSom() {
     height: 60px;
     right: 10px;
     bottom: 10px;
-  }
-
-  .botao-som-figurinha svg {
-    width: 43px;
-    height: 43px;
   }
 
   .duracao-figurinha {
@@ -960,7 +939,7 @@ async function carregarUsuario() {
     atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
     atualizarBotoesConta();
-    atualizarInterfacePerfil(); // Atualiza o avatar e nome
+    atualizarInterfacePerfil();
 
     if (!usuarioAtual) return;
 
@@ -1291,18 +1270,31 @@ function criarBotaoSom(video, titulo) {
   botao.title = "Reproduzir vídeo com som";
 
   botao.innerHTML = `
-<svg viewBox="0 0 48 48" aria-hidden="true">
-  <g transform="rotate(-24 21 26)">
-    <path
-      d="M8 19 H15 L27 10 V38 L15 29 H8 Z"
-      fill="#f1f3f5"
-      stroke="#cbd0d5"
-      stroke-width="1.4"
-      stroke-linejoin="round"
-    />
-  </g>
-  <path class="ondas-som" d="M30 15 Q39 24 30 33"/>
-  <path class="ondas-som" d="M34 10 Q47 24 34 38"/>
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="speakerBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d0d0d5"/>
+    </linearGradient>
+    <linearGradient id="speakerRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0e0e5"/>
+      <stop offset="100%" stop-color="#a0a0a5"/>
+    </linearGradient>
+    <linearGradient id="speakerHole" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#222222"/>
+      <stop offset="100%" stop-color="#050505"/>
+    </linearGradient>
+    <linearGradient id="speakerCone" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#8e8e93"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 38 L8 48 C5 51 8 56 12 55 L24 47 Z" fill="url(#speakerRing)" stroke="#505055" stroke-width="1"/>
+  <ellipse cx="32" cy="28" rx="22" ry="20" fill="url(#speakerRing)" stroke="#303035" stroke-width="1.5"/>
+  <ellipse cx="32" cy="28" rx="15" ry="13" fill="url(#speakerHole)"/>
+  <ellipse cx="29" cy="25" rx="7" ry="5" fill="url(#speakerCone)"/>
+  <path d="M48 20 Q54 28 48 36" fill="none" stroke="#3edfc4" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M53 15 Q61 28 53 41" fill="none" stroke="#3edfc4" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
 </svg>
 `;
 
@@ -3096,4 +3088,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-}
+    }
