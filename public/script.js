@@ -188,7 +188,6 @@ function adicionarEstiloPerfilPublico() {
   document.head.appendChild(estilo);
 }
 
-// Resumo privado do próprio usuário.
 function criarResumoPerfil(perfil, quantidade) {
   const resumo = document.createElement("div");
   resumo.className = "resumo-perfil";
@@ -204,10 +203,7 @@ function criarResumoPerfil(perfil, quantidade) {
   labelFigurinhas.className = "resumo-perfil-label";
   labelFigurinhas.textContent = "Figurinhas aprovadas";
 
-  itemFigurinhas.append(
-    valorFigurinhas,
-    labelFigurinhas
-  );
+  itemFigurinhas.append(valorFigurinhas, labelFigurinhas);
 
   const itemData = document.createElement("div");
   itemData.className = "resumo-perfil-item";
@@ -220,20 +216,13 @@ function criarResumoPerfil(perfil, quantidade) {
   labelData.className = "resumo-perfil-label";
   labelData.textContent = "Conta criada em";
 
-  itemData.append(
-    valorData,
-    labelData
-  );
+  itemData.append(valorData, labelData);
 
-  resumo.append(
-    itemFigurinhas,
-    itemData
-  );
+  resumo.append(itemFigurinhas, itemData);
 
   return resumo;
 }
 
-// Resumo público: não mostra quantidade de figurinhas.
 function criarResumoPerfilPublico(perfil) {
   const resumo = document.createElement("div");
   resumo.className = "resumo-perfil";
@@ -249,11 +238,7 @@ function criarResumoPerfilPublico(perfil) {
   labelData.className = "resumo-perfil-label";
   labelData.textContent = "Conta criada em";
 
-  itemData.append(
-    valorData,
-    labelData
-  );
-
+  itemData.append(valorData, labelData);
   resumo.appendChild(itemData);
 
   return resumo;
@@ -344,9 +329,7 @@ async function abrirPerfilPublico(username) {
 
     carregando.remove();
 
-    area.appendChild(
-      criarResumoPerfilPublico(perfil)
-    );
+    area.appendChild(criarResumoPerfilPublico(perfil));
 
     const tituloPrivacidade = document.createElement("h3");
     tituloPrivacidade.textContent = "Privacidade";
@@ -369,7 +352,6 @@ async function abrirPerfilPublico(username) {
       behavior: "smooth",
       block: "start"
     });
-
   } catch (error) {
     console.error("Erro ao abrir perfil público:", error);
 
@@ -378,7 +360,6 @@ async function abrirPerfilPublico(username) {
   }
 }
 
-// Busca os dados privados do próprio usuário.
 async function carregarResumoMeuPerfil() {
   if (!usuarioAtual || usuarioAtual.tipo !== "usuario") {
     return;
@@ -422,7 +403,6 @@ async function carregarResumoMeuPerfil() {
     resumo.id = "resumoMeuPerfil";
 
     nomePerfil.insertAdjacentElement("afterend", resumo);
-
   } catch (error) {
     console.error("Erro ao carregar resumo do perfil:", error);
   }
@@ -594,12 +574,7 @@ function obterDuracaoMaximaTrecho() {
     return 1;
   }
 
-  const restante = duracaoOriginal - inicioTrecho;
-
-  return Math.max(
-    0,
-    Math.min(25, restante)
-  );
+  return Math.max(1, Math.min(25, duracaoOriginal));
 }
 
 function atualizarControlesTrecho() {
@@ -619,12 +594,10 @@ function atualizarControlesTrecho() {
 
   if (duracao) {
     duracao.min = "1";
-    duracao.max = String(Math.max(1, maximo));
+    duracao.max = String(maximo);
     duracao.step = "0.1";
-    duracao.value = String(
-      Math.min(duracaoTrecho, Math.max(1, maximo))
-    );
-    duracao.disabled = maximo < 1;
+    duracao.value = String(duracaoTrecho);
+    duracao.disabled = !duracaoOriginal || duracaoOriginal < 1;
   }
 
   if (textoInicio) {
@@ -636,14 +609,6 @@ function atualizarControlesTrecho() {
     textoDuracao.textContent =
       `Duração de ${formatarDuracaoVideo(duracaoTrecho)} (máximo: ${formatarDuracaoVideo(maximo)})`;
   }
-
-  if (duracaoTrecho > maximo && maximo >= 1) {
-    duracaoTrecho = maximo;
-
-    if (duracao) {
-      duracao.value = String(duracaoTrecho);
-    }
-  }
 }
 
 function alterarInicioTrecho(valor) {
@@ -653,15 +618,12 @@ function alterarInicioTrecho(valor) {
 
   const limite = Math.max(0, duracaoOriginal - 1);
 
-  inicioTrecho = Math.max(
-    0,
-    Math.min(limite, novoInicio)
-  );
+  inicioTrecho = Math.max(0, Math.min(limite, novoInicio));
 
-  const maximo = obterDuracaoMaximaTrecho();
+  const restante = duracaoOriginal - inicioTrecho;
 
-  if (maximo >= 1 && duracaoTrecho > maximo) {
-    duracaoTrecho = maximo;
+  if (inicioTrecho + duracaoTrecho > duracaoOriginal) {
+    duracaoTrecho = Math.max(1, Math.min(25, restante));
   }
 
   atualizarControlesTrecho();
@@ -679,12 +641,13 @@ function alterarDuracaoTrecho(valor) {
   const novaDuracao = Number(valor);
   const maximo = obterDuracaoMaximaTrecho();
 
-  if (!Number.isFinite(novaDuracao) || maximo < 1) return;
+  if (!Number.isFinite(novaDuracao) || !duracaoOriginal) return;
 
-  duracaoTrecho = Math.max(
-    1,
-    Math.min(maximo, novaDuracao)
-  );
+  duracaoTrecho = Math.max(1, Math.min(maximo, novaDuracao));
+
+  if (inicioTrecho + duracaoTrecho > duracaoOriginal) {
+    inicioTrecho = Math.max(0, duracaoOriginal - duracaoTrecho);
+  }
 
   atualizarControlesTrecho();
 
@@ -723,7 +686,6 @@ function atualizarBotaoSomPrevia() {
 
 function alternarSomPrevia() {
   somPreviaAtivado = !somPreviaAtivado;
-
   atualizarBotaoSomPrevia();
 }
 
@@ -754,7 +716,6 @@ async function alternarReproducaoPrevia() {
         true
       );
     }
-
   } else {
     video.pause();
   }
@@ -958,10 +919,7 @@ function criarBotaoMostrarSenhaConta() {
       ? "Parar de mostrar senha"
       : "Mostrar senha";
 
-    botao.setAttribute(
-      "aria-pressed",
-      String(mostrar)
-    );
+    botao.setAttribute("aria-pressed", String(mostrar));
   });
 
   senha.insertAdjacentElement("afterend", botao);
@@ -1006,7 +964,6 @@ async function carregarUsuario() {
     await carregarResumoMeuPerfil();
     await carregarMinhasFigurinhas();
     await carregarNotificacoes();
-
   } catch (error) {
     console.error("Erro ao carregar usuário:", error);
 
@@ -1050,7 +1007,6 @@ async function entrarOuCadastrar(event) {
         fecharPainel("areaConta");
         abrirPainel("perfil");
       }
-
     } else {
       await api("/api/cadastro", {
         method: "POST",
@@ -1065,10 +1021,8 @@ async function entrarOuCadastrar(event) {
       modoConta = "login";
       atualizarConta();
     }
-
   } catch (error) {
     mensagem("mensagemConta", error.message, true);
-
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -1128,10 +1082,8 @@ async function loginModerador(event) {
 
     await carregarPendentes();
     await carregarHistoricoModeracao();
-
   } catch (error) {
     mensagem("mensagemModerador", error.message, true);
-
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -1219,11 +1171,9 @@ function criarBotaoSom(video, titulo) {
         botao.classList.add("tocando");
         botao.setAttribute("aria-pressed", "true");
         botao.title = "Parar e voltar ao início";
-
       } catch (error) {
         console.error("Erro ao reproduzir vídeo:", error);
       }
-
     } else {
       video.pause();
       video.currentTime = 0;
@@ -1301,7 +1251,6 @@ function criarCard(figurinha, tipo = "publica") {
 
       const duracao = criarIndicadorDuracao(video);
       card.appendChild(duracao);
-
     } else if (audioUrl) {
       if (imagemUrl) {
         const imagem = document.createElement("img");
@@ -1321,7 +1270,6 @@ function criarCard(figurinha, tipo = "publica") {
       audio.controls = true;
       audio.preload = "none";
       card.appendChild(audio);
-
     } else if (imagemUrl) {
       const imagem = document.createElement("img");
       imagem.src = imagemUrl;
@@ -1334,7 +1282,6 @@ function criarCard(figurinha, tipo = "publica") {
       imagem.style.margin = "10px auto";
       card.appendChild(imagem);
     }
-
   } else if (videoUrl) {
     card.appendChild(titulo);
 
@@ -1363,7 +1310,6 @@ function criarCard(figurinha, tipo = "publica") {
 
     const duracao = criarIndicadorDuracao(video);
     card.appendChild(duracao);
-
   } else {
     card.appendChild(titulo);
 
@@ -1390,7 +1336,6 @@ function criarCard(figurinha, tipo = "publica") {
           )
         );
       }
-
     } else if (figurinha.status === "rejected") {
       card.appendChild(
         criarTexto("recusada", "status-recusada")
@@ -1404,7 +1349,6 @@ function criarCard(figurinha, tipo = "publica") {
           )
         );
       }
-
     } else {
       card.appendChild(
         criarTexto("pendente", "status-pendente")
@@ -1440,7 +1384,6 @@ function criarCard(figurinha, tipo = "publica") {
           await carregarMinhasFigurinhas();
           await carregarNotificacoes();
           await carregarResumoMeuPerfil();
-
         } catch (error) {
           alert(error.message);
           apagar.disabled = false;
@@ -1486,7 +1429,6 @@ async function carregarFigurinhas() {
     });
 
     filtrarFigurinhas();
-
   } catch (error) {
     console.error(error);
 
@@ -1519,7 +1461,6 @@ async function carregarMinhasFigurinhas() {
     figurinhas.forEach((figurinha) => {
       lista.appendChild(criarCard(figurinha, "minha"));
     });
-
   } catch (error) {
     console.error(error);
     lista.textContent = error.message;
@@ -1638,7 +1579,6 @@ function mostrarListaNotificacoes() {
           )
         );
       }
-
     } else {
       if (!aprovada && notificacao.rejection_reason) {
         item.appendChild(
@@ -1690,7 +1630,6 @@ async function carregarNotificacoes() {
 
     atualizarContadorNotificacoes();
     mostrarListaNotificacoes();
-
   } catch (error) {
     console.error("Erro nas notificações:", error);
   }
@@ -1736,7 +1675,6 @@ async function abrirNotificacoes() {
 
       atualizarContadorNotificacoes();
       mostrarListaNotificacoes();
-
     } catch (error) {
       console.error(
         "Não foi possível marcar as notificações:",
@@ -1762,10 +1700,7 @@ function alternarVisibilidadeSenha() {
     ? "Parar de mostrar senha"
     : "Mostrar senha";
 
-  botao.setAttribute(
-    "aria-pressed",
-    String(mostrar)
-  );
+  botao.setAttribute("aria-pressed", String(mostrar));
 }
 
 // ---------- ZOOM ----------
@@ -1962,7 +1897,6 @@ async function analisarFocoAutomatico() {
         0,
         Math.min(100, (somaY / pesoTotal / (altura - 1)) * 100)
       );
-
     } else {
       posicaoVideo = { x: 50, y: 50 };
     }
@@ -1971,7 +1905,6 @@ async function analisarFocoAutomatico() {
       "mensagemEditor",
       "Foco automático aplicado! A região com mais movimento foi estimada."
     );
-
   } catch (error) {
     console.error("Erro no foco automático:", error);
 
@@ -1982,7 +1915,6 @@ async function analisarFocoAutomatico() {
       "Não foi possível analisar o vídeo. Foi usado o centro como foco.",
       true
     );
-
   } finally {
     try {
       if (Math.abs(video.currentTime - tempoOriginal) > 0.02) {
@@ -2239,11 +2171,9 @@ async function buscarVideo(event) {
     );
 
     mensagem("mensagemEditor", "Vídeo pronto para editar.");
-
   } catch (error) {
     mensagem("resultadoLink", error.message, true);
     limparEditor();
-
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -2430,7 +2360,7 @@ async function enviarParaFila() {
     return;
   }
 
-  const maximo = obterDuracaoMaximaTrecho();
+  const epsilon = 0.05;
 
   if (
     !Number.isFinite(inicioTrecho) ||
@@ -2438,7 +2368,7 @@ async function enviarParaFila() {
     inicioTrecho < 0 ||
     duracaoTrecho < 1 ||
     duracaoTrecho > 25 ||
-    duracaoTrecho > maximo
+    inicioTrecho + duracaoTrecho > duracaoOriginal + epsilon
   ) {
     mensagem(
       "mensagemEditor",
@@ -2489,10 +2419,8 @@ async function enviarParaFila() {
 
     await carregarMinhasFigurinhas();
     await carregarResumoMeuPerfil();
-
   } catch (error) {
     mensagem("mensagemEditor", error.message, true);
-
   } finally {
     if (botao) {
       botao.disabled = false;
@@ -2546,7 +2474,6 @@ async function carregarPendentes() {
         });
 
         botoes.append(aprovar, rejeitar);
-
       } else if (
         figurinha.status === "approved" &&
         !figurinha.channel_posted_at
@@ -2587,7 +2514,6 @@ async function carregarPendentes() {
 
       lista.appendChild(card);
     });
-
   } catch (error) {
     lista.textContent = error.message;
   }
@@ -2706,7 +2632,6 @@ async function carregarHistoricoModeracao() {
 
     adicionarItens(listaAprovadas, aprovadas);
     adicionarItens(listaRecusadas, recusadas, true);
-
   } catch (error) {
     console.error("Erro ao carregar histórico:", error);
     aprovadas.textContent = error.message;
@@ -2733,7 +2658,6 @@ async function enviarFigurinhaParaWhatsApp(id, botao) {
     if (botao) {
       botao.textContent = "Pedido enviado à fila ✓";
     }
-
   } catch (error) {
     alert(error.message);
 
@@ -2766,7 +2690,6 @@ async function marcarComoPublicada(id, botao) {
     ) {
       throw new Error("Link inválido");
     }
-
   } catch {
     alert("Cole o link de uma publicação específica do canal do WhatsApp.");
     return;
@@ -2795,7 +2718,6 @@ async function marcarComoPublicada(id, botao) {
 
     await carregarPendentes();
     await carregarFigurinhas();
-
   } catch (error) {
     alert(error.message);
 
@@ -2840,7 +2762,6 @@ async function moderar(id, acao) {
     await carregarPendentes();
     await carregarFigurinhas();
     await carregarHistoricoModeracao();
-
   } catch (error) {
     alert(error.message);
   }
