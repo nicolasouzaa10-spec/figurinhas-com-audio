@@ -344,6 +344,16 @@
         <h3>Figurinhas aguardando aprovação</h3>
         <button id="sairModerador" class="botao-sair" type="button">Sair da moderação</button>
         <div id="listaPendentes"></div>
+        
+        <!-- NOVO: Botão de Segurança e Painel de Logs -->
+        <hr style="margin: 24px 0; border-color: var(--border);">
+        <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;">🛡️ Ver Logs de Segurança</button>
+        <div id="painelSeguranca" hidden style="margin-top: 16px; background: var(--bg-1); padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
+          <h3>Logs de Segurança</h3>
+          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;">Tentativas de invasão ou acessos não autorizados.</p>
+          <div id="listaLogs" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+
       </div>
     </div>
   </section>
@@ -478,4 +488,4 @@
 </script>
 
 </body>
-         </html>
+  </html>
