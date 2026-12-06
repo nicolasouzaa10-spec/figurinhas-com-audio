@@ -1072,9 +1072,19 @@ async function carregarLogsSeguranca() {
     const logs = await api("/api/moderador/seguranca/logs");
     lista.replaceChildren();
 
-    if (!logs.length) { lista.textContent = "Nenhuma tentativa suspeita registrada."; return; }
+    // FILTRO: Ignora IPs locais (sua própria rede) 
+    const ipsIgnorados = ["127.0.0.1", "::1", "10.", "192.168.", "172."];
+    const logsFiltrados = logs.filter(log => {
+      if (!log.ip) return true;
+      return !ipsIgnorados.some(prefixo => log.ip.startsWith(prefixo));
+    });
 
-    logs.forEach(log => {
+    if (!logsFiltrados.length) { 
+      lista.textContent = "Nenhuma tentativa suspeita registrada."; 
+      return; 
+    }
+
+    logsFiltrados.forEach(log => {
       const item = document.createElement("div");
       item.style.cssText = "border: 1px solid var(--border); padding: 10px; border-radius: 6px; font-size: 12px;";
       const dataHora = new Date(log.criado_em).toLocaleString("pt-BR");
@@ -1750,4 +1760,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-      }
+    }
