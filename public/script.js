@@ -1151,12 +1151,19 @@ function criarBotaoSom(video, titulo) {
   `;
 
   botao.addEventListener("click", async () => {
+    const eVideoPrevia = video === $("videoPrevia");
+
     if (video.paused) {
       pararOutrosVideos(video);
 
       video.currentTime = 0;
       video.muted = false;
       video.volume = 1;
+
+      if (eVideoPrevia) {
+        somPreviaAtivado = true;
+        atualizarBotaoSomPrevia();
+      }
 
       try {
         await video.play();
@@ -1171,23 +1178,12 @@ function criarBotaoSom(video, titulo) {
       video.pause();
       video.currentTime = 0;
 
-      botao.classList.remove("tocando");
-      botao.setAttribute("aria-pressed", "false");
-      botao.title = "Reproduzir vídeo com som";
-    }
-  });
+      if (eVideoPrevia) {
+        somPreviaAtivado = false;
+        video.muted = true;
+        atualizarBotaoSomPrevia();
+      }
 
-  video.addEventListener("ended", () => {
-    video.pause();
-    video.currentTime = 0;
-
-    botao.classList.remove("tocando");
-    botao.setAttribute("aria-pressed", "false");
-    botao.title = "Reproduzir vídeo com som";
-  });
-
-  video.addEventListener("pause", () => {
-    if (video.currentTime === 0) {
       botao.classList.remove("tocando");
       botao.setAttribute("aria-pressed", "false");
       botao.title = "Reproduzir vídeo com som";
@@ -1195,7 +1191,7 @@ function criarBotaoSom(video, titulo) {
   });
 
   return botao;
-}
+    }
 
 // ---------- CARDS ----------
 
