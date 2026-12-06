@@ -38,10 +38,7 @@ const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SECRET_KEY,
   {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
+    auth: { persistSession: false, autoRefreshToken: false }
   }
 );
 
@@ -184,7 +181,6 @@ function limitarLoginModerador(req, res, next) {
   }
 
   if (registro.quantidade >= limite) {
-    registrarLog(req, "Tentativa de invasão", `Excedeu limite de tentativas de login do moderador`);
     const restante = Math.ceil((janela - (agora - registro.inicio)) / 1000);
     return res.status(429).json({ erro: `Muitas tentativas. Aguarde ${restante} segundos.` });
   }
@@ -620,14 +616,24 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
   const senha = String(req.body?.password || "");
   const senhaConfigurada = process.env.MODERATOR_PASSWORD;
+  const ip = req.ip || req.socket.remoteAddress;
 
   const hashRecebido = crypto.createHash("sha256").update(senha).digest();
   const hashCorreto = crypto.createHash("sha256").update(senhaConfigurada).digest();
 
   if (!crypto.timingSafeEqual(hashRecebido, hashCorreto)) {
-    registrarLog(req, "Tentativa de invasão", "Tentou logar como moderador com a senha errada");
+    let registro = tentativasModerador.get(ip);
+    
+    // Só registra no banco se for a 3ª tentativa ou mais
+    if (registro && registro.quantidade >= 3) {
+      registrarLog(req, "Tentativa de invasão", `Tentou logar como moderador e errou a senha 3+ vezes`);
+    }
+    
     return res.status(401).json({ erro: "Senha do moderador incorreta." });
   }
+
+  // Se acertou, zera as tentativas
+  tentativasModerador.delete(ip);
 
   criarCookie(res, { tipo: "moderador" });
   res.json({ mensagem: "Login de moderador realizado!" });
