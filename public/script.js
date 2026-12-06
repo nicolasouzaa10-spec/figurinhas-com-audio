@@ -23,6 +23,7 @@ window.obterSomPreviaAtivado = () => somPreviaAtivado;
 
 // NOTIFICAÇÕES
 let notificacoesCarregadas = [];
+let fotoBase64Temp = null;
 
 // ---------- LINK DOS TERMOS DE USO ----------
 
@@ -273,6 +274,7 @@ async function abrirPerfilPublico(username) {
   fecharPainel("perfil");
   fecharPainel("criar");
   fecharPainel("moderacao");
+  fecharPainel("editarPerfil");
 
   area.hidden = false;
   area.replaceChildren();
@@ -958,6 +960,7 @@ async function carregarUsuario() {
     atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
     atualizarBotoesConta();
+    atualizarInterfacePerfil(); // Atualiza o avatar e nome
 
     if (!usuarioAtual) return;
 
@@ -975,24 +978,6 @@ async function carregarUsuario() {
       await carregarHistoricoModeracao();
       return;
     }
-
-    if ($("nomePerfil")) {
-      $("nomePerfil").textContent =
-        formatarNomeUsuario(usuarioAtual.username);
-    }
-
-    // --- AVATAR COM A INICIAL DO NOME ---
-    const avatar = $("avatarUsuario");
-    if (avatar) {
-      const nomeLimpo = String(usuarioAtual.username || "")
-        .replace(/^@/, "")
-        .trim();
-
-      avatar.textContent = nomeLimpo
-        ? nomeLimpo.charAt(0).toUpperCase()
-        : "?";
-    }
-    // ------------------------------------
 
     if ($("linkPerfil")) {
       $("linkPerfil").hidden = false;
@@ -1012,6 +997,127 @@ async function carregarUsuario() {
     atualizarBotoesConta();
   }
 }
+
+// ---------- FUNÇÃO AUXILIAR DO AVATAR ----------
+function atualizarInterfacePerfil() {
+  if (!usuarioAtual) return;
+
+  if ($("nomePerfil")) {
+    const nomeMostrar = usuarioAtual.nome_exibicao || formatarNomeUsuario(usuarioAtual.username);
+    $("nomePerfil").textContent = nomeMostrar;
+  }
+
+  const avatar = $("avatarUsuario");
+  if (avatar) {
+    if (usuarioAtual.foto_perfil) {
+      avatar.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
+      avatar.style.backgroundSize = "cover";
+      avatar.style.backgroundPosition = "center";
+      avatar.textContent = "";
+    } else {
+      avatar.style.backgroundImage = "none";
+      const nomeLimpo = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+      avatar.textContent = nomeLimpo ? nomeLimpo.charAt(0).toUpperCase() : "?";
+    }
+  }
+}
+
+// ---------- EDITAR PERFIL ----------
+$("btnEditarPerfil")?.addEventListener("click", () => {
+  if (!usuarioAtual) return;
+
+  $("nomeExibicao").value = usuarioAtual.nome_exibicao || "";
+  $("usernameExibicao").value = usuarioAtual.username || "";
+  
+  const avatarEditar = $("avatarEditar");
+  const nomeLimpo = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+  
+  if (usuarioAtual.foto_perfil) {
+    avatarEditar.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
+    avatarEditar.style.backgroundSize = "cover";
+    avatarEditar.style.backgroundPosition = "center";
+    avatarEditar.textContent = "";
+  } else {
+    avatarEditar.style.backgroundImage = "none";
+    avatarEditar.textContent = nomeLimpo ? nomeLimpo.charAt(0).toUpperCase() : "?";
+  }
+
+  fotoBase64Temp = null;
+  fecharPainel("perfil");
+  abrirPainel("editarPerfil");
+});
+
+$("inputFoto")?.addEventListener("change", (event) => {
+  const arquivo = event.target.files[0];
+  if (!arquivo) return;
+
+  if (arquivo.size > 2 * 1024 * 1024) {
+    alert("A imagem é muito grande. Escolha uma foto de até 2MB.");
+    event.target.value = "";
+    return;
+  }
+
+  const leitor = new FileReader();
+  leitor.onload = (e) => {
+    fotoBase64Temp = e.target.result;
+    const avatarEditar = $("avatarEditar");
+    avatarEditar.style.backgroundImage = `url(${fotoBase64Temp})`;
+    avatarEditar.style.backgroundSize = "cover";
+    avatarEditar.style.backgroundPosition = "center";
+    avatarEditar.textContent = "";
+  };
+  leitor.readAsDataURL(arquivo);
+});
+
+$("cancelarEditarPerfil")?.addEventListener("click", () => {
+  fecharPainel("editarPerfil");
+  abrirPainel("perfil");
+});
+
+$("fecharEditarPerfil")?.addEventListener("click", () => {
+  fecharPainel("editarPerfil");
+  abrirPainel("perfil");
+});
+
+$("formEditarPerfil")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const botao = $("salvarPerfil");
+  const nomeExibicao = $("nomeExibicao").value.trim();
+  const usernameNovo = $("usernameExibicao").value.replace(/^@/, "").trim();
+
+  if (!usernameNovo) {
+    alert("O nome de usuário não pode ficar vazio.");
+    return;
+  }
+
+  botao.disabled = true;
+  botao.textContent = "Salvando...";
+
+  try {
+    const resposta = await api("/api/perfil/editar", {
+      method: "POST",
+      body: {
+        nome_exibicao: nomeExibicao,
+        username: usernameNovo,
+        foto_perfil: fotoBase64Temp
+      }
+    });
+
+    usuarioAtual = resposta.usuario;
+    
+    atualizarInterfacePerfil();
+    
+    fecharPainel("editarPerfil");
+    abrirPainel("perfil");
+
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Salvar";
+  }
+});
 
 // ---------- LOGIN E CADASTRO ----------
 
@@ -2860,6 +2966,7 @@ function inicializarSite() {
     fecharPainel("moderacao");
     fecharPainel("criar");
     fecharPainel("perfil");
+    fecharPainel("editarPerfil");
 
     abrirPainel("areaConta");
   });
@@ -2870,6 +2977,7 @@ function inicializarSite() {
     fecharPainel("areaConta");
     fecharPainel("criar");
     fecharPainel("perfil");
+    fecharPainel("editarPerfil");
 
     abrirPainel("moderacao");
     carregarHistoricoModeracao();
@@ -2988,4 +3096,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+}
