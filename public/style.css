@@ -661,30 +661,14 @@ button:disabled {
 }
 
 .botao-som-figurinha svg {
-  width: 44px;
-  height: 44px;
+  width: 65%;
+  height: 65%;
   display: block;
-}
-
-.botao-som-figurinha .ondas-som {
-  fill: none;
-  stroke: #50e4dc;
-  stroke-width: 2.5;
-  stroke-linecap: round;
 }
 
 .botao-som-figurinha.tocando {
   background: rgba(0, 0, 0, 0.9);
   box-shadow: 0 0 18px rgba(80, 228, 220, 0.4);
-}
-
-.botao-som-figurinha.tocando .ondas-som {
-  animation: ondasSomAnimacao 1s ease-in-out infinite;
-}
-
-@keyframes ondasSomAnimacao {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 1; }
 }
 
 /* =========================================
@@ -969,7 +953,6 @@ button:disabled {
   color: #fff;
 }
 
-/* Botão "Mostrar senha" (criado pelo JS) */
 #mostrarSenhaConta {
   display: inline-block;
   width: auto;
@@ -1132,28 +1115,12 @@ button:disabled {
 }
 
 .previa-botao-som svg {
-  width: 42px;
-  height: 42px;
-}
-
-.previa-botao-som .ondas {
-  fill: none;
-  stroke: #50e4dc;
-  stroke-width: 2.5;
-  stroke-linecap: round;
+  width: 65%;
+  height: 65%;
 }
 
 .previa-botao-som.tocando {
   box-shadow: 0 0 18px rgba(80, 228, 220, 0.35);
-}
-
-.previa-botao-som.tocando .ondas {
-  animation: previaOndas 1s infinite;
-}
-
-@keyframes previaOndas {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 1; }
 }
 
 .previa-duracao {
@@ -1415,8 +1382,11 @@ button:disabled {
   place-items: center;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--green-2), var(--green));
-  font-size: 40px;
+  font-size: 38px;
+  font-weight: 800;
+  color: #fff;
   box-shadow: 0 8px 30px var(--green-glow), inset 0 0 0 4px rgba(255, 255, 255, 0.15);
+  text-transform: uppercase;
 }
 
 .perfil-topo h2 {
