@@ -613,23 +613,16 @@ function atualizarControlesTrecho() {
 
 function alterarInicioTrecho(valor) {
   const novoInicio = Number(valor);
-
   if (!Number.isFinite(novoInicio)) return;
 
   const limite = Math.max(0, duracaoOriginal - 1);
 
+  // Altera somente o início. Não mexe na duração.
   inicioTrecho = Math.max(0, Math.min(limite, novoInicio));
-
-  const restante = duracaoOriginal - inicioTrecho;
-
-  if (inicioTrecho + duracaoTrecho > duracaoOriginal) {
-    duracaoTrecho = Math.max(1, Math.min(25, restante));
-  }
 
   atualizarControlesTrecho();
 
   const video = $("videoPrevia");
-
   if (video && Number.isFinite(video.duration)) {
     video.pause();
     video.currentTime = inicioTrecho;
