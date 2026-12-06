@@ -52,7 +52,7 @@ if (!ffmpeg) {
 }
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "5mb" })); // Aumentado para 5mb para suportar fotos em Base64
 app.use(express.static(path.join(__dirname, "public")));
 
 // ---------- TERMOS DE USO ----------
@@ -667,11 +667,6 @@ async function processarVideo(
       throw new Error("O vídeo ultrapassa o limite de 30 MB.");
     }
 
-    // HASH SHA-256 DO VÍDEO ORIGINAL
-    // O hash é calculado antes do processamento.
-    // Assim, a mesma conta não pode enviar novamente
-    // o mesmo arquivo enquanto estiver pendente ou aprovado.
-
     const sourceHash = crypto
       .createHash("sha256")
       .update(buffer)
@@ -933,7 +928,7 @@ app.post("/api/cadastro", async (req, res) => {
         username: "@" + username,
         password_hash: senhaHash
       })
-      .select("id, username")
+      .select("id, username, nome_exibicao, foto_perfil")
       .single();
 
     if (error) {
@@ -979,7 +974,7 @@ app.post("/api/login", async (req, res) => {
 
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, username, password_hash")
+      .select("id, username, password_hash, nome_exibicao, foto_perfil")
       .eq("username", username)
       .single();
 
@@ -1010,7 +1005,9 @@ app.post("/api/login", async (req, res) => {
       mensagem: "Login realizado!",
       usuario: {
         id: data.id,
-        username: data.username
+        username: data.username,
+        nome_exibicao: data.nome_exibicao,
+        foto_perfil: data.foto_perfil
       }
     });
 
@@ -1070,14 +1067,103 @@ app.post("/api/logout", (req, res) => {
 
 // ---------- USUÁRIO LOGADO ----------
 
-app.get("/api/eu", autenticar, (req, res) => {
-  res.json({
-    usuario: {
-      id: req.usuario.id,
-      username: req.usuario.username,
-      tipo: req.usuario.tipo
+app.get("/api/eu", autenticar, async (req, res) => {
+  if (req.usuario.tipo !== "usuario") {
+    return res.json({ usuario: req.usuario });
+  }
+
+  try {
+    // Busca os dados atualizados direto do banco
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("nome_exibicao, foto_perfil")
+      .eq("id", req.usuario.id)
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      usuario: {
+        id: req.usuario.id,
+        username: req.usuario.username,
+        tipo: req.usuario.tipo,
+        nome_exibicao: data?.nome_exibicao || null,
+        foto_perfil: data?.foto_perfil || null
+      }
+    });
+  } catch (erro) {
+    console.error("Erro ao buscar dados extras do usuário:", erro);
+    // Se der erro, retorna o básico para não travar o login
+    res.json({ usuario: req.usuario });
+  }
+});
+
+// ---------- EDITAR PERFIL ----------
+
+app.post("/api/perfil/editar", usuarioComum, async (req, res) => {
+  try {
+    const { nome_exibicao, username, foto_perfil } = req.body;
+    
+    // Validação básica
+    if (!username) {
+      return res.status(400).json({ erro: "O nome de usuário é obrigatório." });
     }
-  });
+
+    const novoUsername = "@" + String(username).trim().replace(/^@/, "").toLowerCase();
+
+    if (!/^@[a-z0-9_]{3,20}$/.test(novoUsername)) {
+       return res.status(400).json({ erro: "Nome de usuário inválido. Use de 3 a 20 caracteres: letras, números ou _." });
+    }
+
+    // Verifica se o novo username já existe (se ele mudou)
+    if (novoUsername !== req.usuario.username) {
+      const { data: usernameEmUso } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", novoUsername)
+        .maybeSingle();
+
+      if (usernameEmUso) {
+        return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
+      }
+    }
+
+    // Atualiza no banco
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        username: novoUsername,
+        nome_exibicao: String(nome_exibicao || "").trim() || null,
+        foto_perfil: foto_perfil // Pode ser null ou Base64
+      })
+      .eq("id", req.usuario.id)
+      .select("id, username, nome_exibicao, foto_perfil")
+      .single();
+
+    if (error) throw error;
+
+    // Atualiza o cookie com o novo username
+    criarCookie(res, {
+      id: data.id,
+      username: data.username,
+      tipo: "usuario"
+    });
+
+    res.json({ 
+      sucesso: true,
+      usuario: {
+        id: data.id,
+        username: data.username,
+        nome_exibicao: data.nome_exibicao,
+        foto_perfil: data.foto_perfil,
+        tipo: "usuario"
+      }
+    });
+
+  } catch (erro) {
+    console.error("Erro ao editar perfil:", erro);
+    res.status(500).json({ erro: "Erro interno ao salvar o perfil." });
+  }
 });
 
 // ---------- PERFIL PÚBLICO SEM FIGURINHAS ----------
@@ -1096,7 +1182,7 @@ app.get("/api/perfil/:username", async (req, res) => {
 
     const { data: perfil, error } = await supabase
       .from("profiles")
-      .select("username, created_at")
+      .select("username, created_at, nome_exibicao, foto_perfil")
       .eq("username", username)
       .maybeSingle();
 
