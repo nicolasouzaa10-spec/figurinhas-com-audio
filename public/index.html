@@ -191,12 +191,46 @@
       <p>Meu perfil</p>
 
       <button id="criarFigurinha" class="botao-criar" type="button">+ Criar Figurinha</button>
+      <button id="btnEditarPerfil" class="botao-sair" type="button" style="margin-bottom: 8px;">✏️ Editar perfil</button>
       <button id="sairConta" class="botao-sair" type="button">Sair da conta</button>
     </div>
 
     <div class="perfil-lista">
       <h2>Minhas figurinhas</h2>
       <div id="minhasFigurinhas" class="grid"></div>
+    </div>
+  </section>
+
+  <section id="editarPerfil" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharEditarPerfil" type="button">✕</button>
+      <h2>Editar perfil</h2>
+
+      <form id="formEditarPerfil">
+        <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+          <div class="avatar" id="avatarEditar" style="margin: 0; width: 80px; height: 80px; font-size: 32px;"></div>
+          <div>
+            <label for="inputFoto" class="botao-secundario" style="display: inline-block; padding: 10px 16px; cursor: pointer; border-radius: 8px; margin: 0;">
+              📷 Escolher foto
+            </label>
+            <input id="inputFoto" type="file" accept="image/*" hidden>
+            <p style="font-size: 12px; color: var(--text-mute); margin-top: 6px;">Aparece só na sua página de perfil.</p>
+          </div>
+        </div>
+
+        <label for="nomeExibicao">Nome</label>
+        <input id="nomeExibicao" type="text" placeholder="Seu nome (opcional)" maxlength="50">
+        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;">Aparece só na sua página de perfil.</p>
+
+        <label for="usernameExibicao" style="margin-top: 10px;">@ (nome de usuário)</label>
+        <input id="usernameExibicao" type="text" placeholder="Ex: nicolass" maxlength="21" required>
+        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;">Muda o link do seu perfil (o antigo leva ao novo por 30 dias). Dá para trocar uma vez a cada 7 dias.</p>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+          <button type="submit" class="botao-principal" id="salvarPerfil" style="flex: 1; background: #19a85b;">Salvar</button>
+          <button type="button" class="botao-secundario" id="cancelarEditarPerfil" style="flex: 1;">Cancelar</button>
+        </div>
+      </form>
     </div>
   </section>
 
@@ -457,4 +491,4 @@
 </script>
 
 </body>
-  </html>
+            </html>
