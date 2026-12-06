@@ -93,7 +93,6 @@ button:disabled {
   color: #fff;
 }
 
-/* Scrollbar customizada */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -110,7 +109,6 @@ button:disabled {
   background: var(--border-strong);
 }
 
-/* Foco visível para acessibilidade */
 :focus-visible {
   outline: 2px solid var(--primary-2);
   outline-offset: 2px;
@@ -124,7 +122,7 @@ button:disabled {
 .header {
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 90;
   width: 100%;
   min-height: 68px;
   padding: 14px 6%;
@@ -390,8 +388,7 @@ button:disabled {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 60% 80% at 50% 0%, rgba(124, 92, 255, 0.22), transparent 70%);
+  background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(124, 92, 255, 0.22), transparent 70%);
   pointer-events: none;
 }
 
@@ -573,7 +570,6 @@ button:disabled {
   transform: scale(1.08);
 }
 
-/* Cards compactos na home */
 .grid .figurinha-linha {
   width: 110px;
   height: 110px;
@@ -611,7 +607,6 @@ button:disabled {
   line-height: 1.5;
 }
 
-/* Duração da figurinha */
 .duracao-figurinha {
   display: block;
   width: 100%;
@@ -624,7 +619,6 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* Área de mídia do card (vídeo) */
 .figurinha-midia {
   position: relative;
   width: 100%;
@@ -783,12 +777,12 @@ button:disabled {
 .painel {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 200;
   background: rgba(5, 8, 15, 0.82);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   overflow-y: auto;
-  padding: 25px 15px;
+  padding: 40px 15px 25px;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -851,6 +845,7 @@ button:disabled {
   color: var(--text-dim);
   font-size: 18px;
   transition: all var(--transition);
+  z-index: 10;
 }
 
 .fechar:hover {
@@ -905,8 +900,6 @@ button:disabled {
 .painel select {
   cursor: pointer;
 }
-
-/* Botões */
 
 .botao-principal,
 .botao-secundario,
@@ -1086,7 +1079,6 @@ button:disabled {
   user-select: none;
 }
 
-/* Botão de som na prévia */
 .previa-botao-som {
   position: absolute;
   right: 12px;
@@ -1204,8 +1196,6 @@ button:disabled {
   transform: translateY(-1px);
 }
 
-/* Controles de trecho */
-
 .controles-trecho {
   margin: 18px 0;
   padding: 16px;
@@ -1279,8 +1269,6 @@ button:disabled {
   gap: 10px;
   margin-top: 12px;
 }
-
-/* Controle de zoom */
 
 .controle-zoom {
   margin: 12px 0;
@@ -1695,7 +1683,6 @@ button:disabled {
   transform: translateY(-1px);
 }
 
-/* Botões de moderação */
 .botoes-moderacao {
   display: flex;
   flex-direction: column;
@@ -1714,7 +1701,6 @@ button:disabled {
   background: rgba(124, 92, 255, 0.1) !important;
 }
 
-/* Histórico de moderação */
 #historicoModeracao {
   margin-top: 40px;
   padding-top: 30px;
@@ -1930,8 +1916,18 @@ footer {
     font-size: 13px;
   }
 
+  .painel {
+    padding: 50px 12px 25px;
+  }
+
   .painel-conteudo {
-    padding: 26px 20px;
+    padding: 30px 20px 26px;
+    margin-top: 10px;
+  }
+
+  .fechar {
+    top: 10px;
+    right: 10px;
   }
 
   .topo h2 {
@@ -2051,4 +2047,4 @@ footer {
   .resumo-perfil-valor {
     font-size: 19px;
   }
-    }
+   }
