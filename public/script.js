@@ -1270,31 +1270,10 @@ function criarBotaoSom(video, titulo) {
   botao.title = "Reproduzir vídeo com som";
 
   botao.innerHTML = `
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="speakerBody" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#d0d0d5"/>
-    </linearGradient>
-    <linearGradient id="speakerRing" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#e0e0e5"/>
-      <stop offset="100%" stop-color="#a0a0a5"/>
-    </linearGradient>
-    <linearGradient id="speakerHole" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#222222"/>
-      <stop offset="100%" stop-color="#050505"/>
-    </linearGradient>
-    <linearGradient id="speakerCone" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#8e8e93"/>
-    </linearGradient>
-  </defs>
-  <path d="M18 38 L8 48 C5 51 8 56 12 55 L24 47 Z" fill="url(#speakerRing)" stroke="#505055" stroke-width="1"/>
-  <ellipse cx="32" cy="28" rx="22" ry="20" fill="url(#speakerRing)" stroke="#303035" stroke-width="1.5"/>
-  <ellipse cx="32" cy="28" rx="15" ry="13" fill="url(#speakerHole)"/>
-  <ellipse cx="29" cy="25" rx="7" ry="5" fill="url(#speakerCone)"/>
-  <path d="M48 20 Q54 28 48 36" fill="none" stroke="#3edfc4" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M53 15 Q61 28 53 41" fill="none" stroke="#3edfc4" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M14 18H7V30H14L25 39V9L14 18Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M31 18C33.5 20 34.5 22.5 34.5 24C34.5 25.5 33.5 28 31 30" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/>
+  <path d="M36 13C40.5 16 42.5 20.5 42.5 24C42.5 27.5 40.5 32 36 35" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/>
 </svg>
 `;
 
@@ -3088,4 +3067,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+      }
