@@ -1020,7 +1020,7 @@ async function enviarParaFila() {
   if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + 0.05) { mensagem("mensagemEditor", "Confira o trecho.", true); return; }
 
   if (b) { b.disabled = true; b.textContent = "Processando..."; }
-  mensagem("mensagemEditor", "Criando sua figurinha. Isso pode levar até 1 minuto. Não feche a página!", true);
+  mensagem("mensagemEditor", "Criando sua figurinha. Isso pode levar até 7 minutos. Não feche a página!", true);
 
   try {
     await api("/api/enviar-para-fila", { method: "POST", body: { token: tokenVideo, title: t, framing: f, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true } });
