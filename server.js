@@ -497,10 +497,21 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const identificador = crypto.randomUUID();
     const base = `${req.usuario.id}/${identificador}`;
 
+    // --- NOVO: Gera o WebP ANIMADO (com áudio embutido) para o WhatsApp ---
+    const webpAnimado = path.join(pasta, "sticker.webp");
+    await execFileAsync(ffmpeg, [
+      "-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao),
+      "-vf", `fps=15,${filtro}`,
+      "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", "60",
+      "-loop", "0", "-an",
+      webpAnimado
+    ]);
+
     const arquivos = [
       { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
       { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
-      { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" }
+      { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
+      { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" } // NOVO
     ];
 
     for (const item of arquivos) {
@@ -517,6 +528,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
         video_url: arquivos[0].caminho,
         image_url: arquivos[1].caminho,
         audio_url: arquivos[2].caminho,
+        webp_url: arquivos[3].caminho, // NOVO
         duration_seconds: duracao,
         framing: enquadramento,
         source_hash: sourceHash,
@@ -1127,10 +1139,9 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
 
     pedidoId = pedido.id;
 
-    // --- ALTERAÇÃO: ADICIONADO O video_url NA BUSCA ---
     const { data: figurinha, error: erroFigurinha } = await supabase
       .from("stickers")
-      .select("id, title, video_url, image_url, audio_url, status") 
+      .select("id, title, webp_url, image_url, audio_url, status")
       .eq("id", pedido.sticker_id)
       .maybeSingle();
 
@@ -1141,13 +1152,12 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
       return res.json({ job: null });
     }
 
-    // --- ALTERAÇÃO: ADICIONADO O video_url NO RETORNO DO JSON ---
     res.json({
       job: {
         id: pedido.id, 
         sticker_id: figurinha.id, 
         title: figurinha.title,
-        video_url: await criarUrlAssinada(figurinha.video_url, 900), // NOVO
+        webp_url: await criarUrlAssinada(figurinha.webp_url, 900),
         image_url: await criarUrlAssinada(figurinha.image_url, 900),
         audio_url: figurinha.audio_url ? await criarUrlAssinada(figurinha.audio_url, 900) : null
       }
