@@ -605,7 +605,6 @@ function criarCard(figurinha, tipo = "publica") {
     }
   }
 
-  // NOVO: Botão "Apagar Figurinha" no painel do moderador
   if (tipo === "moderacao" && (figurinha.status === "approved" || figurinha.status === "rejected")) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1011,7 +1010,7 @@ function finalizarArrasto(e) {
   arrastando = false; ponteiroId = null; inicioArrasto = null;
 }
 
-// ---------- ENVIAR PARA FILA ----------
+// ---------- ENVIAR PARA FILA (COM MENSAGEM HONESTA) ----------
 
 async function enviarParaFila() {
   if (!tokenVideo) { mensagem("mensagemEditor", "Busque um vídeo.", true); return; }
@@ -1019,11 +1018,13 @@ async function enviarParaFila() {
   const f = $("enquadramento")?.value || "preencher", a = $("autorizadoVideo")?.checked === true;
   if (!a) { mensagem("mensagemEditor", "Confirme autorização.", true); return; }
   if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + 0.05) { mensagem("mensagemEditor", "Confira o trecho.", true); return; }
-  if (b) { b.disabled = true; b.textContent = "Enviando..."; }
-  mensagem("mensagemEditor", "Enviando...");
+
+  if (b) { b.disabled = true; b.textContent = "Processando..."; }
+  mensagem("mensagemEditor", "Criando sua figurinha. Isso pode levar até 1 minuto. Não feche a página!", true);
+
   try {
     await api("/api/enviar-para-fila", { method: "POST", body: { token: tokenVideo, title: t, framing: f, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true } });
-    mensagem("mensagemEditor", "Enviado!");
+    mensagem("mensagemEditor", "Figurinha enviada com sucesso!");
     limparEditor();
     if ($("formCriar")) $("formCriar").reset();
     await carregarMinhasFigurinhas(); await carregarResumoMeuPerfil();
@@ -1246,4 +1247,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-}
+  }
