@@ -43,10 +43,7 @@ const supabase = createClient(
 );
 
 const ffmpeg = require("ffmpeg-static");
-
-if (!ffmpeg) {
-  throw new Error("FFmpeg não foi encontrado.");
-}
+if (!ffmpeg) throw new Error("FFmpeg não foi encontrado.");
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "5mb" }));
@@ -73,7 +70,7 @@ async function registrarLog(req, acao, detalhes, usuario = null) {
       ip, user_agent: userAgent, usuario_id: userId, username: userNome, acao, detalhes
     });
   } catch (erro) {
-    console.error("Falha ao registrar log de segurança:", erro);
+    console.error("Falha ao registrar log:", erro);
   }
 }
 
@@ -83,7 +80,7 @@ async function verificarBanimento(req, res, next) {
 
   try {
     const { data: banIp } = await supabase.from("banimentos").select("id").eq("ip", ip).gt("banido_ate", agora).maybeSingle();
-    if (banIp) return res.status(403).json({ erro: "Acesso bloqueado. IP banido por violar os termos." });
+    if (banIp) return res.status(403).json({ erro: "IP banido." });
 
     const token = lerCookie(req);
     if (token) {
@@ -93,7 +90,7 @@ async function verificarBanimento(req, res, next) {
           const { data: banUser } = await supabase.from("banimentos").select("id").eq("usuario_id", decoded.id).gt("banido_ate", agora).maybeSingle();
           if (banUser) {
             limparCookie(res);
-            return res.status(403).json({ erro: "Sua conta foi banida por violar os termos de segurança." });
+            return res.status(403).json({ erro: "Conta banida." });
           }
         }
       } catch (e) {}
@@ -106,7 +103,7 @@ async function verificarBanimento(req, res, next) {
 
 app.use(verificarBanimento);
 
-// ---------- TERMOS DE USO ----------
+// ---------- TERMOS ----------
 
 app.get("/termos-de-uso", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "termos-de-uso.html"));
@@ -136,12 +133,12 @@ function autenticar(req, res, next) {
     const token = lerCookie(req);
     if (!token) {
       registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} sem login`);
-      return res.status(401).json({ erro: "Faça login para continuar." });
+      return res.status(401).json({ erro: "Faça login." });
     }
     req.usuario = jwt.verify(token, process.env.JWT_SECRET);
     next();
   } catch {
-    return res.status(401).json({ erro: "Sessão expirada. Entre novamente." });
+    return res.status(401).json({ erro: "Sessão expirada." });
   }
 }
 
@@ -149,7 +146,7 @@ function usuarioComum(req, res, next) {
   autenticar(req, res, () => {
     if (req.usuario.tipo !== "usuario") {
       registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} como moderador`);
-      return res.status(403).json({ erro: "Essa ação é permitida somente para usuários." });
+      return res.status(403).json({ erro: "Somente usuários." });
     }
     next();
   });
@@ -159,16 +156,15 @@ function moderador(req, res, next) {
   autenticar(req, res, () => {
     if (req.usuario.tipo !== "moderador") {
       registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} sem ser moderador`);
-      return res.status(403).json({ erro: "Acesso permitido somente ao moderador." });
+      return res.status(403).json({ erro: "Somente moderador." });
     }
     next();
   });
 }
 
-// ---------- LIMITE DE TENTATIVAS DO MODERADOR ----------
+// ---------- LIMITE DE TENTATIVAS ----------
 
 const tentativasModerador = new Map();
-
 function limitarLoginModerador(req, res, next) {
   const ip = req.ip || req.socket.remoteAddress;
   const agora = Date.now();
@@ -176,13 +172,11 @@ function limitarLoginModerador(req, res, next) {
   const limite = 5;
 
   let registro = tentativasModerador.get(ip);
-  if (!registro || agora - registro.inicio > janela) {
-    registro = { inicio: agora, quantidade: 0 };
-  }
+  if (!registro || agora - registro.inicio > janela) registro = { inicio: agora, quantidade: 0 };
 
   if (registro.quantidade >= limite) {
     const restante = Math.ceil((janela - (agora - registro.inicio)) / 1000);
-    return res.status(429).json({ erro: `Muitas tentativas. Aguarde ${restante} segundos.` });
+    return res.status(429).json({ erro: `Aguarde ${restante}s.` });
   }
 
   registro.quantidade++;
@@ -200,39 +194,28 @@ async function criarUrlAssinada(caminho, validade = 3600) {
 }
 
 async function removerArquivosStorage(caminhos) {
-  const arquivos = [...new Set((caminhos || []).filter(caminho => typeof caminho === "string" && caminho.trim()))];
+  const arquivos = [...new Set((caminhos || []).filter(c => typeof c === "string" && c.trim()))];
   if (!arquivos.length) return;
   const { error } = await supabase.storage.from(BUCKET).remove(arquivos);
   if (error) throw error;
 }
 
-// ---------- LIMPEZA DE RASCUNHOS EXPIRADOS ----------
+// ---------- LIMPEZA DE RASCUNHOS ----------
 
 async function limparRascunhosExpirados() {
   const agora = new Date().toISOString();
   const { data, error } = await supabase.from("video_drafts").select("id, source_path").lt("expires_at", agora).limit(30);
+  if (error) return;
 
-  if (error) {
-    console.error("Erro ao localizar rascunhos expirados:", error);
-    return;
-  }
-
-  for (const rascunho of data || []) {
+  for (const r of data || []) {
     try {
-      const { error: storageError } = await supabase.storage.from(BUCKET).remove([rascunho.source_path]);
-      if (storageError) {
-        console.error("Erro ao remover rascunho:", storageError);
-        continue;
-      }
-      const { error: deleteError } = await supabase.from("video_drafts").delete().eq("id", rascunho.id);
-      if (deleteError) console.error("Erro ao excluir registro expirado:", deleteError);
-    } catch (erro) {
-      console.error("Erro na limpeza de rascunho:", erro);
-    }
+      await supabase.storage.from(BUCKET).remove([r.source_path]);
+      await supabase.from("video_drafts").delete().eq("id", r.id);
+    } catch {}
   }
 }
 
-// ---------- VALIDAÇÃO DE IP ----------
+// ---------- VALIDAÇÕES DE IP E DOWNLOAD ----------
 
 function ipPrivado(ip) {
   if (net.isIPv4(ip)) {
@@ -253,186 +236,114 @@ function ipPrivado(ip) {
   }
 
   if (net.isIPv6(ip)) {
-    const normalizado = ip.toLowerCase();
-    if (normalizado.startsWith("::ffff:")) {
-      const convertido = normalizado.slice(7);
-      if (net.isIPv4(convertido)) return ipPrivado(convertido);
-      return true;
-    }
-    if (normalizado === "::" || normalizado === "::1" || normalizado.startsWith("fc") || normalizado.startsWith("fd") || /^fe[89ab]/.test(normalizado) || normalizado.startsWith("2001:db8:")) return true;
-    return !/^[23]/.test(normalizado);
+    const n = ip.toLowerCase();
+    if (n.startsWith("::ffff:")) return ipPrivado(n.slice(7));
+    if (n === "::" || n === "::1" || n.startsWith("fc") || n.startsWith("fd") || /^fe[89ab]/.test(n) || n.startsWith("2001:db8:")) return true;
+    return !/^[23]/.test(n);
   }
-
   return true;
 }
 
-// ---------- VALIDAÇÃO DO DOWNLOAD ----------
-
 async function validarEnderecoDownload(urlTexto) {
   let url;
-  try { url = new URL(urlTexto); } catch { throw new Error("Endereço de download inválido."); }
-
-  if (url.protocol !== "https:" || url.username || url.password || url.port) throw new Error("Endereço de download inválido.");
-
+  try { url = new URL(urlTexto); } catch { throw new Error("URL inválida."); }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) throw new Error("URL inválida.");
   const host = url.hostname.toLowerCase().replace(/\.$/, "");
-  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) throw new Error("Endereço de download não permitido.");
-
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) throw new Error("URL não permitida.");
   if (net.isIP(host)) {
-    if (ipPrivado(host)) throw new Error("Endereço de download não permitido.");
+    if (ipPrivado(host)) throw new Error("URL não permitida.");
     return { url, endereco: host, familia: net.isIP(host) };
   }
-
   const enderecos = await dns.lookup(host, { all: true, verbatim: true });
-  if (!enderecos.length || enderecos.some(item => ipPrivado(item.address))) throw new Error("Endereço de download não permitido.");
-
-  const escolhido = enderecos.find(item => item.family === 4);
-  if (!escolhido) throw new Error("Não foi encontrado um endereço IPv4 válido.");
-
-  return { url, endereco: escolhido.address, familia: escolhido.family };
+  if (!enderecos.length || enderecos.some(i => ipPrivado(i.address))) throw new Error("URL não permitida.");
+  const e = enderecos.find(i => i.family === 4);
+  if (!e) throw new Error("IPv4 não encontrado.");
+  return { url, endereco: e.address, familia: e.family };
 }
-
-// ---------- DOWNLOAD COM IP FIXADO ----------
 
 async function requisicaoSegura(destino) {
   return new Promise((resolve, reject) => {
-    const requisicao = https.request(
-      {
-        hostname: destino.url.hostname,
-        port: 443,
-        path: destino.url.pathname + destino.url.search,
-        method: "GET",
-        headers: { "User-Agent": "FigurinhasComAudio/1.0" },
-        servername: destino.url.hostname,
-        family: destino.familia,
-        autoSelectFamily: false,
-        lookup: (hostname, options, callback) => {
-          const resultado = { address: destino.endereco, family: destino.familia };
-          if (!resultado.address || !resultado.family) return callback(new Error("Endereço IP não encontrado."));
-          if (options && options.all) return callback(null, [resultado]);
-          return callback(null, resultado.address, resultado.family);
-        }
-      },
-      resposta => resolve(resposta)
-    );
-
-    requisicao.setTimeout(30000, () => requisicao.destroy(new Error("Tempo de download esgotado.")));
-    requisicao.on("error", reject);
-    requisicao.end();
+    const req = https.request({
+      hostname: destino.url.hostname, port: 443, path: destino.url.pathname + destino.url.search, method: "GET",
+      headers: { "User-Agent": "FigurinhasComAudio/1.0" }, servername: destino.url.hostname, family: destino.familia, autoSelectFamily: false,
+      lookup: (hostname, options, callback) => {
+        const r = { address: destino.endereco, family: destino.familia };
+        if (!r.address || !r.family) return callback(new Error("IP não encontrado."));
+        if (options && options.all) return callback(null, [r]);
+        return callback(null, r.address, r.family);
+      }
+    }, res => resolve(res));
+    req.setTimeout(30000, () => req.destroy(new Error("Timeout.")));
+    req.on("error", reject);
+    req.end();
   });
 }
 
 async function baixarVideoSeguro(urlInicial) {
   let destino = await validarEnderecoDownload(urlInicial);
-
-  for (let tentativa = 0; tentativa < 4; tentativa++) {
-    const resposta = await requisicaoSegura(destino);
-
-    if ([301, 302, 303, 307, 308].includes(resposta.statusCode)) {
-      const local = resposta.headers.location;
-      resposta.resume();
-      if (!local) throw new Error("Redirecionamento inválido.");
+  for (let t = 0; t < 4; t++) {
+    const res = await requisicaoSegura(destino);
+    if ([301, 302, 303, 307, 308].includes(res.statusCode)) {
+      const local = res.headers.location; res.resume();
+      if (!local) throw new Error("Redirect inválido.");
       destino = await validarEnderecoDownload(new URL(local, destino.url).href);
       continue;
     }
-
-    if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
-      resposta.resume();
-      throw new Error("Não foi possível baixar o vídeo.");
+    if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); throw new Error("Falha no download."); }
+    const tam = Number(res.headers["content-length"] || 0);
+    if (tam > MAX_VIDEO_SIZE) { res.destroy(); throw new Error("Vídeo > 30MB."); }
+    const partes = []; let total = 0;
+    for await (const p of res) {
+      total += p.length;
+      if (total > MAX_VIDEO_SIZE) { res.destroy(); throw new Error("Vídeo > 30MB."); }
+      partes.push(Buffer.from(p));
     }
-
-    const tamanho = Number(resposta.headers["content-length"] || 0);
-    if (tamanho > MAX_VIDEO_SIZE) {
-      resposta.destroy();
-      throw new Error("O vídeo ultrapassa o limite de 30 MB.");
-    }
-
-    const partes = [];
-    let total = 0;
-
-    for await (const parte of resposta) {
-      total += parte.length;
-      if (total > MAX_VIDEO_SIZE) {
-        resposta.destroy();
-        throw new Error("O vídeo ultrapassa o limite de 30 MB.");
-      }
-      partes.push(Buffer.from(parte));
-    }
-
-    const tipo = String(resposta.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+    const tipo = String(res.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
     return { buffer: Buffer.concat(partes), tipo };
   }
-
-  throw new Error("O vídeo possui muitos redirecionamentos.");
+  throw new Error("Muitos redirecionamentos.");
 }
-
-// ---------- VALIDAR LINK DO TIKTOK OU INSTAGRAM ----------
 
 function validarLinkSocial(texto) {
-  let endereco;
-  try { endereco = new URL(String(texto || "").trim()); } catch { throw new Error("Link inválido."); }
-
-  if (endereco.protocol !== "https:" || endereco.username || endereco.password || endereco.port) throw new Error("Use um link HTTPS válido.");
-
-  const host = endereco.hostname.toLowerCase().replace(/^www\./, "");
-  const hostsTikTok = ["tiktok.com", "vm.tiktok.com", "vt.tiktok.com", "m.tiktok.com"];
-  const hostsInstagram = ["instagram.com", "m.instagram.com"];
-
-  const tiktok = hostsTikTok.includes(host);
-  const instagram = hostsInstagram.includes(host);
-
-  if (!tiktok && !instagram) throw new Error("Use um link do TikTok ou Instagram.");
-
-  return { endereco, plataforma: tiktok ? "TikTok" : "Instagram" };
+  let e; try { e = new URL(String(texto || "").trim()); } catch { throw new Error("Link inválido."); }
+  if (e.protocol !== "https:" || e.username || e.password || e.port) throw new Error("HTTPS inválido.");
+  const host = e.hostname.toLowerCase().replace(/^www\./, "");
+  const t = ["tiktok.com", "vm.tiktok.com", "vt.tiktok.com", "m.tiktok.com"].includes(host);
+  const i = ["instagram.com", "m.instagram.com"].includes(host);
+  if (!t && !i) throw new Error("Use TikTok ou Instagram.");
+  return { endereco: e, plataforma: t ? "TikTok" : "Instagram" };
 }
-
-// ---------- OBTER VÍDEO PELA FASTSAVER ----------
 
 async function obterVideoFastSaver(url) {
-  if (!process.env.FASTSAVER_API_KEY) throw new Error("A chave da FastSaver não está configurada no Render.");
-
-  const resposta = await fetch("https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(url), {
-    headers: { "X-Api-Key": process.env.FASTSAVER_API_KEY },
-    signal: AbortSignal.timeout(30000)
+  if (!process.env.FASTSAVER_API_KEY) throw new Error("Chave FastSaver faltando.");
+  const res = await fetch("https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(url), {
+    headers: { "X-Api-Key": process.env.FASTSAVER_API_KEY }, signal: AbortSignal.timeout(30000)
   });
-
-  const resultado = await resposta.json().catch(() => ({}));
-
-  if (!resposta.ok || resultado.ok !== true) throw new Error("Não foi possível obter esse vídeo. Ele pode estar privado, removido ou indisponível.");
-  if (resultado.type !== "video" || typeof resultado.download_url !== "string") throw new Error("Esse link não contém um vídeo compatível.");
-
-  return resultado;
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok || r.ok !== true) throw new Error("Vídeo indisponível.");
+  if (r.type !== "video" || typeof r.download_url !== "string") throw new Error("Link sem vídeo.");
+  return r;
 }
-
-// ---------- DURAÇÃO DO VÍDEO ----------
 
 async function obterDuracaoVideo(entrada) {
-  let saida = "";
-  try {
-    await execFileAsync(ffmpeg, ["-hide_banner", "-i", entrada]);
-  } catch (erro) {
-    saida = String(erro.stderr || "");
-  }
-
-  const resultado = saida.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
-  if (!resultado) throw new Error("Não foi possível identificar a duração do vídeo.");
-
-  const duracao = Number(resultado[1]) * 3600 + Number(resultado[2]) * 60 + Number(resultado[3]);
-  if (!Number.isFinite(duracao) || duracao <= 0) throw new Error("A duração do vídeo é inválida.");
-
-  return duracao;
+  let s = "";
+  try { await execFileAsync(ffmpeg, ["-hide_banner", "-i", entrada]); } catch (e) { s = String(e.stderr || ""); }
+  const m = s.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (!m) throw new Error("Duração não encontrada.");
+  const d = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  if (!Number.isFinite(d) || d <= 0) throw new Error("Duração inválida.");
+  return d;
 }
 
-// ---------- DURAÇÃO DE UM BUFFER ----------
-
 async function obterDuracaoBuffer(buffer) {
-  let pasta;
+  let p;
   try {
-    pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "duracao-video-"));
-    const entrada = path.join(pasta, "video");
-    await fs.promises.writeFile(entrada, buffer);
-    return await obterDuracaoVideo(entrada);
+    p = await fs.promises.mkdtemp(path.join(os.tmpdir(), "dv-"));
+    const e = path.join(p, "video");
+    await fs.promises.writeFile(e, buffer);
+    return await obterDuracaoVideo(e);
   } finally {
-    if (pasta) await fs.promises.rm(pasta, { recursive: true, force: true });
+    if (p) await fs.promises.rm(p, { recursive: true, force: true });
   }
 }
 
@@ -440,40 +351,32 @@ async function obterDuracaoBuffer(buffer) {
 
 async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "application/octet-stream", posicao = { x: 50, y: 50 }, zoomPercent = 0, inicioSegundos = 0, duracaoTrecho = 0) {
   let pasta;
-  const caminhosEnviados = [];
+  const enviados = [];
 
   try {
-    if (!Buffer.isBuffer(buffer) || buffer.length === 0) throw new Error("O vídeo está vazio ou inválido.");
-    if (buffer.length > MAX_VIDEO_SIZE) throw new Error("O vídeo ultrapassa o limite de 30 MB.");
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) throw new Error("Vídeo inválido.");
+    if (buffer.length > MAX_VIDEO_SIZE) throw new Error("Vídeo > 30MB.");
 
-    const sourceHash = crypto.createHash("sha256").update(buffer).digest("hex");
+    const hash = crypto.createHash("sha256").update(buffer).digest("hex");
+    if (!["zoom", "foco", "preencher", "inteiro"].includes(enquadramento)) throw new Error("Enquadramento inválido.");
 
-    const enquadramentos = ["zoom", "foco", "preencher", "inteiro"];
-    if (!enquadramentos.includes(enquadramento)) throw new Error("Enquadramento inválido.");
+    const x = Number(posicao?.x ?? 50), y = Number(posicao?.y ?? 50), zoom = Number(zoomPercent ?? 0);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) throw new Error("Posição inválida.");
+    if (!Number.isFinite(zoom) || zoom < 0 || zoom > 100) throw new Error("Zoom inválido.");
 
-    const x = Number(posicao?.x ?? 50);
-    const y = Number(posicao?.y ?? 50);
-    const zoom = Number(zoomPercent ?? 0);
-
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) throw new Error("A posição do vídeo é inválida.");
-    if (!Number.isFinite(zoom) || zoom < 0 || zoom > 100) throw new Error("O nível de zoom é inválido.");
-
-    pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "figurinha-"));
-
+    pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "fig-"));
     const entrada = path.join(pasta, "video");
     const videoCortado = path.join(pasta, "video-cortado.mp4");
     const imagem = path.join(pasta, "imagem.webp");
     const audio = path.join(pasta, "audio.mp3");
 
     await fs.promises.writeFile(entrada, buffer);
+    const durOriginal = await obterDuracaoVideo(entrada);
+    const inicio = Number(inicioSegundos), duracao = Number(duracaoTrecho);
 
-    const duracaoOriginal = await obterDuracaoVideo(entrada);
-    const inicio = Number(inicioSegundos);
-    const duracao = Number(duracaoTrecho);
-
-    if (!Number.isFinite(inicio) || inicio < 0 || inicio >= duracaoOriginal) throw new Error("O início do trecho escolhido é inválido.");
-    if (!Number.isFinite(duracao) || duracao < 1 || duracao > MAX_DURATION) throw new Error("A duração deve ser entre 1 e 25 segundos.");
-    if (inicio + duracao > duracaoOriginal + 0.05) throw new Error("A duração escolhida ultrapassa o tempo restante do vídeo.");
+    if (!Number.isFinite(inicio) || inicio < 0 || inicio >= durOriginal) throw new Error("Início inválido.");
+    if (!Number.isFinite(duracao) || duracao < 1 || duracao > MAX_DURATION) throw new Error("Duração 1-25s.");
+    if (inicio + duracao > durOriginal + 0.05) throw new Error("Duração > vídeo.");
 
     const tituloFinal = String(titulo || "").trim().slice(0, 80) || "Figurinha";
 
@@ -481,23 +384,19 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     if (enquadramento === "inteiro") {
       filtro = "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2";
     } else {
-      const fator = enquadramento === "zoom" ? 1 + zoom / 50 : 1;
-      filtro = "scale=512:512:force_original_aspect_ratio=increase," + `scale=iw*${fator}:ih*${fator},` + `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
+      const f = enquadramento === "zoom" ? 1 + zoom / 50 : 1;
+      filtro = "scale=512:512:force_original_aspect_ratio=increase," + `scale=iw*${f}:ih*${f},` + `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", videoCortado]);
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-vf", `fps=12,${filtro}`, "-an", "-c:v", "libwebp", "-quality", "60", "-loop", "0", imagem]);
-
     try {
       await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-q:a", "4", audio]);
-    } catch {
-      throw new Error("Esse vídeo não possui uma faixa de áudio compatível.");
-    }
+    } catch { throw new Error("Vídeo sem áudio."); }
 
-    const identificador = crypto.randomUUID();
-    const base = `${req.usuario.id}/${identificador}`;
+    const id = crypto.randomUUID();
+    const base = `${req.usuario.id}/${id}`;
 
-    // --- NOVO: Gera o WebP ANIMADO (com áudio embutido) para o WhatsApp ---
     const webpAnimado = path.join(pasta, "sticker.webp");
     await execFileAsync(ffmpeg, [
       "-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao),
@@ -514,45 +413,28 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
     ];
 
-    for (const item of arquivos) {
-      const { error } = await supabase.storage.from(BUCKET).upload(item.caminho, item.arquivo, { contentType: item.tipo, upsert: false });
+    for (const a of arquivos) {
+      const { error } = await supabase.storage.from(BUCKET).upload(a.caminho, a.arquivo, { contentType: a.tipo, upsert: false });
       if (error) throw error;
-      caminhosEnviados.push(item.caminho);
+      enviados.push(a.caminho);
     }
 
-    const { data, error } = await supabase
-      .from("stickers")
-      .insert({
-        user_id: req.usuario.id,
-        title: tituloFinal,
-        video_url: arquivos[0].caminho,
-        image_url: arquivos[1].caminho,
-        audio_url: arquivos[2].caminho,
-        webp_url: arquivos[3].caminho,
-        duration_seconds: duracao,
-        framing: enquadramento,
-        source_hash: sourceHash,
-        status: "pending"
-      })
-      .select("id, title, status")
-      .single();
+    const { data, error } = await supabase.from("stickers").insert({
+      user_id: req.usuario.id, title: tituloFinal, video_url: arquivos[0].caminho,
+      image_url: arquivos[1].caminho, audio_url: arquivos[2].caminho, webp_url: arquivos[3].caminho,
+      duration_seconds: duracao, framing: enquadramento, source_hash: hash, status: "pending"
+    }).select("id, title, status").single();
 
     if (error) {
       if (error.code === "23505") {
-        const duplicada = new Error("Você já enviou esse vídeo e ele está aguardando aprovação ou já foi aprovado.");
-        duplicada.status = 409;
-        throw duplicada;
+        const e = new Error("Vídeo já enviado."); e.status = 409; throw e;
       }
       throw error;
     }
-
     return data;
 
   } catch (erro) {
-    if (caminhosEnviados.length) {
-      const { error } = await supabase.storage.from(BUCKET).remove(caminhosEnviados);
-      if (error) console.error("Erro ao limpar arquivos:", error);
-    }
+    if (enviados.length) await supabase.storage.from(BUCKET).remove(enviados).catch(() => {});
     throw erro;
   } finally {
     if (pasta) await fs.promises.rm(pasta, { recursive: true, force: true });
@@ -567,28 +449,22 @@ app.post("/api/cadastro", async (req, res) => {
     username = String(username || "").trim().replace(/^@/, "").toLowerCase();
     password = String(password || "");
 
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ erro: "Use de 3 a 20 caracteres: letras, números ou _." });
-    if (password.length < 8 || password.length > 128) return res.status(400).json({ erro: "A senha precisa ter entre 8 e 128 caracteres." });
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ erro: "Use de 3 a 20 caracteres." });
+    if (password.length < 8 || password.length > 128) return res.status(400).json({ erro: "Senha 8-128." });
 
-    const senhaHash = await bcrypt.hash(password, 12);
-
-    const { data, error } = await supabase
-      .from("profiles")
-      .insert({ username: "@" + username, password_hash: senhaHash })
-      .select("id, username, nome_exibicao, foto_perfil")
-      .single();
+    const hash = await bcrypt.hash(password, 12);
+    const { data, error } = await supabase.from("profiles").insert({ username: "@" + username, password_hash: hash }).select("id, username, nome_exibicao, foto_perfil").single();
 
     if (error) {
-      if (error.code === "23505") return res.status(409).json({ erro: "Esse nome de usuário já está sendo usado." });
+      if (error.code === "23505") return res.status(409).json({ erro: "Usuário já usado." });
       throw error;
     }
 
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
-    res.json({ mensagem: "Cadastro realizado!", usuario: data });
-
+    res.json({ mensagem: "Cadastro OK!", usuario: data });
   } catch (erro) {
-    console.error("Erro no cadastro:", erro);
-    res.status(500).json({ erro: "Não foi possível criar sua conta." });
+    console.error(erro);
+    res.status(500).json({ erro: "Erro no cadastro." });
   }
 });
 
@@ -596,79 +472,55 @@ app.post("/api/cadastro", async (req, res) => {
 
 app.post("/api/login", async (req, res) => {
   try {
-    const username = "@" + String(req.body?.username || "").trim().replace(/^@/, "").toLowerCase();
-    const password = String(req.body?.password || "");
-
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, username, password_hash, nome_exibicao, foto_perfil")
-      .eq("username", username)
-      .single();
-
+    const u = "@" + String(req.body?.username || "").trim().replace(/^@/, "").toLowerCase();
+    const p = String(req.body?.password || "");
+    const { data, error } = await supabase.from("profiles").select("id, username, password_hash, nome_exibicao, foto_perfil").eq("username", u).single();
     if (error || !data) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
-
-    const senhaCorreta = await bcrypt.compare(password, data.password_hash);
-    if (!senhaCorreta) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
-
+    if (!(await bcrypt.compare(p, data.password_hash))) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
-
-    res.json({
-      mensagem: "Login realizado!",
-      usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil }
-    });
-
+    res.json({ mensagem: "Login OK!", usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil } });
   } catch (erro) {
-    console.error("Erro no login:", erro);
-    res.status(500).json({ erro: "Não foi possível entrar." });
+    console.error(erro);
+    res.status(500).json({ erro: "Erro no login." });
   }
 });
 
-// ---------- LOGIN DO MODERADOR ----------
+// ---------- LOGIN MODERADOR ----------
 
 app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
-  const senha = String(req.body?.password || "");
-  const senhaConfigurada = process.env.MODERATOR_PASSWORD;
+  const s = String(req.body?.password || "");
+  const c = process.env.MODERATOR_PASSWORD;
   const ip = req.ip || req.socket.remoteAddress;
 
-  const hashRecebido = crypto.createHash("sha256").update(senha).digest();
-  const hashCorreto = crypto.createHash("sha256").update(senhaConfigurada).digest();
+  const h1 = crypto.createHash("sha256").update(s).digest();
+  const h2 = crypto.createHash("sha256").update(c).digest();
 
-  if (!crypto.timingSafeEqual(hashRecebido, hashCorreto)) {
-    let registro = tentativasModerador.get(ip);
-    if (registro && registro.quantidade >= 3) {
-      registrarLog(req, "Tentativa de invasão", `Tentou logar como moderador e errou a senha 3+ vezes`);
-    }
-    return res.status(401).json({ erro: "Senha do moderador incorreta." });
+  if (!crypto.timingSafeEqual(h1, h2)) {
+    const reg = tentativasModerador.get(ip);
+    if (reg && reg.quantidade >= 3) registrarLog(req, "Tentativa de invasão", "Errou senha moderador 3+ vezes");
+    return res.status(401).json({ erro: "Senha incorreta." });
   }
-
   tentativasModerador.delete(ip);
   criarCookie(res, { tipo: "moderador" });
-  res.json({ mensagem: "Login de moderador realizado!" });
+  res.json({ mensagem: "Moderador logado!" });
 });
 
 // ---------- SAIR ----------
 
 app.post("/api/logout", (req, res) => {
   limparCookie(res);
-  res.json({ mensagem: "Você saiu da sua conta." });
+  res.json({ mensagem: "Saiu." });
 });
 
 // ---------- USUÁRIO LOGADO ----------
 
 app.get("/api/eu", autenticar, async (req, res) => {
   if (req.usuario.tipo !== "usuario") return res.json({ usuario: req.usuario });
-
   try {
     const { data, error } = await supabase.from("profiles").select("nome_exibicao, foto_perfil").eq("id", req.usuario.id).single();
     if (error) throw error;
-
-    res.json({
-      usuario: {
-        id: req.usuario.id, username: req.usuario.username, tipo: req.usuario.tipo,
-        nome_exibicao: data?.nome_exibicao || null, foto_perfil: data?.foto_perfil || null
-      }
-    });
-  } catch (erro) {
+    res.json({ usuario: { id: req.usuario.id, username: req.usuario.username, tipo: req.usuario.tipo, nome_exibicao: data?.nome_exibicao || null, foto_perfil: data?.foto_perfil || null } });
+  } catch {
     res.json({ usuario: req.usuario });
   }
 });
@@ -678,35 +530,24 @@ app.get("/api/eu", autenticar, async (req, res) => {
 app.post("/api/perfil/editar", usuarioComum, async (req, res) => {
   try {
     const { nome_exibicao, username, foto_perfil } = req.body;
-    if (!username) return res.status(400).json({ erro: "O nome de usuário é obrigatório." });
+    if (!username) return res.status(400).json({ erro: "Username obrigatório." });
 
-    const novoUsername = "@" + String(username).trim().replace(/^@/, "").toLowerCase();
-    if (!/^@[a-z0-9_]{3,20}$/.test(novoUsername)) return res.status(400).json({ erro: "Nome de usuário inválido. Use de 3 a 20 caracteres: letras, números ou _." });
+    const novo = "@" + String(username).trim().replace(/^@/, "").toLowerCase();
+    if (!/^@[a-z0-9_]{3,20}$/.test(novo)) return res.status(400).json({ erro: "Username inválido." });
 
-    if (novoUsername !== req.usuario.username) {
-      const { data: usernameEmUso } = await supabase.from("profiles").select("id").eq("username", novoUsername).maybeSingle();
-      if (usernameEmUso) return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
+    if (novo !== req.usuario.username) {
+      const { data: emUso } = await supabase.from("profiles").select("id").eq("username", novo).maybeSingle();
+      if (emUso) return res.status(400).json({ erro: "Username em uso." });
     }
 
-    const { data, error } = await supabase
-      .from("profiles")
-      .update({ username: novoUsername, nome_exibicao: String(nome_exibicao || "").trim() || null, foto_perfil })
-      .eq("id", req.usuario.id)
-      .select("id, username, nome_exibicao, foto_perfil")
-      .single();
-
+    const { data, error } = await supabase.from("profiles").update({ username: novo, nome_exibicao: String(nome_exibicao || "").trim() || null, foto_perfil }).eq("id", req.usuario.id).select("id, username, nome_exibicao, foto_perfil").single();
     if (error) throw error;
 
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
-
-    res.json({
-      sucesso: true,
-      usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil, tipo: "usuario" }
-    });
-
+    res.json({ sucesso: true, usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil, tipo: "usuario" } });
   } catch (erro) {
-    console.error("Erro ao editar perfil:", erro);
-    res.status(500).json({ erro: "Erro interno ao salvar o perfil." });
+    console.error(erro);
+    res.status(500).json({ erro: "Erro ao salvar." });
   }
 });
 
@@ -714,17 +555,14 @@ app.post("/api/perfil/editar", usuarioComum, async (req, res) => {
 
 app.get("/api/perfil/:username", async (req, res) => {
   try {
-    const username = "@" + String(req.params.username).replace(/^@/, "").toLowerCase();
-    if (!/^@[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ erro: "Nome de usuário inválido." });
-
-    const { data: perfil, error } = await supabase.from("profiles").select("username, created_at, nome_exibicao, foto_perfil").eq("username", username).maybeSingle();
+    const u = "@" + String(req.params.username).replace(/^@/, "").toLowerCase();
+    if (!/^@[a-z0-9_]{3,20}$/.test(u)) return res.status(400).json({ erro: "Usuário inválido." });
+    const { data: p, error } = await supabase.from("profiles").select("username, created_at, nome_exibicao, foto_perfil").eq("username", u).maybeSingle();
     if (error) throw error;
-    if (!perfil) return res.status(404).json({ erro: "Perfil não encontrado." });
-
-    res.json({ perfil, figurinhas: [] });
+    if (!p) return res.status(404).json({ erro: "Não encontrado." });
+    res.json({ perfil: p, figurinhas: [] });
   } catch (erro) {
-    console.error("Erro no perfil público:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar o perfil." });
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
@@ -732,69 +570,75 @@ app.get("/api/perfil/:username", async (req, res) => {
 
 app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from("stickers")
-      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url, created_at")
-      .eq("user_id", req.usuario.id)
-      .order("created_at", { ascending: false });
-
+    const { data, error } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url, created_at").eq("user_id", req.usuario.id).order("created_at", { ascending: false });
     if (error) throw error;
 
-    const resultado = await Promise.all((data || []).map(async item => {
-      const videoUrl = await criarUrlAssinada(item.video_url);
-      const imagemUrl = await criarUrlAssinada(item.image_url);
-      const audioUrl = await criarUrlAssinada(item.audio_url);
-
+    const r = await Promise.all((data || []).map(async i => {
+      const v = await criarUrlAssinada(i.video_url);
+      const im = await criarUrlAssinada(i.image_url);
+      const a = await criarUrlAssinada(i.audio_url);
       return {
-        id: item.id, nome: item.title, title: item.title, status: item.status,
-        video_url: videoUrl, video: videoUrl, imagem: imagemUrl, image_url: imagemUrl, audio: audioUrl, audio_url: audioUrl,
-        rejection_reason: item.rejection_reason, reviewed_at: item.reviewed_at, notification_seen_at: item.notification_seen_at,
-        channel_posted_at: item.channel_posted_at, channel_post_url: item.channel_post_url, created_at: item.created_at
+        id: i.id, nome: i.title, title: i.title, status: i.status,
+        video_url: v, video: v, imagem: im, image_url: im, audio: a, audio_url: a,
+        rejection_reason: i.rejection_reason, reviewed_at: i.reviewed_at, notification_seen_at: i.notification_seen_at,
+        channel_posted_at: i.channel_posted_at, channel_post_url: i.channel_post_url, created_at: i.created_at
       };
     }));
-
-    res.json(resultado);
+    res.json(r);
   } catch (erro) {
-    console.error("Erro ao carregar minhas figurinhas:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar suas figurinhas." });
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
-// ---------- EXCLUIR FIGURINHA ----------
+// ---------- USUÁRIO EXCLUI FIGURINHA (COM LOG) ----------
 
 app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
   try {
-    const { data: figurinha, error: buscaError } = await supabase
-      .from("stickers")
-      .select("id, video_url, image_url, audio_url")
-      .eq("id", req.params.id)
-      .eq("user_id", req.usuario.id)
-      .in("status", ["approved", "rejected"])
-      .maybeSingle();
+    const { data: f, error: bE } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url").eq("id", req.params.id).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).maybeSingle();
+    if (bE) throw bE;
+    if (!f) return res.status(404).json({ erro: "Não encontrada." });
 
-    if (buscaError) throw buscaError;
-    if (!figurinha) return res.status(404).json({ erro: "Figurinha não encontrada ou não pode ser excluída." });
+    await supabase.from("whatsapp_delivery_jobs").delete().eq("sticker_id", f.id);
 
-    await supabase.from("whatsapp_delivery_jobs").delete().eq("sticker_id", figurinha.id);
+    const { data: rem, error: dE } = await supabase.from("stickers").delete().eq("id", f.id).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).select("id").maybeSingle();
+    if (dE) throw dE;
+    if (!rem) return res.status(404).json({ erro: "Não removida." });
 
-    const { data: removida, error: deleteError } = await supabase
-      .from("stickers")
-      .delete()
-      .eq("id", figurinha.id)
-      .eq("user_id", req.usuario.id)
-      .in("status", ["approved", "rejected"])
-      .select("id")
-      .maybeSingle();
+    await removerArquivosStorage([f.video_url, f.image_url, f.audio_url]).catch(() => {});
 
-    if (deleteError) throw deleteError;
-    if (!removida) return res.status(404).json({ erro: "A figurinha não pôde ser excluída." });
+    // NOVO: Registrar log de exclusão pelo usuário para o moderador
+    const detalhe = `O usuário @${req.usuario.username.replace(/^@/, "")} apagou a figurinha "${f.title}" (status: ${f.status}).`;
+    await registrarLog(req, "Exclusão de figurinha", detalhe);
 
-    try { await removerArquivosStorage([figurinha.video_url, figurinha.image_url, figurinha.audio_url]); } catch (erroStorage) { console.error(erroStorage); }
-
-    res.json({ mensagem: "Figurinha excluída com sucesso!" });
+    res.json({ mensagem: "Excluída com sucesso!" });
   } catch (erro) {
-    console.error("Erro ao excluir figurinha:", erro);
-    res.status(500).json({ erro: "Não foi possível excluir a figurinha." });
+    console.error(erro);
+    res.status(500).json({ erro: "Erro ao excluir." });
+  }
+});
+
+// ---------- MODERADOR EXCLUI FIGURINHA (NOVO) ----------
+
+app.delete("/api/moderador/figurinhas/:id", moderador, async (req, res) => {
+  try {
+    const { data: f, error: bE } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url").eq("id", req.params.id).in("status", ["approved", "rejected"]).maybeSingle();
+    if (bE) throw bE;
+    if (!f) return res.status(404).json({ erro: "Figurinha não encontrada." });
+
+    await supabase.from("whatsapp_delivery_jobs").delete().eq("sticker_id", f.id);
+
+    const { data: rem, error: dE } = await supabase.from("stickers").delete().eq("id", f.id).in("status", ["approved", "rejected"]).select("id").maybeSingle();
+    if (dE) throw dE;
+    if (!rem) return res.status(404).json({ erro: "Não removida." });
+
+    await removerArquivosStorage([f.video_url, f.image_url, f.audio_url]).catch(() => {});
+
+    await registrarLog(req, "Moderador excluiu figurinha", `Moderador apagou a figurinha "${f.title}" (status: ${f.status}).`);
+
+    res.json({ mensagem: "Figurinha apagada pelo moderador!" });
+  } catch (erro) {
+    console.error(erro);
+    res.status(500).json({ erro: "Erro ao excluir." });
   }
 });
 
@@ -802,96 +646,58 @@ app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
 
 app.get("/api/notificacoes", usuarioComum, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from("stickers")
-      .select("id, title, status, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url")
-      .eq("user_id", req.usuario.id)
-      .in("status", ["approved", "rejected"])
-      .not("reviewed_at", "is", null)
-      .order("reviewed_at", { ascending: false });
-
+    const { data, error } = await supabase.from("stickers").select("id, title, status, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url").eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).not("reviewed_at", "is", null).order("reviewed_at", { ascending: false });
     if (error) throw error;
     res.json(data || []);
-  } catch (erro) {
-    console.error("Erro ao carregar notificações:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar as notificações." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.post("/api/notificacoes/visualizadas", usuarioComum, async (req, res) => {
   try {
-    const { error } = await supabase
-      .from("stickers")
-      .update({ notification_seen_at: new Date().toISOString() })
-      .eq("user_id", req.usuario.id)
-      .in("status", ["approved", "rejected"])
-      .not("reviewed_at", "is", null)
-      .is("notification_seen_at", null);
-
+    const { error } = await supabase.from("stickers").update({ notification_seen_at: new Date().toISOString() }).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).not("reviewed_at", "is", null).is("notification_seen_at", null);
     if (error) throw error;
-    res.json({ mensagem: "Notificações visualizadas." });
-  } catch (erro) {
-    console.error("Erro ao marcar notificações:", erro);
-    res.status(500).json({ erro: "Não foi possível atualizar as notificações." });
+    res.json({ mensagem: "OK." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 // ---------- PREPARAR VÍDEO ----------
 
 app.post("/api/preparar-video", usuarioComum, async (req, res) => {
-  let caminhoEnviado = null;
-  let rascunhoCriado = false;
-  let token = null;
-
+  let caminho = null, rCriado = false, token = null;
   try {
-    if (req.body?.autorizado !== true) return res.status(400).json({ erro: "Confirme que você tem autorização para usar este vídeo." });
-
+    if (req.body?.autorizado !== true) return res.status(400).json({ erro: "Confirme autorização." });
     await limparRascunhosExpirados();
-
     const { endereco, plataforma } = validarLinkSocial(req.body?.url);
-    const resultado = await obterVideoFastSaver(endereco.href);
-    const download = await baixarVideoSeguro(resultado.download_url);
+    const r = await obterVideoFastSaver(endereco.href);
+    const d = await baixarVideoSeguro(r.download_url);
 
-    const tiposPermitidos = ["video/mp4", "video/quicktime", "video/webm", "application/octet-stream"];
-    const tipoVideo = tiposPermitidos.includes(download.tipo) ? download.tipo : "application/octet-stream";
+    const permitidos = ["video/mp4", "video/quicktime", "video/webm", "application/octet-stream"];
+    const tipo = permitidos.includes(d.tipo) ? d.tipo : "application/octet-stream";
 
-    const duracaoOriginal = await obterDuracaoBuffer(download.buffer);
-    if (duracaoOriginal < 1) throw new Error("O vídeo precisa ter pelo menos 1 segundo.");
+    const dur = await obterDuracaoBuffer(d.buffer);
+    if (dur < 1) throw new Error("Mínimo 1s.");
 
     token = crypto.randomUUID();
-    caminhoEnviado = `drafts/${req.usuario.id}/${token}.source`;
+    caminho = `drafts/${req.usuario.id}/${token}.source`;
+    const { error: uE } = await supabase.storage.from(BUCKET).upload(caminho, d.buffer, { contentType: tipo, upsert: false });
+    if (uE) throw uE;
 
-    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(caminhoEnviado, download.buffer, { contentType: tipoVideo, upsert: false });
-    if (uploadError) throw uploadError;
+    const exp = new Date(Date.now() + DRAFT_MINUTES * 60 * 1000).toISOString();
+    const { error: iE } = await supabase.from("video_drafts").insert({ id: token, user_id: req.usuario.id, source_path: caminho, source_type: tipo, status: "ready", expires_at: exp });
+    if (iE) throw iE;
+    rCriado = true;
 
-    const expiracao = new Date(Date.now() + DRAFT_MINUTES * 60 * 1000).toISOString();
-
-    const { error: insertError } = await supabase.from("video_drafts").insert({
-      id: token, user_id: req.usuario.id, source_path: caminhoEnviado, source_type: tipoVideo, status: "ready", expires_at: expiracao
-    });
-
-    if (insertError) throw insertError;
-    rascunhoCriado = true;
-
-    const previewUrl = await criarUrlAssinada(caminhoEnviado, DRAFT_MINUTES * 60);
-
-    res.json({
-      token, preview_url: previewUrl, duration_seconds: duracaoOriginal,
-      max_duration: Math.min(MAX_DURATION, duracaoOriginal), plataforma,
-      mensagem: "Vídeo pronto para edição. Você tem 24 horas para finalizar."
-    });
-
+    const preview = await criarUrlAssinada(caminho, DRAFT_MINUTES * 60);
+    res.json({ token, preview_url: preview, duration_seconds: dur, max_duration: Math.min(MAX_DURATION, dur), plataforma, mensagem: "Pronto para edição." });
   } catch (erro) {
-    console.error("Erro ao preparar vídeo:", erro);
-
-    if (rascunhoCriado && token) {
-      await supabase.from("video_drafts").delete().eq("id", token).eq("user_id", req.usuario.id);
-    }
-    if (caminhoEnviado) {
-      await supabase.storage.from(BUCKET).remove([caminhoEnviado]);
-    }
-
-    res.status(400).json({ erro: erro.message || "Não foi possível preparar o vídeo." });
+    console.error(erro);
+    if (rCriado && token) await supabase.from("video_drafts").delete().eq("id", token).eq("user_id", req.usuario.id).catch(() => {});
+    if (caminho) await supabase.storage.from(BUCKET).remove([caminho]).catch(() => {});
+    res.status(400).json({ erro: erro.message || "Erro." });
   }
 });
 
@@ -899,358 +705,234 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
 
 app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
   let rascunho = null;
-
   try {
-    if (req.body?.autorizado !== true) return res.status(400).json({ erro: "Confirme que você tem autorização para usar este vídeo." });
+    if (req.body?.autorizado !== true) return res.status(400).json({ erro: "Confirme." });
+    const t = String(req.body?.token || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) return res.status(400).json({ erro: "Rascunho inválido." });
 
-    const token = String(req.body?.token || "").trim();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) return res.status(400).json({ erro: "Rascunho inválido. Busque o vídeo novamente." });
+    const tit = String(req.body?.title || "").trim().slice(0, 80) || "Figurinha";
+    const enf = String(req.body?.framing || "preencher");
+    if (!["preencher", "zoom", "foco", "inteiro"].includes(enf)) return res.status(400).json({ erro: "Enquadramento inválido." });
 
-    const titulo = String(req.body?.title || "").trim().slice(0, 80) || "Figurinha";
-    const enquadramento = String(req.body?.framing || "preencher");
-    if (!["preencher", "zoom", "foco", "inteiro"].includes(enquadramento)) return res.status(400).json({ erro: "Enquadramento inválido." });
+    const x = Number(req.body?.position?.x ?? 50), y = Number(req.body?.position?.y ?? 50), z = Number(req.body?.zoom ?? 0);
+    const ini = Number(req.body?.start ?? 0), dur = Number(req.body?.duration ?? 0);
 
-    const x = Number(req.body?.position?.x ?? 50);
-    const y = Number(req.body?.position?.y ?? 50);
-    const zoom = Number(req.body?.zoom ?? 0);
-    const inicio = Number(req.body?.start ?? 0);
-    const duracao = Number(req.body?.duration ?? 0);
+    if (!Number.isFinite(ini) || ini < 0) return res.status(400).json({ erro: "Início inválido." });
+    if (!Number.isFinite(dur) || dur < 1 || dur > MAX_DURATION) return res.status(400).json({ erro: "Duração 1-25s." });
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) return res.status(400).json({ erro: "Posição inválida." });
+    if (!Number.isFinite(z) || z < 0 || z > 100) return res.status(400).json({ erro: "Zoom inválido." });
 
-    if (!Number.isFinite(inicio) || inicio < 0) return res.status(400).json({ erro: "O início do trecho é inválido." });
-    if (!Number.isFinite(duracao) || duracao < 1 || duracao > MAX_DURATION) return res.status(400).json({ erro: "A duração deve ser entre 1 e 25 segundos." });
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) return res.status(400).json({ erro: "A posição escolhida é inválida." });
-    if (!Number.isFinite(zoom) || zoom < 0 || zoom > 100) return res.status(400).json({ erro: "O nível de zoom é inválido." });
-
-    const posicao = { x, y };
     const agora = new Date().toISOString();
-
-    const { data, error } = await supabase
-      .from("video_drafts")
-      .update({ status: "processing" })
-      .eq("id", token)
-      .eq("user_id", req.usuario.id)
-      .eq("status", "ready")
-      .gt("expires_at", agora)
-      .select("id, source_path, source_type")
-      .maybeSingle();
-
+    const { data, error } = await supabase.from("video_drafts").update({ status: "processing" }).eq("id", t).eq("user_id", req.usuario.id).eq("status", "ready").gt("expires_at", agora).select("id, source_path, source_type").maybeSingle();
     if (error) throw error;
-    if (!data) return res.status(410).json({ erro: "Esse vídeo expirou ou já foi enviado. Busque o link novamente." });
-
+    if (!data) return res.status(410).json({ erro: "Vídeo expirou." });
     rascunho = data;
 
-    const { data: arquivo, error: downloadError } = await supabase.storage.from(BUCKET).download(rascunho.source_path);
-    if (downloadError || !arquivo) throw new Error("Não foi possível recuperar o vídeo preparado.");
+    const { data: arq, error: dE } = await supabase.storage.from(BUCKET).download(rascunho.source_path);
+    if (dE || !arq) throw new Error("Falha ao baixar.");
+    const buf = Buffer.from(await arq.arrayBuffer());
+    if (!buf.length || buf.length > MAX_VIDEO_SIZE) throw new Error("Vídeo inválido.");
 
-    const buffer = Buffer.from(await arquivo.arrayBuffer());
-    if (!buffer.length || buffer.length > MAX_VIDEO_SIZE) throw new Error("O vídeo está vazio ou ultrapassa o limite de 30 MB.");
+    const fig = await processarVideo(req, buf, tit, enf, rascunho.source_type, { x, y }, z, ini, dur);
+    await supabase.storage.from(BUCKET).remove([rascunho.source_path]).catch(() => {});
+    await supabase.from("video_drafts").delete().eq("id", rascunho.id).eq("user_id", req.usuario.id).catch(() => {});
 
-    const figurinha = await processarVideo(req, buffer, titulo, enquadramento, rascunho.source_type, posicao, zoom, inicio, duracao);
-
-    await supabase.storage.from(BUCKET).remove([rascunho.source_path]);
-    await supabase.from("video_drafts").delete().eq("id", rascunho.id).eq("user_id", req.usuario.id);
-
-    res.json({ mensagem: "Figurinha enviada para aprovação!", figurinha });
-
+    res.json({ mensagem: "Enviado!", figurinha: fig });
   } catch (erro) {
-    console.error("Erro ao enviar para fila:", erro);
-
-    if (rascunho) {
-      await supabase.from("video_drafts").update({ status: "ready" }).eq("id", rascunho.id).eq("user_id", req.usuario.id).eq("status", "processing").gt("expires_at", new Date().toISOString());
-    }
-
-    res.status(erro.status || 400).json({ erro: erro.message || "Não foi possível enviar a figurinha." });
+    console.error(erro);
+    if (rascunho) await supabase.from("video_drafts").update({ status: "ready" }).eq("id", rascunho.id).eq("user_id", req.usuario.id).eq("status", "processing").gt("expires_at", new Date().toISOString()).catch(() => {});
+    res.status(erro.status || 400).json({ erro: erro.message || "Erro." });
   }
 });
 
-// ---------- FIGURINHAS PÚBLICAS ----------
+// ---------- FIGURINHAS ----------
 
-app.get("/api/figurinhas", (req, res) => { res.json([]); });
+app.get("/api/figurinhas", (req, res) => res.json([]));
 
 // ---------- MODERAÇÃO ----------
 
 app.get("/api/moderador/pendentes", moderador, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from("stickers")
-      .select("id, title, status, video_url, image_url, audio_url, created_at, channel_posted_at")
-      .or("status.eq.pending,and(status.eq.approved,channel_posted_at.is.null)")
-      .order("created_at", { ascending: true });
-
+    const { data, error } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url, created_at, channel_posted_at").or("status.eq.pending,and(status.eq.approved,channel_posted_at.is.null)").order("created_at", { ascending: true });
     if (error) throw error;
-
-    const resultado = await Promise.all((data || []).map(async item => ({
-      ...item,
-      video_url: await criarUrlAssinada(item.video_url),
-      image_url: await criarUrlAssinada(item.image_url),
-      audio_url: await criarUrlAssinada(item.audio_url)
-    })));
-
-    res.json(resultado);
-  } catch (erro) {
-    console.error("Erro na moderação:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar as figurinhas pendentes." });
+    const r = await Promise.all((data || []).map(async i => ({ ...i, video_url: await criarUrlAssinada(i.video_url), image_url: await criarUrlAssinada(i.image_url), audio_url: await criarUrlAssinada(i.audio_url) })));
+    res.json(r);
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.get("/api/moderador/historico", moderador, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from("stickers")
-      .select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, created_at")
-      .in("status", ["approved", "rejected"])
-      .not("reviewed_at", "is", null)
-      .order("reviewed_at", { ascending: false });
-
+    const { data, error } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, created_at").in("status", ["approved", "rejected"]).not("reviewed_at", "is", null).order("reviewed_at", { ascending: false });
     if (error) throw error;
-
-    const resultado = await Promise.all((data || []).map(async item => ({
-      ...item,
-      video_url: await criarUrlAssinada(item.video_url),
-      image_url: await criarUrlAssinada(item.image_url),
-      audio_url: await criarUrlAssinada(item.audio_url)
-    })));
-
-    res.json(resultado);
-  } catch (erro) {
-    console.error("Erro ao carregar histórico da moderação:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar o histórico." });
+    const r = await Promise.all((data || []).map(async i => ({ ...i, video_url: await criarUrlAssinada(i.video_url), image_url: await criarUrlAssinada(i.image_url), audio_url: await criarUrlAssinada(i.audio_url) })));
+    res.json(r);
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.post("/api/moderador/figurinhas/:id/aprovar", moderador, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from("stickers")
-      .update({ status: "approved", reviewed_at: new Date().toISOString(), notification_seen_at: null, rejection_reason: null, channel_posted_at: null })
-      .eq("id", req.params.id)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
-
+    const { data, error } = await supabase.from("stickers").update({ status: "approved", reviewed_at: new Date().toISOString(), notification_seen_at: null, rejection_reason: null, channel_posted_at: null }).eq("id", req.params.id).eq("status", "pending").select("id").maybeSingle();
     if (error) throw error;
-    if (!data) return res.status(404).json({ erro: "Figurinha não encontrada ou já analisada." });
-
-    res.json({ mensagem: "Figurinha aprovada!" });
-  } catch (erro) {
-    console.error("Erro ao aprovar:", erro);
-    res.status(500).json({ erro: "Não foi possível aprovar." });
+    if (!data) return res.status(404).json({ erro: "Não encontrada." });
+    res.json({ mensagem: "Aprovada!" });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.post("/api/moderador/figurinhas/:id/publicada", moderador, async (req, res) => {
   try {
-    const linkInformado = String(req.body?.channel_post_url || "").trim();
-    let linkPublicacao;
-
+    const link = String(req.body?.channel_post_url || "").trim();
+    let u;
     try {
-      linkPublicacao = new URL(linkInformado);
-      if (linkPublicacao.protocol !== "https:" || !["whatsapp.com", "www.whatsapp.com"].includes(linkPublicacao.hostname) || !linkPublicacao.pathname.startsWith("/channel/") || linkPublicacao.pathname.split("/").filter(Boolean).length < 3) throw new Error("Link inválido");
-    } catch { return res.status(400).json({ erro: "Informe o link de uma publicação específica do canal." }); }
+      u = new URL(link);
+      if (u.protocol !== "https:" || !["whatsapp.com", "www.whatsapp.com"].includes(u.hostname) || !u.pathname.startsWith("/channel/") || u.pathname.split("/").filter(Boolean).length < 3) throw new Error();
+    } catch { return res.status(400).json({ erro: "Link inválido." }); }
 
-    const horario = new Date().toISOString();
-
-    const { data, error } = await supabase
-      .from("stickers")
-      .update({ channel_posted_at: horario, channel_post_url: linkPublicacao.href, notification_seen_at: null })
-      .eq("id", req.params.id)
-      .eq("status", "approved")
-      .is("channel_posted_at", null)
-      .select("id, title, channel_posted_at, channel_post_url")
-      .maybeSingle();
-
+    const h = new Date().toISOString();
+    const { data, error } = await supabase.from("stickers").update({ channel_posted_at: h, channel_post_url: u.href, notification_seen_at: null }).eq("id", req.params.id).eq("status", "approved").is("channel_posted_at", null).select("id, title, channel_posted_at, channel_post_url").maybeSingle();
     if (error) throw error;
-    if (!data) return res.status(404).json({ erro: "Figurinha não encontrada, não aprovada ou já marcada como publicada." });
-
-    res.json({ mensagem: "Figurinha marcada como publicada no canal!", figurinha: data });
-  } catch (erro) {
-    console.error("Erro ao marcar publicação no canal:", erro);
-    res.status(500).json({ erro: "Não foi possível registrar a publicação." });
+    if (!data) return res.status(404).json({ erro: "Não encontrada." });
+    res.json({ mensagem: "Marcada!", figurinha: data });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.post("/api/moderador/figurinhas/:id/rejeitar", moderador, async (req, res) => {
   try {
-    const motivo = String(req.body?.reason || "").trim().slice(0, 500);
-    if (!motivo) return res.status(400).json({ erro: "Informe o motivo da recusa." });
-
-    const { data, error } = await supabase
-      .from("stickers")
-      .update({ status: "rejected", rejection_reason: motivo, reviewed_at: new Date().toISOString(), notification_seen_at: null })
-      .eq("id", req.params.id)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
-
+    const m = String(req.body?.reason || "").trim().slice(0, 500);
+    if (!m) return res.status(400).json({ erro: "Informe motivo." });
+    const { data, error } = await supabase.from("stickers").update({ status: "rejected", rejection_reason: m, reviewed_at: new Date().toISOString(), notification_seen_at: null }).eq("id", req.params.id).eq("status", "pending").select("id").maybeSingle();
     if (error) throw error;
-    if (!data) return res.status(404).json({ erro: "Figurinha não encontrada ou já analisada." });
-
-    res.json({ mensagem: "Figurinha rejeitada." });
-  } catch (erro) {
-    console.error("Erro ao rejeitar:", erro);
-    res.status(500).json({ erro: "Não foi possível rejeitar." });
+    if (!data) return res.status(404).json({ erro: "Não encontrada." });
+    res.json({ mensagem: "Rejeitada." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 // ---------- WHATSAPP ----------
 
 function autenticarBotWhatsApp(req, res, next) {
-  const esperado = process.env.WHATSAPP_BOT_TOKEN;
-  const recebido = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "");
-
-  if (!esperado) return res.status(503).json({ erro: "Token do bot não configurado no servidor." });
-
-  const a = Buffer.from(esperado);
-  const b = Buffer.from(recebido);
-
+  const e = process.env.WHATSAPP_BOT_TOKEN;
+  const r = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!e) return res.status(503).json({ erro: "Token não configurado." });
+  const a = Buffer.from(e), b = Buffer.from(r);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ erro: "Não autorizado." });
-
   next();
 }
 
 app.post("/api/moderador/figurinhas/:id/enviar-whatsapp", moderador, async (req, res) => {
   try {
-    const { data: figurinha, error: erroFigurinha } = await supabase.from("stickers").select("id, title, status").eq("id", req.params.id).eq("status", "approved").maybeSingle();
-    if (erroFigurinha) throw erroFigurinha;
-    if (!figurinha) return res.status(404).json({ erro: "Figurinha não encontrada ou não aprovada." });
+    const { data: f, error: fE } = await supabase.from("stickers").select("id, title, status").eq("id", req.params.id).eq("status", "approved").maybeSingle();
+    if (fE) throw fE;
+    if (!f) return res.status(404).json({ erro: "Não aprovada." });
 
-    const { data: existente, error: erroExistente } = await supabase.from("whatsapp_delivery_jobs").select("id, status").eq("sticker_id", figurinha.id).in("status", ["pending", "processing"]).limit(1).maybeSingle();
-    if (erroExistente) throw erroExistente;
-    if (existente) return res.status(409).json({ erro: "Esta figurinha já está aguardando envio." });
+    const { data: ex, error: eE } = await supabase.from("whatsapp_delivery_jobs").select("id, status").eq("sticker_id", f.id).in("status", ["pending", "processing"]).limit(1).maybeSingle();
+    if (eE) throw eE;
+    if (ex) return res.status(409).json({ erro: "Já aguardando envio." });
 
-    const { data: pedido, error: erroPedido } = await supabase.from("whatsapp_delivery_jobs").insert({ sticker_id: figurinha.id }).select("id").single();
-    if (erroPedido) throw erroPedido;
-
-    res.json({ mensagem: "Figurinha adicionada à fila de envio para o WhatsApp!", pedido: pedido.id });
-  } catch (erro) {
-    console.error("Erro ao criar envio para WhatsApp:", erro);
-    res.status(500).json({ erro: "Não foi possível solicitar o envio." });
+    const { data: p, error: pE } = await supabase.from("whatsapp_delivery_jobs").insert({ sticker_id: f.id }).select("id").single();
+    if (pE) throw pE;
+    res.json({ mensagem: "Adicionada à fila!", pedido: p.id });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
-  let pedidoId = null;
+  let pid = null;
   try {
-    const { data: pedidos, error: erroFila } = await supabase.rpc("claim_whatsapp_delivery_job");
-    if (erroFila) throw erroFila;
+    const { data: ps, error: fE } = await supabase.rpc("claim_whatsapp_delivery_job");
+    if (fE) throw fE;
+    const p = Array.isArray(ps) ? ps[0] : null;
+    if (!p) return res.json({ job: null });
+    pid = p.id;
 
-    const pedido = Array.isArray(pedidos) ? pedidos[0] : null;
-    if (!pedido) return res.json({ job: null });
+    const { data: f, error: fgE } = await supabase.from("stickers").select("id, title, webp_url, image_url, audio_url, status").eq("id", p.sticker_id).maybeSingle();
+    if (fgE) throw fgE;
 
-    pedidoId = pedido.id;
-
-    const { data: figurinha, error: erroFigurinha } = await supabase
-      .from("stickers")
-      .select("id, title, webp_url, image_url, audio_url, status")
-      .eq("id", pedido.sticker_id)
-      .maybeSingle();
-
-    if (erroFigurinha) throw erroFigurinha;
-
-    if (!figurinha || figurinha.status !== "approved") {
-      await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Figurinha não encontrada ou não aprovada." }).eq("id", pedido.id);
+    if (!f || f.status !== "approved") {
+      await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Não aprovada." }).eq("id", p.id);
       return res.json({ job: null });
     }
 
-    res.json({
-      job: {
-        id: pedido.id, 
-        sticker_id: figurinha.id, 
-        title: figurinha.title,
-        webp_url: await criarUrlAssinada(figurinha.webp_url, 900),
-        image_url: await criarUrlAssinada(figurinha.image_url, 900),
-        audio_url: figurinha.audio_url ? await criarUrlAssinada(figurinha.audio_url, 900) : null
-      }
-    });
+    res.json({ job: { id: p.id, sticker_id: f.id, title: f.title, webp_url: await criarUrlAssinada(f.webp_url, 900), image_url: await criarUrlAssinada(f.image_url, 900), audio_url: f.audio_url ? await criarUrlAssinada(f.audio_url, 900) : null } });
   } catch (erro) {
-    console.error("Erro ao buscar fila do WhatsApp:", erro);
-    if (pedidoId) {
-      await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Falha ao preparar os arquivos para envio." }).eq("id", pedidoId);
-    }
-    res.status(500).json({ erro: "Não foi possível consultar a fila." });
+    console.error(erro);
+    if (pid) await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Falha." }).eq("id", pid).catch(() => {});
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.post("/api/bot/whatsapp-fila/:id/concluir", autenticarBotWhatsApp, async (req, res) => {
   try {
-    if (typeof req.body?.success !== "boolean") return res.status(400).json({ erro: "Informe o resultado do envio." });
-
-    const sucesso = req.body.success;
-    const atualizacao = {
-      status: sucesso ? "sent" : "failed",
-      processed_at: new Date().toISOString(),
-      locked_at: null,
-      error: sucesso ? null : String(req.body.error || "O bot não conseguiu enviar a figurinha.").slice(0, 500)
-    };
-
-    const { data, error } = await supabase.from("whatsapp_delivery_jobs").update(atualizacao).eq("id", req.params.id).eq("status", "processing").select("id").maybeSingle();
+    if (typeof req.body?.success !== "boolean") return res.status(400).json({ erro: "Informe resultado." });
+    const s = req.body.success;
+    const at = { status: s ? "sent" : "failed", processed_at: new Date().toISOString(), locked_at: null, error: s ? null : String(req.body.error || "Falha no envio.").slice(0, 500) };
+    const { data, error } = await supabase.from("whatsapp_delivery_jobs").update(at).eq("id", req.params.id).eq("status", "processing").select("id").maybeSingle();
     if (error) throw error;
-    if (!data) return res.status(404).json({ erro: "Pedido não encontrado ou já concluído." });
-
-    res.json({ mensagem: sucesso ? "Envio confirmado." : "Falha registrada." });
-  } catch (erro) {
-    console.error("Erro ao concluir envio do WhatsApp:", erro);
-    res.status(500).json({ erro: "Não foi possível registrar o resultado." });
+    if (!data) return res.status(404).json({ erro: "Não encontrado." });
+    res.json({ mensagem: s ? "OK." : "Falha registrada." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
-// ---------- SEGURANÇA (MODERADOR) ----------
+// ---------- SEGURANÇA ----------
 
 app.get("/api/moderador/seguranca/logs", moderador, async (req, res) => {
   try {
     const { data, error } = await supabase.from("logs_seguranca").select("*").order("criado_em", { ascending: false }).limit(100);
     if (error) throw error;
     res.json(data || []);
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro ao carregar logs." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.get("/api/moderador/seguranca/banimentos", moderador, async (req, res) => {
   try {
-    const agora = new Date().toISOString();
-    const { data, error } = await supabase.from("banimentos").select("*").gt("banido_ate", agora).order("criado_em", { ascending: false });
+    const a = new Date().toISOString();
+    const { data, error } = await supabase.from("banimentos").select("*").gt("banido_ate", a).order("criado_em", { ascending: false });
     if (error) throw error;
     res.json(data || []);
-  } catch (erro) {
-    res.status(500).json({ erro: "Erro ao carregar banimentos." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 app.post("/api/moderador/seguranca/banir", moderador, async (req, res) => {
   const { log_id, tipo, valor, motivo } = req.body;
-  if (!motivo || !tipo || !valor) return res.status(400).json({ erro: "Informe motivo, tipo e valor." });
-
+  if (!motivo || !tipo || !valor) return res.status(400).json({ erro: "Preencha tudo." });
   try {
-    const dataFim = new Date();
-    dataFim.setFullYear(dataFim.getFullYear() + 10);
-
-    const novoBanimento = { motivo, banido_ate: dataFim.toISOString() };
-    if (tipo === "ip") novoBanimento.ip = valor;
-    else novoBanimento.usuario_id = valor;
-
-    const { error } = await supabase.from("banimentos").insert(novoBanimento);
+    const d = new Date(); d.setFullYear(d.getFullYear() + 10);
+    const nb = { motivo, banido_ate: d.toISOString() };
+    if (tipo === "ip") nb.ip = valor; else nb.usuario_id = valor;
+    const { error } = await supabase.from("banimentos").insert(nb);
     if (error) throw error;
-
-    registrarLog(req, "Ação Administrativa", `Moderador baniu ${tipo}: ${valor} por 10 anos. Motivo: ${motivo}`);
-    res.json({ mensagem: "Banimento aplicado por 10 anos com sucesso." });
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro ao aplicar banimento." });
+    registrarLog(req, "Ação Administrativa", `Baniu ${tipo} ${valor}: ${motivo}`);
+    res.json({ mensagem: "Banido por 10 anos." });
+  } catch {
+    res.status(500).json({ erro: "Erro." });
   }
 });
 
 // ---------- ERROS ----------
 
 app.use((erro, req, res, next) => {
-  console.error("Erro no servidor:", erro.message);
+  console.error(erro.message);
   if (res.headersSent) return next(erro);
-  res.status(400).json({ erro: erro.message || "Ocorreu um erro." });
+  res.status(400).json({ erro: erro.message || "Erro." });
 });
 
-// ---------- INICIAR SERVIDOR ----------
+// ---------- INICIAR ----------
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Figurinhas com áudio rodando na porta ${PORT}`);
+  console.log(`Rodando na porta ${PORT}`);
 });
