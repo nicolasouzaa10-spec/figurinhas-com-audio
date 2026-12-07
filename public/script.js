@@ -3,7 +3,6 @@ const $ = (id) => document.getElementById(id);
 let modoConta = "login";
 let usuarioAtual = null;
 
-// EDITOR
 let tokenVideo = null;
 let posicaoVideo = { x: 50, y: 50 };
 let modoMover = false;
@@ -13,7 +12,6 @@ let inicioArrasto = null;
 let zoomPercent = 0;
 let analisandoFoco = false;
 
-// TRECHO DO VÍDEO
 let duracaoOriginal = 0;
 let inicioTrecho = 0;
 let duracaoTrecho = 1;
@@ -21,274 +19,183 @@ let somPreviaAtivado = true;
 
 window.obterSomPreviaAtivado = () => somPreviaAtivado;
 
-// NOTIFICAÇÕES
 let notificacoesCarregadas = [];
 let fotoBase64Temp = null;
 
-// ---------- LINK DOS TERMOS DE USO ----------
+// ---------- TERMOS ----------
 
 function adicionarLinkTermosUso() {
   if ($("linkTermosUso")) return;
-  const estilo = document.createElement("style");
-  estilo.id = "estiloLinkTermosUso";
-  estilo.textContent = `
-#rodapeTermosUso { width: 100%; padding: 24px 12px; margin-top: 30px; text-align: center; border-top: 1px solid rgba(255,255,255,.10); }
-#linkTermosUso { display: inline-block; color: #25d366; font-size: 14px; text-decoration: none; cursor: pointer; }
-#linkTermosUso:hover { text-decoration: underline; }
-`;
-  document.head.appendChild(estilo);
+  const s = document.createElement("style");
+  s.id = "estiloLinkTermosUso";
+  s.textContent = `#rodapeTermosUso{width:100%;padding:24px 12px;margin-top:30px;text-align:center;border-top:1px solid rgba(255,255,255,.10);}#linkTermosUso{display:inline-block;color:#25d366;font-size:14px;text-decoration:none;cursor:pointer;}#linkTermosUso:hover{text-decoration:underline;}`;
+  document.head.appendChild(s);
 
-  const rodape = document.createElement("footer");
-  rodape.id = "rodapeTermosUso";
-  const link = document.createElement("a");
-  link.id = "linkTermosUso";
-  link.href = "/termos-de-uso";
-  link.textContent = "Termos de uso";
-  rodape.appendChild(link);
-  document.body.appendChild(rodape);
+  const r = document.createElement("footer");
+  r.id = "rodapeTermosUso";
+  const l = document.createElement("a");
+  l.id = "linkTermosUso";
+  l.href = "/termos-de-uso";
+  l.textContent = "Termos de uso";
+  r.appendChild(l);
+  document.body.appendChild(r);
 }
 
-// ---------- PERFIL PÚBLICO E DADOS DA CONTA ----------
+// ---------- PERFIL ----------
 
-function formatarNomeUsuario(username) {
-  const nome = String(username || "").replace(/^@/, "").trim();
-  if (!nome) return "@usuario";
-  return "@" + nome.charAt(0).toUpperCase() + nome.slice(1);
+function formatarNomeUsuario(u) {
+  const n = String(u || "").replace(/^@/, "").trim();
+  return n ? "@" + n.charAt(0).toUpperCase() + n.slice(1) : "@usuario";
 }
 
-function formatarDataConta(data) {
-  if (!data) return "Data indisponível";
-  const dataConta = new Date(data);
-  if (Number.isNaN(dataConta.getTime())) return "Data indisponível";
-  return dataConta.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+function formatarDataConta(d) {
+  if (!d) return "Indisponível";
+  const dd = new Date(d);
+  return Number.isNaN(dd.getTime()) ? "Indisponível" : dd.toLocaleDateString("pt-BR");
 }
 
 function adicionarEstiloPerfilPublico() {
   if ($("estiloPerfilPublico")) return;
-  const estilo = document.createElement("style");
-  estilo.id = "estiloPerfilPublico";
-  estilo.textContent = `
-.resumo-perfil { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 24px; }
-.resumo-perfil-item { padding: 16px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.04); text-align: center; min-width: 0; }
-.resumo-perfil-valor { display: block; font-size: 22px; font-weight: 700; margin-bottom: 5px; overflow-wrap: anywhere; }
-.resumo-perfil-label { display: block; font-size: 13px; color: #aeb7c4; }
-#areaPerfilPublico { width: 100%; margin: 20px 0; }
-#areaPerfilPublico .perfil-publico-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-#areaPerfilPublico .perfil-publico-voltar { padding: 10px 16px; border: 0; border-radius: 9px; cursor: pointer; }
-#areaPerfilPublico .perfil-publico-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
-#areaPerfilPublico .perfil-publico-vazio { color: #aeb7c4; text-align: center; padding: 20px 0; }
-@media (max-width: 480px) {
-  .resumo-perfil { gap: 8px; }
-  .resumo-perfil-item { padding: 13px 8px; }
-  .resumo-perfil-valor { font-size: 19px; }
-  #areaPerfilPublico .perfil-publico-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-}
-`;
-  document.head.appendChild(estilo);
+  const s = document.createElement("style");
+  s.id = "estiloPerfilPublico";
+  s.textContent = `.resumo-perfil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 24px}.resumo-perfil-item{padding:16px 12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04);text-align:center;min-width:0}.resumo-perfil-valor{display:block;font-size:22px;font-weight:700;margin-bottom:5px;overflow-wrap:anywhere}.resumo-perfil-label{display:block;font-size:13px;color:#aeb7c4}#areaPerfilPublico{width:100%;margin:20px 0}#areaPerfilPublico .perfil-publico-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}#areaPerfilPublico .perfil-publico-voltar{padding:10px 16px;border:0;border-radius:9px;cursor:pointer}#areaPerfilPublico .perfil-publico-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}#areaPerfilPublico .perfil-publico-vazio{color:#aeb7c4;text-align:center;padding:20px 0}@media(max-width:480px){.resumo-perfil{gap:8px}.resumo-perfil-item{padding:13px 8px}.resumo-perfil-valor{font-size:19px}#areaPerfilPublico .perfil-publico-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}`;
+  document.head.appendChild(s);
 }
 
-function criarResumoPerfil(perfil, quantidade) {
-  const resumo = document.createElement("div");
-  resumo.className = "resumo-perfil";
-
-  const itemFigurinhas = document.createElement("div");
-  itemFigurinhas.className = "resumo-perfil-item";
-  const valorFigurinhas = document.createElement("strong");
-  valorFigurinhas.className = "resumo-perfil-valor";
-  valorFigurinhas.textContent = String(quantidade);
-  const labelFigurinhas = document.createElement("span");
-  labelFigurinhas.className = "resumo-perfil-label";
-  labelFigurinhas.textContent = "Figurinhas aprovadas";
-  itemFigurinhas.append(valorFigurinhas, labelFigurinhas);
-
-  const itemData = document.createElement("div");
-  itemData.className = "resumo-perfil-item";
-  const valorData = document.createElement("strong");
-  valorData.className = "resumo-perfil-valor";
-  valorData.textContent = formatarDataConta(perfil.created_at);
-  const labelData = document.createElement("span");
-  labelData.className = "resumo-perfil-label";
-  labelData.textContent = "Conta criada em";
-  itemData.append(valorData, labelData);
-
-  resumo.append(itemFigurinhas, itemData);
-  return resumo;
+function criarResumoPerfil(p, q) {
+  const r = document.createElement("div");
+  r.className = "resumo-perfil";
+  const i1 = document.createElement("div");
+  i1.className = "resumo-perfil-item";
+  const v1 = document.createElement("strong");
+  v1.className = "resumo-perfil-valor"; v1.textContent = String(q);
+  const l1 = document.createElement("span");
+  l1.className = "resumo-perfil-label"; l1.textContent = "Figurinhas aprovadas";
+  i1.append(v1, l1);
+  const i2 = document.createElement("div");
+  i2.className = "resumo-perfil-item";
+  const v2 = document.createElement("strong");
+  v2.className = "resumo-perfil-valor"; v2.textContent = formatarDataConta(p.created_at);
+  const l2 = document.createElement("span");
+  l2.className = "resumo-perfil-label"; l2.textContent = "Conta criada em";
+  i2.append(v2, l2);
+  r.append(i1, i2);
+  return r;
 }
 
-function criarResumoPerfilPublico(perfil) {
-  const resumo = document.createElement("div");
-  resumo.className = "resumo-perfil";
-  const itemData = document.createElement("div");
-  itemData.className = "resumo-perfil-item";
-  const valorData = document.createElement("strong");
-  valorData.className = "resumo-perfil-valor";
-  valorData.textContent = formatarDataConta(perfil.created_at);
-  const labelData = document.createElement("span");
-  labelData.className = "resumo-perfil-label";
-  labelData.textContent = "Conta criada em";
-  itemData.append(valorData, labelData);
-  resumo.appendChild(itemData);
-  return resumo;
+function criarResumoPerfilPublico(p) {
+  const r = document.createElement("div");
+  r.className = "resumo-perfil";
+  const i = document.createElement("div");
+  i.className = "resumo-perfil-item";
+  const v = document.createElement("strong");
+  v.className = "resumo-perfil-valor"; v.textContent = formatarDataConta(p.created_at);
+  const l = document.createElement("span");
+  l.className = "resumo-perfil-label"; l.textContent = "Conta criada em";
+  i.append(v, l);
+  r.appendChild(i);
+  return r;
 }
 
 function criarAreaPerfilPublico() {
   if ($("areaPerfilPublico")) return $("areaPerfilPublico");
-  const area = document.createElement("section");
-  area.id = "areaPerfilPublico";
-  area.hidden = true;
-  const principal = $("figurinhas") || document.querySelector("main");
-  if (principal) principal.prepend(area);
-  else document.body.prepend(area);
-  return area;
+  const a = document.createElement("section");
+  a.id = "areaPerfilPublico"; a.hidden = true;
+  const m = $("figurinhas") || document.querySelector("main");
+  if (m) m.prepend(a); else document.body.prepend(a);
+  return a;
 }
 
 async function abrirPerfilPublico(username) {
   const area = criarAreaPerfilPublico();
   if (!area) return;
+  fecharPainel("areaConta"); fecharPainel("perfil"); fecharPainel("criar"); fecharPainel("moderacao"); fecharPainel("editarPerfil");
+  area.hidden = false; area.replaceChildren();
 
-  fecharPainel("areaConta");
-  fecharPainel("perfil");
-  fecharPainel("criar");
-  fecharPainel("moderacao");
-  fecharPainel("editarPerfil");
-
-  area.hidden = false;
-  area.replaceChildren();
-
-  const topo = document.createElement("div");
-  topo.className = "perfil-publico-topo";
-  const titulo = document.createElement("h2");
-  titulo.textContent = formatarNomeUsuario(username);
-
-  const voltar = document.createElement("button");
-  voltar.type = "button";
-  voltar.className = "perfil-publico-voltar";
-  voltar.textContent = "Voltar";
-
+  const topo = document.createElement("div"); topo.className = "perfil-publico-topo";
+  const titulo = document.createElement("h2"); titulo.textContent = formatarNomeUsuario(username);
+  const voltar = document.createElement("button"); voltar.type = "button"; voltar.className = "perfil-publico-voltar"; voltar.textContent = "Voltar";
   voltar.addEventListener("click", () => {
-    area.hidden = true;
-    area.replaceChildren();
-    const url = new URL(window.location.href);
-    url.searchParams.delete("perfil");
-    window.history.pushState({}, "", url);
+    area.hidden = true; area.replaceChildren();
+    const u = new URL(window.location.href); u.searchParams.delete("perfil"); window.history.pushState({}, "", u);
     carregarFigurinhas();
     if (usuarioAtual?.tipo === "usuario") abrirPainel("perfil");
   });
-
   topo.append(titulo, voltar);
   area.appendChild(topo);
 
-  const carregando = criarTexto("Carregando perfil...");
-  area.appendChild(carregando);
+  const c = criarTexto("Carregando perfil...");
+  area.appendChild(c);
 
   try {
-    const nomeBusca = String(username || "").replace(/^@/, "").trim();
-    const resposta = await api(`/api/perfil/${encodeURIComponent(nomeBusca)}`);
-    const perfil = resposta.perfil;
-    if (!perfil) throw new Error("Perfil não encontrado.");
-
-    titulo.textContent = formatarNomeUsuario(perfil.username);
-    carregando.remove();
-    area.appendChild(criarResumoPerfilPublico(perfil));
-
-    const tituloPrivacidade = document.createElement("h3");
-    tituloPrivacidade.textContent = "Privacidade";
-    area.appendChild(tituloPrivacidade);
-    area.appendChild(criarTexto("As figurinhas deste perfil são privadas e não ficam visíveis publicamente.", "perfil-publico-vazio"));
-
-    const url = new URL(window.location.href);
-    url.searchParams.set("perfil", nomeBusca);
-    window.history.pushState({}, "", url);
+    const r = await api(`/api/perfil/${encodeURIComponent(username.replace(/^@/, "").trim())}`);
+    const p = r.perfil;
+    if (!p) throw new Error("Perfil não encontrado.");
+    titulo.textContent = formatarNomeUsuario(p.username);
+    c.remove();
+    area.appendChild(criarResumoPerfilPublico(p));
+    const t = document.createElement("h3"); t.textContent = "Privacidade";
+    area.appendChild(t);
+    area.appendChild(criarTexto("As figurinhas são privadas.", "perfil-publico-vazio"));
+    const url = new URL(window.location.href); url.searchParams.set("perfil", username); window.history.pushState({}, "", url);
     area.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (error) {
-    console.error("Erro ao abrir perfil público:", error);
-    carregando.textContent = error.message || "Não foi possível carregar este perfil.";
+  } catch (e) {
+    c.textContent = e.message || "Erro.";
   }
 }
 
 async function carregarResumoMeuPerfil() {
   if (!usuarioAtual || usuarioAtual.tipo !== "usuario") return;
-  const nomePerfil = $("nomePerfil");
-  if (!nomePerfil) return;
-
-  const resumoExistente = $("resumoMeuPerfil");
-  if (resumoExistente) resumoExistente.remove();
-
+  const n = $("nomePerfil"); if (!n) return;
+  const r = $("resumoMeuPerfil"); if (r) r.remove();
   try {
-    const username = String(usuarioAtual.username || "").replace(/^@/, "").trim();
-    const [respostaPerfil, respostaFigurinhas] = await Promise.all([
-      api(`/api/perfil/${encodeURIComponent(username)}`),
-      api("/api/minhas-figurinhas")
-    ]);
-
-    if (!respostaPerfil.perfil) return;
-
-    const figurinhas = Array.isArray(respostaFigurinhas) ? respostaFigurinhas : respostaFigurinhas.figurinhas || [];
-    const aprovadas = figurinhas.filter(f => f.status === "approved");
-
-    const resumo = criarResumoPerfil(respostaPerfil.perfil, aprovadas.length);
-    resumo.id = "resumoMeuPerfil";
-    nomePerfil.insertAdjacentElement("afterend", resumo);
-  } catch (error) {
-    console.error("Erro ao carregar resumo do perfil:", error);
-  }
+    const u = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+    const [rp, rf] = await Promise.all([api(`/api/perfil/${encodeURIComponent(u)}`), api("/api/minhas-figurinhas")]);
+    if (!rp.perfil) return;
+    const f = Array.isArray(rf) ? rf : rf.figurinhas || [];
+    const a = f.filter(i => i.status === "approved");
+    const r2 = criarResumoPerfil(rp.perfil, a.length);
+    r2.id = "resumoMeuPerfil";
+    n.insertAdjacentElement("afterend", r2);
+  } catch {}
 }
 
-// ---------- ESTILO DO BOTÃO DE SOM E DURAÇÃO ----------
+// ---------- ESTILO DO BOTÃO DE SOM ----------
 
 function adicionarEstiloBotaoSom() {
   if ($("estiloBotaoSom")) return;
-  const estilo = document.createElement("style");
-  estilo.id = "estiloBotaoSom";
-  estilo.textContent = `
-.figurinha-midia { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 14px; background: #080b12; }
-.figurinha-midia video { width: 100%; height: 100%; display: block; object-fit: cover; background: #080b12; }
-.botao-som-figurinha { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: 66px; height: 66px; padding: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); transition: transform .18s ease, background .18s ease; }
-.botao-som-figurinha:active { transform: scale(.91); }
-.botao-som-figurinha svg { width: 65%; height: 65%; display: block; }
-.botao-som-figurinha.tocando { background: rgba(0,0,0,.88); box-shadow: 0 0 15px rgba(80,228,220,.25); }
-.duracao-figurinha { display: block; width: 100%; margin-top: 8px; margin-bottom: 4px; text-align: right; color: #aeb7c4; font-size: 17px; font-weight: 400; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.figurinha-midia video::-webkit-media-controls { display: none !important; }
-@media (max-width: 480px) {
-  .botao-som-figurinha { width: 60px; height: 60px; right: 10px; bottom: 10px; }
-  .duracao-figurinha { font-size: 16px; }
-}
-`;
-  document.head.appendChild(estilo);
+  const s = document.createElement("style");
+  s.id = "estiloBotaoSom";
+  s.textContent = `.figurinha-midia{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:14px;background:#080b12}.figurinha-midia video{width:100%;height:100%;display:block;object-fit:cover;background:#080b12}.botao-som-figurinha{position:absolute;right:12px;bottom:12px;z-index:5;width:66px;height:66px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);transition:transform .18s ease,background .18s ease}.botao-som-figurinha:active{transform:scale(.91)}.botao-som-figurinha svg{width:65%;height:65%;display:block}.botao-som-figurinha.tocando{background:rgba(0,0,0,.88);box-shadow:0 0 15px rgba(80,228,220,.25)}.duracao-figurinha{display:block;width:100%;margin-top:8px;margin-bottom:4px;text-align:right;color:#aeb7c4;font-size:17px;font-weight:400;line-height:1.3;font-variant-numeric:tabular-nums}.figurinha-midia video::-webkit-media-controls{display:none !important}@media(max-width:480px){.botao-som-figurinha{width:60px;height:60px;right:10px;bottom:10px}.duracao-figurinha{font-size:16px}}`;
+  document.head.appendChild(s);
 }
 
-// ---------- FORMATAÇÃO DA DURAÇÃO ----------
+// ---------- FORMATAÇÃO ----------
 
-function formatarDuracaoVideo(segundos) {
-  if (!Number.isFinite(segundos) || segundos < 0) return "";
-  return `${segundos.toFixed(1).replace(".", ",")} s`;
+function formatarDuracaoVideo(s) {
+  return (!Number.isFinite(s) || s < 0) ? "" : `${s.toFixed(1).replace(".", ",")} s`;
 }
-
-function formatarTempoTrecho(segundos) {
-  const valor = Math.max(0, Number(segundos) || 0);
-  const minutos = Math.floor(valor / 60);
-  const restante = valor - minutos * 60;
-  return `${minutos}:${restante.toFixed(2).padStart(5, "0")}`;
+function formatarTempoTrecho(s) {
+  const v = Math.max(0, Number(s) || 0);
+  const m = Math.floor(v / 60);
+  const r = v - m * 60;
+  return `${m}:${r.toFixed(2).padStart(5, "0")}`;
 }
 
 function criarIndicadorDuracao(video) {
-  const indicador = document.createElement("span");
-  indicador.className = "duracao-figurinha";
-  indicador.textContent = "Carregando...";
-  indicador.setAttribute("aria-label", "Duração do vídeo");
-
-  function atualizarDuracao() {
-    if (Number.isFinite(video.duration) && video.duration > 0) indicador.textContent = formatarDuracaoVideo(video.duration);
-    else indicador.textContent = "";
-  }
-
-  video.addEventListener("loadedmetadata", atualizarDuracao);
-  video.addEventListener("durationchange", atualizarDuracao);
-  if (video.readyState >= 1) atualizarDuracao();
-  return indicador;
+  const i = document.createElement("span");
+  i.className = "duracao-figurinha"; i.textContent = "Carregando...";
+  const a = () => {
+    if (Number.isFinite(video.duration) && video.duration > 0) i.textContent = formatarDuracaoVideo(video.duration);
+    else i.textContent = "";
+  };
+  video.addEventListener("loadedmetadata", a);
+  video.addEventListener("durationchange", a);
+  if (video.readyState >= 1) a();
+  return i;
 }
 
-// ---------- CONTROLES DO TRECHO ----------
+// ---------- TRECHO ----------
 
 function obterDuracaoMaximaTrecho() {
   if (!duracaoOriginal || duracaoOriginal <= 0) return 1;
@@ -296,55 +203,42 @@ function obterDuracaoMaximaTrecho() {
 }
 
 function atualizarControlesTrecho() {
-  const inicio = $("inicioTrecho");
-  const duracao = $("duracaoTrecho");
-  const textoInicio = $("textoInicioTrecho");
-  const textoDuracao = $("textoDuracaoTrecho");
-  const maximo = obterDuracaoMaximaTrecho();
-
-  if (inicio) { inicio.min = "0"; inicio.max = String(Math.max(0, duracaoOriginal - 1)); inicio.step = "0.1"; inicio.value = String(inicioTrecho); }
-  if (duracao) { duracao.min = "1"; duracao.max = String(maximo); duracao.step = "0.1"; duracao.value = String(duracaoTrecho); duracao.disabled = !duracaoOriginal || duracaoOriginal < 1; }
-  if (textoInicio) textoInicio.textContent = `Início de ${formatarTempoTrecho(inicioTrecho)} de ${formatarDuracaoVideo(duracaoOriginal)}`;
-  if (textoDuracao) textoDuracao.textContent = `Duração de ${formatarDuracaoVideo(duracaoTrecho)} (máximo: ${formatarDuracaoVideo(maximo)})`;
+  const ini = $("inicioTrecho"), dur = $("duracaoTrecho"), tI = $("textoInicioTrecho"), tD = $("textoDuracaoTrecho");
+  const mx = obterDuracaoMaximaTrecho();
+  if (ini) { ini.min = "0"; ini.max = String(Math.max(0, duracaoOriginal - 1)); ini.step = "0.1"; ini.value = String(inicioTrecho); }
+  if (dur) { dur.min = "1"; dur.max = String(mx); dur.step = "0.1"; dur.value = String(duracaoTrecho); dur.disabled = !duracaoOriginal || duracaoOriginal < 1; }
+  if (tI) tI.textContent = `Início de ${formatarTempoTrecho(inicioTrecho)} de ${formatarDuracaoVideo(duracaoOriginal)}`;
+  if (tD) tD.textContent = `Duração de ${formatarDuracaoVideo(duracaoTrecho)} (máx: ${formatarDuracaoVideo(mx)})`;
 }
 
-function alterarInicioTrecho(valor) {
-  const novoInicio = Number(valor);
-  if (!Number.isFinite(novoInicio)) return;
-  const limite = Math.max(0, duracaoOriginal - 1);
-  inicioTrecho = Math.max(0, Math.min(limite, novoInicio));
+function alterarInicioTrecho(v) {
+  const n = Number(v); if (!Number.isFinite(n)) return;
+  inicioTrecho = Math.max(0, Math.min(Math.max(0, duracaoOriginal - 1), n));
   atualizarControlesTrecho();
-  const video = $("videoPrevia");
-  if (video && Number.isFinite(video.duration)) {
-    video.pause();
-    video.currentTime = inicioTrecho;
-    atualizarBotaoReproducaoPrevia();
-  }
+  const vd = $("videoPrevia");
+  if (vd && Number.isFinite(vd.duration)) { vd.pause(); vd.currentTime = inicioTrecho; atualizarBotaoReproducaoPrevia(); }
 }
 
-function alterarDuracaoTrecho(valor) {
-  const novaDuracao = Number(valor);
-  const maximo = obterDuracaoMaximaTrecho();
-  if (!Number.isFinite(novaDuracao) || !duracaoOriginal) return;
-  duracaoTrecho = Math.max(1, Math.min(maximo, novaDuracao));
+function alterarDuracaoTrecho(v) {
+  const n = Number(v); const mx = obterDuracaoMaximaTrecho();
+  if (!Number.isFinite(n) || !duracaoOriginal) return;
+  duracaoTrecho = Math.max(1, Math.min(mx, n));
   if (inicioTrecho + duracaoTrecho > duracaoOriginal) inicioTrecho = Math.max(0, duracaoOriginal - duracaoTrecho);
   atualizarControlesTrecho();
-  const video = $("videoPrevia");
-  if (video && !video.paused) { video.pause(); atualizarBotaoReproducaoPrevia(); }
+  const vd = $("videoPrevia");
+  if (vd && !vd.paused) { vd.pause(); atualizarBotaoReproducaoPrevia(); }
 }
 
 function atualizarBotaoReproducaoPrevia() {
-  const video = $("videoPrevia");
-  const botao = $("btnPausarPrevia");
-  if (!video || !botao) return;
-  botao.textContent = video.paused ? "Tocar" : "Pausar";
+  const vd = $("videoPrevia"), b = $("btnPausarPrevia");
+  if (!vd || !b) return;
+  b.textContent = vd.paused ? "Tocar" : "Pausar";
 }
 
 function atualizarBotaoSomPrevia() {
-  const botao = $("btnSomPrevia");
-  const video = $("videoPrevia");
-  if (botao) botao.textContent = somPreviaAtivado ? "Tirar som" : "Ouvir Som";
-  if (video) { video.muted = !somPreviaAtivado; video.volume = 1; }
+  const b = $("btnSomPrevia"), vd = $("videoPrevia");
+  if (b) b.textContent = somPreviaAtivado ? "Tirar som" : "Ouvir Som";
+  if (vd) { vd.muted = !somPreviaAtivado; vd.volume = 1; }
 }
 
 function alternarSomPrevia() {
@@ -353,191 +247,120 @@ function alternarSomPrevia() {
 }
 
 async function alternarReproducaoPrevia() {
-  const video = $("videoPrevia");
-  if (!video || !tokenVideo) return;
-
-  if (video.paused) {
-    const limite = inicioTrecho + duracaoTrecho;
-    if (video.currentTime < inicioTrecho || video.currentTime >= limite - 0.05) video.currentTime = inicioTrecho;
-    video.muted = !somPreviaAtivado;
-    video.volume = 1;
-    try { await video.play(); } catch (error) { mensagem("mensagemEditor", "Não foi possível reproduzir.", true); }
-  } else {
-    video.pause();
-  }
+  const vd = $("videoPrevia");
+  if (!vd || !tokenVideo) return;
+  if (vd.paused) {
+    const lim = inicioTrecho + duracaoTrecho;
+    if (vd.currentTime < inicioTrecho || vd.currentTime >= lim - 0.05) vd.currentTime = inicioTrecho;
+    vd.muted = !somPreviaAtivado; vd.volume = 1;
+    try { await vd.play(); } catch { mensagem("mensagemEditor", "Não foi possível.", true); }
+  } else vd.pause();
   atualizarBotaoReproducaoPrevia();
 }
 
 function configurarTrechoVideo() {
-  const video = $("videoPrevia");
-  if (!video) return;
-
-  video.addEventListener("loadedmetadata", () => {
-    if (Number.isFinite(video.duration) && video.duration > 0) {
-      duracaoOriginal = video.duration;
+  const vd = $("videoPrevia"); if (!vd) return;
+  vd.addEventListener("loadedmetadata", () => {
+    if (Number.isFinite(vd.duration) && vd.duration > 0) {
+      duracaoOriginal = vd.duration;
       inicioTrecho = 0;
       duracaoTrecho = Math.min(25, duracaoOriginal);
       if (duracaoTrecho < 1) duracaoTrecho = duracaoOriginal;
-
-      video.currentTime = 0;
-      video.muted = !somPreviaAtivado;
-      video.volume = 1;
-      atualizarControlesTrecho();
-      atualizarBotaoReproducaoPrevia();
-      atualizarBotaoSomPrevia();
+      vd.currentTime = 0; vd.muted = !somPreviaAtivado; vd.volume = 1;
+      atualizarControlesTrecho(); atualizarBotaoReproducaoPrevia(); atualizarBotaoSomPrevia();
     }
   });
-
-  video.addEventListener("timeupdate", () => {
-    if (!tokenVideo || video.paused) return;
-    const limite = inicioTrecho + duracaoTrecho;
-    if (video.currentTime >= limite) {
-      video.pause();
-      video.currentTime = inicioTrecho;
-      atualizarBotaoReproducaoPrevia();
-    }
+  vd.addEventListener("timeupdate", () => {
+    if (!tokenVideo || vd.paused) return;
+    if (vd.currentTime >= inicioTrecho + duracaoTrecho) { vd.pause(); vd.currentTime = inicioTrecho; atualizarBotaoReproducaoPrevia(); }
   });
-
-  video.addEventListener("play", atualizarBotaoReproducaoPrevia);
-  video.addEventListener("pause", atualizarBotaoReproducaoPrevia);
+  vd.addEventListener("play", atualizarBotaoReproducaoPrevia);
+  vd.addEventListener("pause", atualizarBotaoReproducaoPrevia);
 }
 
 // ---------- API ----------
 
-async function api(url, options = {}) {
-  const config = { ...options, headers: { ...(options.headers || {}) } };
-  if (config.body && typeof config.body !== "string" && !(config.body instanceof FormData)) {
-    config.headers["Content-Type"] = "application/json";
-    config.body = JSON.stringify(config.body);
+async function api(url, opt = {}) {
+  const c = { ...opt, headers: { ...(opt.headers || {}) } };
+  if (c.body && typeof c.body !== "string" && !(c.body instanceof FormData)) {
+    c.headers["Content-Type"] = "application/json"; c.body = JSON.stringify(c.body);
   }
-  const response = await fetch(url, config);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.erro || data.error || "Ocorreu um erro.");
-  return data;
+  const r = await fetch(url, c);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || d.error || "Erro.");
+  return d;
 }
 
-function mensagem(id, texto, erro = false) {
-  const elemento = $(id);
-  if (!elemento) return;
-  elemento.textContent = texto;
-  elemento.style.color = erro ? "#ff6b6b" : "#65d69a";
+function mensagem(id, txt, err = false) {
+  const e = $(id); if (!e) return;
+  e.textContent = txt; e.style.color = err ? "#ff6b6b" : "#65d69a";
 }
 
-// ---------- VISIBILIDADE DO BOTÃO MODERADOR ----------
+// ---------- VISIBILIDADE ----------
 
 function atualizarBotaoModerador() {
-  const botao = $("btnModerador");
-  if (!botao) return;
-  const autorizado = usuarioAtual?.tipo === "moderador";
-  botao.style.setProperty("display", autorizado ? "inline-block" : "none", "important");
+  const b = $("btnModerador"); if (!b) return;
+  b.style.setProperty("display", usuarioAtual?.tipo === "moderador" ? "inline-block" : "none", "important");
 }
 
 function atualizarBotoesConta() {
-  const btnEntrar = $("btnEntrar");
-  const linkPerfil = $("linkPerfil");
-  const areaNotificacoes = $("areaNotificacoes");
-  const logado = Boolean(usuarioAtual);
-
-  if (btnEntrar) btnEntrar.style.setProperty("display", logado ? "none" : "inline-block", "important");
-
-  if (linkPerfil) {
-    const mostrarPerfil = logado && usuarioAtual.tipo === "usuario";
-    linkPerfil.hidden = !mostrarPerfil;
-  }
-
-  if (areaNotificacoes) {
-    const mostrarNotificacoes = logado && usuarioAtual.tipo === "usuario";
-    areaNotificacoes.hidden = !mostrarNotificacoes;
-  }
+  const e = $("btnEntrar"), p = $("linkPerfil"), n = $("areaNotificacoes");
+  const l = Boolean(usuarioAtual);
+  if (e) e.style.setProperty("display", l ? "none" : "inline-block", "important");
+  if (p) p.hidden = !(l && usuarioAtual.tipo === "usuario");
+  if (n) n.hidden = !(l && usuarioAtual.tipo === "usuario");
 }
 
 // ---------- PAINÉIS ----------
 
 function abrirPainel(id) {
-  const elemento = $(id);
-  if (!elemento) return;
-  elemento.hidden = false;
-  if (elemento.classList.contains("painel")) {
-    elemento.style.setProperty("display", "flex", "important");
-    elemento.style.visibility = "visible";
-    elemento.style.opacity = "1";
-  }
-  elemento.setAttribute("aria-hidden", "false");
+  const e = $(id); if (!e) return;
+  e.hidden = false;
+  if (e.classList.contains("painel")) { e.style.setProperty("display", "flex", "important"); e.style.visibility = "visible"; e.style.opacity = "1"; }
+  e.setAttribute("aria-hidden", "false");
 }
 
 function fecharPainel(id) {
-  const elemento = $(id);
-  if (!elemento) return;
-  elemento.hidden = true;
-  elemento.removeAttribute("aria-hidden");
-  if (elemento.classList.contains("painel")) {
-    elemento.style.removeProperty("display");
-    elemento.style.removeProperty("visibility");
-    elemento.style.removeProperty("opacity");
-  }
+  const e = $(id); if (!e) return;
+  e.hidden = true; e.removeAttribute("aria-hidden");
+  if (e.classList.contains("painel")) { e.style.removeProperty("display"); e.style.removeProperty("visibility"); e.style.removeProperty("opacity"); }
 }
 
 // ---------- CONTA ----------
 
 function atualizarConta() {
-  const titulo = $("tituloConta");
-  const botao = $("enviarConta");
-  const trocar = $("trocarConta");
-
-  if (titulo) titulo.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
-  if (botao) botao.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
-
-  if (trocar) {
-    trocar.replaceChildren(document.createTextNode(modoConta === "login" ? "Não tem conta? " : "Já tem conta? "));
-    const alternar = document.createElement("button");
-    alternar.type = "button";
-    alternar.textContent = modoConta === "login" ? "Criar conta" : "Entrar";
-    alternar.addEventListener("click", () => {
-      modoConta = modoConta === "login" ? "cadastro" : "login";
-      mensagem("mensagemConta", "");
-      atualizarConta();
-    });
-    trocar.appendChild(alternar);
+  const t = $("tituloConta"), b = $("enviarConta"), tr = $("trocarConta");
+  if (t) t.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
+  if (b) b.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
+  if (tr) {
+    tr.replaceChildren(document.createTextNode(modoConta === "login" ? "Não tem conta? " : "Já tem conta? "));
+    const a = document.createElement("button");
+    a.type = "button"; a.textContent = modoConta === "login" ? "Criar conta" : "Entrar";
+    a.addEventListener("click", () => { modoConta = modoConta === "login" ? "cadastro" : "login"; mensagem("mensagemConta", ""); atualizarConta(); });
+    tr.appendChild(a);
   }
 }
 
-// ---------- MOSTRAR E OCULTAR SENHA DA CONTA ----------
-
 function criarBotaoMostrarSenhaConta() {
-  const senha = $("password");
-  if (!senha || $("mostrarSenhaConta")) return;
-
-  const botao = document.createElement("button");
-  botao.id = "mostrarSenhaConta";
-  botao.type = "button";
-  botao.textContent = "Mostrar senha";
-  botao.setAttribute("aria-pressed", "false");
-  botao.style.display = "block";
-  botao.style.marginTop = "8px";
-  botao.style.cursor = "pointer";
-
-  botao.addEventListener("click", () => {
-    const mostrar = senha.type === "password";
-    senha.type = mostrar ? "text" : "password";
-    botao.textContent = mostrar ? "Parar de mostrar senha" : "Mostrar senha";
-    botao.setAttribute("aria-pressed", String(mostrar));
+  const s = $("password"); if (!s || $("mostrarSenhaConta")) return;
+  const b = document.createElement("button");
+  b.id = "mostrarSenhaConta"; b.type = "button"; b.textContent = "Mostrar senha"; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => {
+    const m = s.type === "password";
+    s.type = m ? "text" : "password";
+    b.textContent = m ? "Parar de mostrar" : "Mostrar senha";
+    b.setAttribute("aria-pressed", String(m));
   });
-
-  senha.insertAdjacentElement("afterend", botao);
+  s.insertAdjacentElement("afterend", b);
 }
 
 // ---------- CARREGAR USUÁRIO ----------
 
 async function carregarUsuario() {
   try {
-    const data = await api("/api/eu");
-    usuarioAtual = data.usuario || null;
-
-    atualizarBotaoModerador();
-    atualizarVisibilidadeNotificacoes();
-    atualizarBotoesConta();
-    atualizarInterfacePerfil();
-
+    const d = await api("/api/eu");
+    usuarioAtual = d.usuario || null;
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); atualizarInterfacePerfil();
     if (!usuarioAtual) return;
 
     if (usuarioAtual.tipo === "moderador") {
@@ -548,40 +371,28 @@ async function carregarUsuario() {
       await carregarHistoricoModeracao();
       return;
     }
-
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
-
     await carregarResumoMeuPerfil();
     await carregarMinhasFigurinhas();
     await carregarNotificacoes();
-  } catch (error) {
-    console.error("Erro ao carregar usuário:", error);
+  } catch (e) {
     usuarioAtual = null;
-    atualizarBotaoModerador();
-    atualizarVisibilidadeNotificacoes();
-    atualizarBotoesConta();
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
   }
 }
 
 function atualizarInterfacePerfil() {
   if (!usuarioAtual) return;
-
-  if ($("nomePerfil")) {
-    const nomeMostrar = usuarioAtual.nome_exibicao || formatarNomeUsuario(usuarioAtual.username);
-    $("nomePerfil").textContent = nomeMostrar;
-  }
-
-  const avatar = $("avatarUsuario");
-  if (avatar) {
+  if ($("nomePerfil")) $("nomePerfil").textContent = usuarioAtual.nome_exibicao || formatarNomeUsuario(usuarioAtual.username);
+  const a = $("avatarUsuario");
+  if (a) {
     if (usuarioAtual.foto_perfil) {
-      avatar.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
-      avatar.style.backgroundSize = "cover";
-      avatar.style.backgroundPosition = "center";
-      avatar.textContent = "";
+      a.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
+      a.style.backgroundSize = "cover"; a.style.backgroundPosition = "center"; a.textContent = "";
     } else {
-      avatar.style.backgroundImage = "none";
-      const nomeLimpo = String(usuarioAtual.username || "").replace(/^@/, "").trim();
-      avatar.textContent = nomeLimpo ? nomeLimpo.charAt(0).toUpperCase() : "?";
+      a.style.backgroundImage = "none";
+      const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+      a.textContent = n ? n.charAt(0).toUpperCase() : "?";
     }
   }
 }
@@ -592,690 +403,472 @@ $("btnEditarPerfil")?.addEventListener("click", () => {
   if (!usuarioAtual) return;
   $("nomeExibicao").value = usuarioAtual.nome_exibicao || "";
   $("usernameExibicao").value = usuarioAtual.username || "";
-  const avatarEditar = $("avatarEditar");
-  const nomeLimpo = String(usuarioAtual.username || "").replace(/^@/, "").trim();
-
+  const ae = $("avatarEditar");
+  const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
   if (usuarioAtual.foto_perfil) {
-    avatarEditar.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
-    avatarEditar.style.backgroundSize = "cover";
-    avatarEditar.style.backgroundPosition = "center";
-    avatarEditar.textContent = "";
+    ae.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
+    ae.style.backgroundSize = "cover"; ae.style.backgroundPosition = "center"; ae.textContent = "";
   } else {
-    avatarEditar.style.backgroundImage = "none";
-    avatarEditar.textContent = nomeLimpo ? nomeLimpo.charAt(0).toUpperCase() : "?";
+    ae.style.backgroundImage = "none"; ae.textContent = n ? n.charAt(0).toUpperCase() : "?";
   }
-
-  fotoBase64Temp = null;
-  fecharPainel("perfil");
-  abrirPainel("editarPerfil");
+  fotoBase64Temp = null; fecharPainel("perfil"); abrirPainel("editarPerfil");
 });
 
-$("inputFoto")?.addEventListener("change", (event) => {
-  const arquivo = event.target.files[0];
-  if (!arquivo) return;
-
-  if (arquivo.size > 2 * 1024 * 1024) {
-    alert("A imagem é muito grande. Escolha uma foto de até 2MB.");
-    event.target.value = "";
-    return;
-  }
-
-  const leitor = new FileReader();
-  leitor.onload = (e) => {
-    fotoBase64Temp = e.target.result;
-    const avatarEditar = $("avatarEditar");
-    avatarEditar.style.backgroundImage = `url(${fotoBase64Temp})`;
-    avatarEditar.style.backgroundSize = "cover";
-    avatarEditar.style.backgroundPosition = "center";
-    avatarEditar.textContent = "";
+$("inputFoto")?.addEventListener("change", (e) => {
+  const a = e.target.files[0]; if (!a) return;
+  if (a.size > 2 * 1024 * 1024) { alert("Máx 2MB."); e.target.value = ""; return; }
+  const l = new FileReader();
+  l.onload = (ev) => {
+    fotoBase64Temp = ev.target.result;
+    const ae = $("avatarEditar");
+    ae.style.backgroundImage = `url(${fotoBase64Temp})`;
+    ae.style.backgroundSize = "cover"; ae.style.backgroundPosition = "center"; ae.textContent = "";
   };
-  leitor.readAsDataURL(arquivo);
+  l.readAsDataURL(a);
 });
 
 $("cancelarEditarPerfil")?.addEventListener("click", () => { fecharPainel("editarPerfil"); abrirPainel("perfil"); });
 $("fecharEditarPerfil")?.addEventListener("click", () => { fecharPainel("editarPerfil"); abrirPainel("perfil"); });
 
-$("formEditarPerfil")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const botao = $("salvarPerfil");
-  const nomeExibicao = $("nomeExibicao").value.trim();
-  const usernameNovo = $("usernameExibicao").value.replace(/^@/, "").trim();
-
-  if (!usernameNovo) { alert("O nome de usuário não pode ficar vazio."); return; }
-
-  botao.disabled = true;
-  botao.textContent = "Salvando...";
-
+$("formEditarPerfil")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = $("salvarPerfil"), ne = $("nomeExibicao").value.trim(), un = $("usernameExibicao").value.replace(/^@/, "").trim();
+  if (!un) { alert("Username vazio."); return; }
+  b.disabled = true; b.textContent = "Salvando...";
   try {
-    const resposta = await api("/api/perfil/editar", {
-      method: "POST",
-      body: { nome_exibicao: nomeExibicao, username: usernameNovo, foto_perfil: fotoBase64Temp }
-    });
-    usuarioAtual = resposta.usuario;
-    atualizarInterfacePerfil();
-    fecharPainel("editarPerfil");
-    abrirPainel("perfil");
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    botao.disabled = false;
-    botao.textContent = "Salvar";
-  }
+    const r = await api("/api/perfil/editar", { method: "POST", body: { nome_exibicao: ne, username: un, foto_perfil: fotoBase64Temp } });
+    usuarioAtual = r.usuario; atualizarInterfacePerfil(); fecharPainel("editarPerfil"); abrirPainel("perfil");
+  } catch (err) { alert(err.message); }
+  finally { b.disabled = false; b.textContent = "Salvar"; }
 });
 
-// ---------- LOGIN E CADASTRO ----------
+// ---------- LOGIN / CADASTRO ----------
 
-async function entrarOuCadastrar(event) {
-  event.preventDefault();
-  const username = $("username")?.value.trim();
-  const password = $("password")?.value;
-
-  if (!username || !password) { mensagem("mensagemConta", "Preencha todos os campos.", true); return; }
-  const botao = $("enviarConta");
-
-  if (botao) { botao.disabled = true; botao.textContent = "Aguarde..."; }
-
+async function entrarOuCadastrar(e) {
+  e.preventDefault();
+  const u = $("username")?.value.trim(), p = $("password")?.value;
+  if (!u || !p) { mensagem("mensagemConta", "Preencha tudo.", true); return; }
+  const b = $("enviarConta");
+  if (b) { b.disabled = true; b.textContent = "Aguarde..."; }
   try {
     if (modoConta === "login") {
-      await api("/api/login", { method: "POST", body: { username, password } });
-      await carregarUsuario();
-      atualizarBotoesConta();
-      if (usuarioAtual?.tipo !== "moderador") {
-        fecharPainel("areaConta");
-        abrirPainel("perfil");
-      }
+      await api("/api/login", { method: "POST", body: { username: u, password: p } });
+      await carregarUsuario(); atualizarBotoesConta();
+      if (usuarioAtual?.tipo !== "moderador") { fecharPainel("areaConta"); abrirPainel("perfil"); }
     } else {
-      await api("/api/cadastro", { method: "POST", body: { username, password } });
-      mensagem("mensagemConta", "Conta criada! Faça login para continuar.");
-      modoConta = "login";
-      atualizarConta();
+      await api("/api/cadastro", { method: "POST", body: { username: u, password: p } });
+      mensagem("mensagemConta", "Criada! Faça login.");
+      modoConta = "login"; atualizarConta();
     }
-  } catch (error) {
-    mensagem("mensagemConta", error.message, true);
-  } finally {
-    if (botao) { botao.disabled = false; botao.textContent = modoConta === "login" ? "Entrar" : "Criar conta"; }
-  }
+  } catch (err) { mensagem("mensagemConta", err.message, true); }
+  finally { if (b) { b.disabled = false; b.textContent = modoConta === "login" ? "Entrar" : "Criar conta"; } }
 }
 
 // ---------- LOGIN MODERADOR ----------
 
-async function loginModerador(event) {
-  event.preventDefault();
-  const password = $("senhaModerador")?.value;
-
-  if (!password) { mensagem("mensagemModerador", "Digite a senha.", true); return; }
-
-  const botao = $("formModerador")?.querySelector("button[type='submit']");
-  if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
-
+async function loginModerador(e) {
+  e.preventDefault();
+  const p = $("senhaModerador")?.value;
+  if (!p) { mensagem("mensagemModerador", "Digite a senha.", true); return; }
+  const b = $("formModerador")?.querySelector("button[type='submit']");
+  if (b) { b.disabled = true; b.textContent = "Verificando..."; }
   try {
-    await api("/api/moderador/login", { method: "POST", body: { password } });
-    const data = await api("/api/eu");
-
-    if (data.usuario?.tipo !== "moderador") throw new Error("Sessão não reconhecida.");
-
-    usuarioAtual = data.usuario;
-    atualizarBotaoModerador();
-    atualizarVisibilidadeNotificacoes();
-    atualizarBotoesConta();
-
+    await api("/api/moderador/login", { method: "POST", body: { password: p } });
+    const d = await api("/api/eu");
+    if (d.usuario?.tipo !== "moderador") throw new Error("Sessão inválida.");
+    usuarioAtual = d.usuario;
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
     if ($("formModerador")) $("formModerador").hidden = true;
     if ($("painelPendentes")) $("painelPendentes").hidden = false;
-
-    mensagem("mensagemModerador", "Login de moderador realizado!");
+    mensagem("mensagemModerador", "Logado!");
     await carregarPendentes();
     await carregarHistoricoModeracao();
-  } catch (error) {
-    mensagem("mensagemModerador", error.message, true);
-  } finally {
-    if (botao) { botao.disabled = false; botao.textContent = "Entrar na moderação"; }
-  }
+  } catch (err) { mensagem("mensagemModerador", err.message, true); }
+  finally { if (b) { b.disabled = false; b.textContent = "Entrar na moderação"; } }
 }
 
 // ---------- SAIR ----------
 
 async function sair() {
-  try {
-    await api("/api/logout", { method: "POST" });
-    location.reload();
-  } catch (error) { alert(error.message); }
+  try { await api("/api/logout", { method: "POST" }); location.reload(); }
+  catch (e) { alert(e.message); }
 }
 
 // ---------- TEXTO ----------
 
-function criarTexto(texto, classe) {
-  const elemento = document.createElement("p");
-  elemento.textContent = texto;
-  if (classe) elemento.className = classe;
-  return elemento;
+function criarTexto(t, c) {
+  const e = document.createElement("p");
+  e.textContent = t; if (c) e.className = c;
+  return e;
 }
 
-// ---------- CONTROLE DE REPRODUÇÃO ----------
+// ---------- REPRODUÇÃO ----------
 
-function pararOutrosVideos(videoAtual) {
-  document.querySelectorAll(".video-figurinha-publica").forEach((video) => {
-    if (video !== videoAtual) {
-      video.pause();
-      video.currentTime = 0;
-      const botao = video.closest(".figurinha-midia")?.querySelector(".botao-som-figurinha");
-      botao?.classList.remove("tocando");
-      botao?.setAttribute("aria-pressed", "false");
-    }
+function pararOutrosVideos(v) {
+  document.querySelectorAll(".video-figurinha-publica").forEach(x => {
+    if (x !== v) { x.pause(); x.currentTime = 0; const b = x.closest(".figurinha-midia")?.querySelector(".botao-som-figurinha"); b?.classList.remove("tocando"); b?.setAttribute("aria-pressed", "false"); }
   });
 }
 
 function criarBotaoSom(video, titulo) {
-  const botao = document.createElement("button");
-  botao.type = "button";
-  botao.className = "botao-som-figurinha";
-  botao.setAttribute("aria-label", `Reproduzir vídeo: ${titulo}`);
-  botao.setAttribute("aria-pressed", "false");
-  botao.title = "Reproduzir vídeo com som";
-
-  botao.innerHTML = `
-<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M14 18H7V30H14L25 39V9L14 18Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M31 18C33.5 20 34.5 22.5 34.5 24C34.5 25.5 33.5 28 31 30" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/>
-  <path d="M36 13C40.5 16 42.5 20.5 42.5 24C42.5 27.5 40.5 32 36 35" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/>
-</svg>
-`;
-
-  botao.addEventListener("click", async () => {
-    const eVideoPrevia = video === $("videoPrevia");
-
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "botao-som-figurinha";
+  b.setAttribute("aria-label", `Reproduzir: ${titulo}`);
+  b.setAttribute("aria-pressed", "false"); b.title = "Reproduzir";
+  b.innerHTML = `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 18H7V30H14L25 39V9L14 18Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><path d="M31 18C33.5 20 34.5 22.5 34.5 24C34.5 25.5 33.5 28 31 30" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/><path d="M36 13C40.5 16 42.5 20.5 42.5 24C42.5 27.5 40.5 32 36 35" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/></svg>`;
+  b.addEventListener("click", async () => {
+    const ep = video === $("videoPrevia");
     if (video.paused) {
       pararOutrosVideos(video);
-      video.currentTime = 0;
-      video.muted = false;
-      video.volume = 1;
-
-      if (eVideoPrevia) { somPreviaAtivado = true; atualizarBotaoSomPrevia(); }
-
-      try {
-        await video.play();
-        botao.classList.add("tocando");
-        botao.setAttribute("aria-pressed", "true");
-        botao.title = "Parar e voltar ao início";
-      } catch (error) { console.error("Erro ao reproduzir:", error); }
+      video.currentTime = 0; video.muted = false; video.volume = 1;
+      if (ep) { somPreviaAtivado = true; atualizarBotaoSomPrevia(); }
+      try { await video.play(); b.classList.add("tocando"); b.setAttribute("aria-pressed", "true"); b.title = "Parar"; }
+      catch (e) { console.error(e); }
     } else {
-      video.pause();
-      video.currentTime = 0;
-      if (eVideoPrevia) { somPreviaAtivado = false; video.muted = true; atualizarBotaoSomPrevia(); }
-      botao.classList.remove("tocando");
-      botao.setAttribute("aria-pressed", "false");
-      botao.title = "Reproduzir vídeo com som";
+      video.pause(); video.currentTime = 0;
+      if (ep) { somPreviaAtivado = false; video.muted = true; atualizarBotaoSomPrevia(); }
+      b.classList.remove("tocando"); b.setAttribute("aria-pressed", "false"); b.title = "Reproduzir";
     }
   });
-
-  return botao;
+  return b;
 }
 
 // ---------- CARDS ----------
 
 function criarCard(figurinha, tipo = "publica") {
-  const card = document.createElement("article");
-  card.className = "figurinha-card card";
-  if (tipo === "moderacao") card.classList.add("card-moderacao");
+  const c = document.createElement("article");
+  c.className = "figurinha-card card";
+  if (tipo === "moderacao") c.classList.add("card-moderacao");
 
-  const titulo = document.createElement("h3");
-  titulo.textContent = figurinha.title || figurinha.nome || "Figurinha";
-
-  const videoUrl = figurinha.video_url || figurinha.video;
-  const imagemUrl = figurinha.image_url || figurinha.imagem;
-  const audioUrl = figurinha.audio_url || figurinha.audio;
+  const t = document.createElement("h3");
+  t.textContent = figurinha.title || figurinha.nome || "Figurinha";
+  const vU = figurinha.video_url || figurinha.video;
+  const iU = figurinha.image_url || figurinha.imagem;
+  const aU = figurinha.audio_url || figurinha.audio;
 
   if (tipo === "moderacao") {
-    card.appendChild(titulo);
-    if (videoUrl) {
-      const areaMidia = document.createElement("div");
-      areaMidia.className = "figurinha-midia";
-      const video = document.createElement("video");
-      video.src = videoUrl; video.playsInline = true; video.preload = "metadata"; video.controls = false; video.muted = false; video.volume = 1; video.poster = imagemUrl || ""; video.className = "video-figurinha-publica";
-      video.setAttribute("disablepictureinpicture", "");
-      video.setAttribute("controlslist", "nodownload noplaybackrate");
-      areaMidia.appendChild(video);
-      const botaoSom = criarBotaoSom(video, titulo.textContent);
-      areaMidia.appendChild(botaoSom);
-      card.appendChild(areaMidia);
-      const duracao = criarIndicadorDuracao(video);
-      card.appendChild(duracao);
-    } else if (audioUrl) {
-      if (imagemUrl) {
-        const imagem = document.createElement("img");
-        imagem.src = imagemUrl; imagem.alt = titulo.textContent; imagem.loading = "lazy"; imagem.style.width = "90px"; imagem.style.height = "90px"; imagem.style.objectFit = "contain"; imagem.style.display = "block"; imagem.style.margin = "10px auto";
-        card.appendChild(imagem);
-      }
-      const audio = document.createElement("audio");
-      audio.src = audioUrl; audio.controls = true; audio.preload = "none";
-      card.appendChild(audio);
-    } else if (imagemUrl) {
-      const imagem = document.createElement("img");
-      imagem.src = imagemUrl; imagem.alt = titulo.textContent; imagem.loading = "lazy"; imagem.style.width = "90px"; imagem.style.height = "90px"; imagem.style.objectFit = "contain"; imagem.style.display = "block"; imagem.style.margin = "10px auto";
-      card.appendChild(imagem);
-    }
-  } else if (videoUrl) {
-    card.appendChild(titulo);
-    const areaMidia = document.createElement("div");
-    areaMidia.className = "figurinha-midia";
-    const video = document.createElement("video");
-    video.src = videoUrl; video.playsInline = true; video.preload = "metadata"; video.controls = false; video.muted = false; video.volume = 1; video.poster = imagemUrl || ""; video.className = "video-figurinha-publica";
-    video.setAttribute("disablepictureinpicture", "");
-    video.setAttribute("controlslist", "nodownload noplaybackrate");
-    areaMidia.appendChild(video);
-    const botaoSom = criarBotaoSom(video, titulo.textContent);
-    areaMidia.appendChild(botaoSom);
-    card.appendChild(areaMidia);
-    const duracao = criarIndicadorDuracao(video);
-    card.appendChild(duracao);
+    c.appendChild(t);
+    if (vU) {
+      const am = document.createElement("div"); am.className = "figurinha-midia";
+      const v = document.createElement("video");
+      v.src = vU; v.playsInline = true; v.preload = "metadata"; v.controls = false; v.muted = false; v.volume = 1;
+      v.poster = iU || ""; v.className = "video-figurinha-publica";
+      v.setAttribute("disablepictureinpicture", ""); v.setAttribute("controlslist", "nodownload noplaybackrate");
+      am.appendChild(v);
+      am.appendChild(criarBotaoSom(v, t.textContent));
+      c.appendChild(am);
+      c.appendChild(criarIndicadorDuracao(v));
+    } else if (aU) {
+      if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = t.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
+      const a = document.createElement("audio"); a.src = aU; a.controls = true; c.appendChild(a);
+    } else if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = t.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
+  } else if (vU) {
+    c.appendChild(t);
+    const am = document.createElement("div"); am.className = "figurinha-midia";
+    const v = document.createElement("video");
+    v.src = vU; v.playsInline = true; v.preload = "metadata"; v.controls = false; v.muted = false; v.volume = 1;
+    v.poster = iU || ""; v.className = "video-figurinha-publica";
+    v.setAttribute("disablepictureinpicture", ""); v.setAttribute("controlslist", "nodownload noplaybackrate");
+    am.appendChild(v);
+    am.appendChild(criarBotaoSom(v, t.textContent));
+    c.appendChild(am);
+    c.appendChild(criarIndicadorDuracao(v));
   } else {
-    card.appendChild(titulo);
-    if (imagemUrl) {
-      const imagem = document.createElement("img");
-      imagem.src = imagemUrl; imagem.alt = titulo.textContent; imagem.loading = "lazy";
-      card.appendChild(imagem);
-    }
+    c.appendChild(t);
+    if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = t.textContent; c.appendChild(i); }
   }
 
   if (tipo === "minha") {
     if (figurinha.status === "approved") {
-      card.appendChild(criarTexto("aprovada", "status-aprovado"));
-      if (figurinha.channel_posted_at) card.appendChild(criarTexto("Publicada no canal do WhatsApp", "status-aprovado"));
+      c.appendChild(criarTexto("aprovada", "status-aprovado"));
+      if (figurinha.channel_posted_at) c.appendChild(criarTexto("Publicada no canal", "status-aprovado"));
     } else if (figurinha.status === "rejected") {
-      card.appendChild(criarTexto("recusada", "status-recusada"));
-      if (figurinha.rejection_reason) card.appendChild(criarTexto(`Motivo: ${figurinha.rejection_reason}`, "motivo-recusa"));
+      c.appendChild(criarTexto("recusada", "status-recusada"));
+      if (figurinha.rejection_reason) c.appendChild(criarTexto(`Motivo: ${figurinha.rejection_reason}`, "motivo-recusa"));
     } else {
-      card.appendChild(criarTexto("pendente", "status-pendente"));
+      c.appendChild(criarTexto("pendente", "status-pendente"));
     }
-
     if (figurinha.status === "approved" || figurinha.status === "rejected") {
       const apagar = document.createElement("button");
       apagar.type = "button"; apagar.textContent = "Apagar"; apagar.className = "botao-apagar-figurinha";
       apagar.addEventListener("click", async () => {
-        const confirmar = confirm("Tem certeza de que deseja apagar esta figurinha?");
-        if (!confirmar) return;
+        if (!confirm("Apagar esta figurinha?")) return;
         apagar.disabled = true; apagar.textContent = "Apagando...";
         try {
           await api(`/api/minhas-figurinhas/${encodeURIComponent(figurinha.id)}`, { method: "DELETE" });
           await carregarMinhasFigurinhas();
           await carregarNotificacoes();
           await carregarResumoMeuPerfil();
-        } catch (error) {
-          alert(error.message); apagar.disabled = false; apagar.textContent = "Apagar";
-        }
+        } catch (e) { alert(e.message); apagar.disabled = false; apagar.textContent = "Apagar"; }
       });
-      card.appendChild(apagar);
+      c.appendChild(apagar);
     }
   }
-  return card;
+
+  // NOVO: Botão "Apagar Figurinha" no painel do moderador
+  if (tipo === "moderacao" && (figurinha.status === "approved" || figurinha.status === "rejected")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "🗑️ Apagar Figurinha";
+    btn.className = "botao-apagar-figurinha";
+    btn.style.marginTop = "8px";
+    btn.addEventListener("click", async () => {
+      if (!confirm(`Apagar a figurinha "${figurinha.title}"?`)) return;
+      btn.disabled = true; btn.textContent = "Apagando...";
+      try {
+        await api(`/api/moderador/figurinhas/${encodeURIComponent(figurinha.id)}`, { method: "DELETE" });
+        await carregarHistoricoModeracao();
+      } catch (e) { alert(e.message); btn.disabled = false; btn.textContent = "🗑️ Apagar Figurinha"; }
+    });
+    c.appendChild(btn);
+  }
+
+  return c;
 }
 
-// ---------- FIGURINHAS PÚBLICAS ----------
+// ---------- FIGURINHAS ----------
 
 async function carregarFigurinhas() {
-  const lista = $("lista");
-  const vazio = $("vazio");
-  const contador = $("contador");
-  if (!lista) return;
-
+  const l = $("lista"), v = $("vazio"), c = $("contador");
+  if (!l) return;
   try {
-    const resposta = await api("/api/figurinhas");
-    const figurinhas = Array.isArray(resposta) ? resposta : resposta.figurinhas || [];
-    lista.replaceChildren();
-    if (contador) contador.textContent = `${figurinhas.length} figurinha(s)`;
-    if (vazio) vazio.hidden = figurinhas.length !== 0;
-    figurinhas.forEach(f => lista.appendChild(criarCard(f)));
+    const r = await api("/api/figurinhas");
+    const f = Array.isArray(r) ? r : r.figurinhas || [];
+    l.replaceChildren();
+    if (c) c.textContent = `${f.length} figurinha(s)`;
+    if (v) v.hidden = f.length !== 0;
+    f.forEach(i => l.appendChild(criarCard(i)));
     filtrarFigurinhas();
-  } catch (error) {
-    console.error(error);
-    if (contador) contador.textContent = "Erro ao carregar";
-  }
+  } catch (e) { console.error(e); if (c) c.textContent = "Erro"; }
 }
 
-// ---------- MINHAS FIGURINHAS ----------
-
 async function carregarMinhasFigurinhas() {
-  const lista = $("minhasFigurinhas");
-  if (!lista) return;
-
+  const l = $("minhasFigurinhas"); if (!l) return;
   try {
-    const resposta = await api("/api/minhas-figurinhas");
-    const figurinhas = Array.isArray(resposta) ? resposta : resposta.figurinhas || [];
-    lista.replaceChildren();
-
-    if (!figurinhas.length) { lista.textContent = "Você ainda não enviou figurinhas."; return; }
-    figurinhas.forEach(f => lista.appendChild(criarCard(f, "minha")));
-  } catch (error) {
-    console.error(error);
-    lista.textContent = error.message;
-  }
+    const r = await api("/api/minhas-figurinhas");
+    const f = Array.isArray(r) ? r : r.figurinhas || [];
+    l.replaceChildren();
+    if (!f.length) { l.textContent = "Nenhuma figurinha."; return; }
+    f.forEach(i => l.appendChild(criarCard(i, "minha")));
+  } catch (e) { l.textContent = e.message; }
 }
 
 // ---------- NOTIFICAÇÕES ----------
 
 function atualizarVisibilidadeNotificacoes() {
-  const area = $("areaNotificacoes");
-  if (!area) return;
-  const mostrar = usuarioAtual && usuarioAtual.tipo === "usuario";
-  area.hidden = !mostrar;
-  if (!mostrar) fecharPainel("painelNotificacoes");
+  const a = $("areaNotificacoes"); if (!a) return;
+  const m = usuarioAtual && usuarioAtual.tipo === "usuario";
+  a.hidden = !m;
+  if (!m) fecharPainel("painelNotificacoes");
 }
 
 function atualizarContadorNotificacoes() {
-  const contador = $("contadorNotificacoes");
-  if (!contador) return;
-  const naoLidas = notificacoesCarregadas.filter(n => !n.notification_seen_at).length;
-  contador.textContent = naoLidas > 99 ? "99+" : String(naoLidas);
-  contador.hidden = naoLidas === 0;
+  const c = $("contadorNotificacoes"); if (!c) return;
+  const n = notificacoesCarregadas.filter(x => !x.notification_seen_at).length;
+  c.textContent = n > 99 ? "99+" : String(n);
+  c.hidden = n === 0;
 }
 
 function mostrarListaNotificacoes() {
-  const lista = $("listaNotificacoes");
-  if (!lista) return;
-  lista.replaceChildren();
+  const l = $("listaNotificacoes"); if (!l) return;
+  l.replaceChildren();
+  if (!notificacoesCarregadas.length) { l.appendChild(criarTexto("Nenhuma notificação.", "notificacoes-vazias")); return; }
 
-  if (!notificacoesCarregadas.length) {
-    lista.appendChild(criarTexto("Você ainda não tem notificações.", "notificacoes-vazias"));
-    return;
-  }
-
-  notificacoesCarregadas.forEach((notificacao) => {
-    const item = document.createElement("article");
-    item.className = "notificacao-item";
-    const publicada = Boolean(notificacao.channel_posted_at);
-    const aprovada = notificacao.status === "approved";
-    item.classList.add(publicada || aprovada ? "aprovada" : "recusada");
-
-    const titulo = document.createElement("strong");
-    if (publicada) titulo.textContent = "Figurinha publicada no canal! 🎉";
-    else if (aprovada) titulo.textContent = "Figurinha aprovada!";
-    else titulo.textContent = "Figurinha recusada";
-    item.appendChild(titulo);
-
-    item.appendChild(criarTexto(notificacao.title || "Sua figurinha", "notificacao-titulo"));
-
-    if (publicada) {
-      item.appendChild(criarTexto("Sua figurinha foi publicada no canal do WhatsApp.", "notificacao-mensagem"));
-      if (notificacao.channel_post_url) {
-        const linkCanal = document.createElement("a");
-        linkCanal.href = notificacao.channel_post_url;
-        linkCanal.textContent = "Ver a Figurinha no Canal";
-        linkCanal.className = "notificacao-link-canal";
-        linkCanal.target = "_blank"; linkCanal.rel = "noopener noreferrer";
-        item.appendChild(linkCanal);
+  notificacoesCarregadas.forEach(n => {
+    const i = document.createElement("article");
+    i.className = "notificacao-item";
+    const p = Boolean(n.channel_posted_at), a = n.status === "approved";
+    i.classList.add(p || a ? "aprovada" : "recusada");
+    const t = document.createElement("strong");
+    t.textContent = p ? "Figurinha publicada! 🎉" : a ? "Figurinha aprovada!" : "Figurinha recusada";
+    i.appendChild(t);
+    i.appendChild(criarTexto(n.title || "Sua figurinha", "notificacao-titulo"));
+    if (p) {
+      i.appendChild(criarTexto("Publicada no canal do WhatsApp.", "notificacao-mensagem"));
+      if (n.channel_post_url) {
+        const link = document.createElement("a");
+        link.href = n.channel_post_url; link.textContent = "Ver no canal";
+        link.className = "notificacao-link-canal"; link.target = "_blank"; link.rel = "noopener noreferrer";
+        i.appendChild(link);
       }
-      const dataPublicacao = new Date(notificacao.channel_posted_at);
-      if (!Number.isNaN(dataPublicacao.getTime())) item.appendChild(criarTexto(`Publicada em: ${dataPublicacao.toLocaleString("pt-BR")}`, "notificacao-data"));
+      const d = new Date(n.channel_posted_at);
+      if (!Number.isNaN(d.getTime())) i.appendChild(criarTexto(`Publicada: ${d.toLocaleString("pt-BR")}`, "notificacao-data"));
     } else {
-      if (!aprovada && notificacao.rejection_reason) item.appendChild(criarTexto(`Motivo: ${notificacao.rejection_reason}`, "notificacao-motivo"));
-      if (notificacao.reviewed_at) {
-        const data = new Date(notificacao.reviewed_at);
-        if (!Number.isNaN(data.getTime())) item.appendChild(criarTexto(data.toLocaleString("pt-BR"), "notificacao-data"));
+      if (!a && n.rejection_reason) i.appendChild(criarTexto(`Motivo: ${n.rejection_reason}`, "notificacao-motivo"));
+      if (n.reviewed_at) {
+        const d = new Date(n.reviewed_at);
+        if (!Number.isNaN(d.getTime())) i.appendChild(criarTexto(d.toLocaleString("pt-BR"), "notificacao-data"));
       }
     }
-    if (!notificacao.notification_seen_at) item.classList.add("nao-lida");
-    lista.appendChild(item);
+    if (!n.notification_seen_at) i.classList.add("nao-lida");
+    l.appendChild(i);
   });
 }
 
 async function carregarNotificacoes() {
-  if (!usuarioAtual || usuarioAtual.tipo !== "usuario") {
-    notificacoesCarregadas = [];
-    atualizarContadorNotificacoes();
-    return;
-  }
-
+  if (!usuarioAtual || usuarioAtual.tipo !== "usuario") { notificacoesCarregadas = []; atualizarContadorNotificacoes(); return; }
   try {
-    const resposta = await api("/api/notificacoes");
-    notificacoesCarregadas = Array.isArray(resposta) ? resposta : resposta.notificacoes || [];
-    atualizarContadorNotificacoes();
-    mostrarListaNotificacoes();
-  } catch (error) { console.error("Erro nas notificações:", error); }
+    const r = await api("/api/notificacoes");
+    notificacoesCarregadas = Array.isArray(r) ? r : r.notificacoes || [];
+    atualizarContadorNotificacoes(); mostrarListaNotificacoes();
+  } catch {}
 }
 
 async function abrirNotificacoes() {
-  const painel = $("painelNotificacoes");
-  if (!painel) return;
-  const vaiAbrir = painel.hidden;
-  painel.hidden = !vaiAbrir;
-  $("btnNotificacoes")?.setAttribute("aria-expanded", String(vaiAbrir));
-  if (!vaiAbrir) return;
-
+  const p = $("painelNotificacoes"); if (!p) return;
+  const v = p.hidden; p.hidden = !v;
+  $("btnNotificacoes")?.setAttribute("aria-expanded", String(v));
+  if (!v) return;
   await carregarNotificacoes();
-  const existemNaoLidas = notificacoesCarregadas.some(n => !n.notification_seen_at);
-
-  if (existemNaoLidas) {
+  if (notificacoesCarregadas.some(n => !n.notification_seen_at)) {
     try {
       await api("/api/notificacoes/visualizadas", { method: "POST" });
-      const agora = new Date().toISOString();
-      notificacoesCarregadas = notificacoesCarregadas.map(n => ({ ...n, notification_seen_at: n.notification_seen_at || agora }));
-      atualizarContadorNotificacoes();
-      mostrarListaNotificacoes();
-    } catch (error) { console.error("Erro ao marcar notificações:", error); }
+      const a = new Date().toISOString();
+      notificacoesCarregadas = notificacoesCarregadas.map(n => ({ ...n, notification_seen_at: n.notification_seen_at || a }));
+      atualizarContadorNotificacoes(); mostrarListaNotificacoes();
+    } catch {}
   }
 }
 
-// ---------- SEGURANÇA E LOGS (MODERADOR) ----------
+// ---------- SEGURANÇA (MODERADOR) ----------
 
 $("btnVerSeguranca")?.addEventListener("click", async () => {
-  const painel = $("painelSeguranca");
-  if (!painel) return;
-  painel.hidden = !painel.hidden;
-  if (!painel.hidden) await carregarLogsSeguranca();
+  const p = $("painelSeguranca"); if (!p) return;
+  p.hidden = !p.hidden;
+  if (!p.hidden) await carregarLogsSeguranca();
 });
 
 async function carregarLogsSeguranca() {
-  const lista = $("listaLogs");
-  if (!lista) return;
-  lista.textContent = "Carregando logs...";
-
+  const l = $("listaLogs"); if (!l) return;
+  l.textContent = "Carregando...";
   try {
     const logs = await api("/api/moderador/seguranca/logs");
-    lista.replaceChildren();
+    l.replaceChildren();
 
-    // FILTRO: Ignora IPs locais (sua própria rede) 
-    const ipsIgnorados = ["127.0.0.1", "::1", "10.", "192.168.", "172."];
-    const logsFiltrados = logs.filter(log => {
-      if (!log.ip) return true;
-      return !ipsIgnorados.some(prefixo => log.ip.startsWith(prefixo));
-    });
+    const ignorar = ["127.0.0.1", "::1", "10.", "192.168.", "172."];
+    const filtrados = logs.filter(x => !x.ip || !ignorar.some(p => x.ip.startsWith(p)));
 
-    if (!logsFiltrados.length) { 
-      lista.textContent = "Nenhuma tentativa suspeita registrada."; 
-      return; 
-    }
+    if (!filtrados.length) { l.textContent = "Nenhuma tentativa suspeita."; return; }
 
-    logsFiltrados.forEach(log => {
-      const item = document.createElement("div");
-      item.style.cssText = "border: 1px solid var(--border); padding: 10px; border-radius: 6px; font-size: 12px;";
-      const dataHora = new Date(log.criado_em).toLocaleString("pt-BR");
-      
-      item.innerHTML = `
-        <div style="color: #ff9da8; font-weight: bold;">${log.acao}</div>
-        <div style="color: var(--text-dim); margin: 4px 0;">${log.detalhes}</div>
-        <div style="color: var(--text-mute); font-size: 11px;">IP: ${log.ip} | Usuário: ${log.username || 'Desconhecido'} | ${dataHora}</div>
-      `;
+    filtrados.forEach(x => {
+      const i = document.createElement("div");
+      i.style.cssText = "border:1px solid var(--border);padding:10px;border-radius:6px;font-size:12px;";
+      const d = new Date(x.criado_em).toLocaleString("pt-BR");
+      i.innerHTML = `<div style="color:#ff9da8;font-weight:bold;">${x.acao}</div><div style="color:var(--text-dim);margin:4px 0;">${x.detalhes}</div><div style="color:var(--text-mute);font-size:11px;">IP: ${x.ip} | ${x.username || '?'} | ${d}</div>`;
 
-      const botoes = document.createElement("div");
-      botoes.style.marginTop = "8px";
-      botoes.style.display = "flex";
-      botoes.style.gap = "5px";
-
-      if (log.ip) {
-        const btnIp = document.createElement("button");
-        btnIp.textContent = "Banir IP (10 anos)";
-        btnIp.style.cssText = "background: #e65a68; color: #fff; border: none; padding: 5px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;";
-        btnIp.onclick = () => banir(log.ip, "ip");
-        botoes.appendChild(btnIp);
+      const b = document.createElement("div"); b.style.cssText = "margin-top:8px;display:flex;gap:5px;";
+      if (x.ip) {
+        const bp = document.createElement("button"); bp.textContent = "Banir IP"; bp.style.cssText = "background:#e65a68;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
+        bp.onclick = () => banir(x.ip, "ip"); b.appendChild(bp);
       }
-
-      if (log.usuario_id) {
-        const btnUser = document.createElement("button");
-        btnUser.textContent = "Banir Conta (10 anos)";
-        btnUser.style.cssText = "background: #9f3441; color: #fff; border: none; padding: 5px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;";
-        btnUser.onclick = () => banir(log.usuario_id, "usuario");
-        botoes.appendChild(btnUser);
+      if (x.usuario_id) {
+        const bu = document.createElement("button"); bu.textContent = "Banir Conta"; bu.style.cssText = "background:#9f3441;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
+        bu.onclick = () => banir(x.usuario_id, "usuario"); b.appendChild(bu);
       }
-
-      item.appendChild(botoes);
-      lista.appendChild(item);
+      i.appendChild(b); l.appendChild(i);
     });
-  } catch (error) {
-    lista.textContent = "Erro ao carregar logs: " + error.message;
-  }
+  } catch (e) { l.textContent = "Erro: " + e.message; }
 }
 
 async function banir(valor, tipo) {
-  const motivo = prompt(`Tem certeza que deseja banir este ${tipo} por 10 anos? Digite o motivo:`);
-  if (!motivo) return;
-
+  const m = prompt(`Banir ${tipo} por 10 anos. Motivo:`);
+  if (!m) return;
   try {
-    await api("/api/moderador/seguranca/banir", {
-      method: "POST",
-      body: { log_id: null, tipo, valor, motivo }
-    });
-    alert("Banido com sucesso por 10 anos!");
-    await carregarLogsSeguranca();
-  } catch (error) { alert(error.message); }
+    await api("/api/moderador/seguranca/banir", { method: "POST", body: { log_id: null, tipo, valor, motivo: m } });
+    alert("Banido!"); await carregarLogsSeguranca();
+  } catch (e) { alert(e.message); }
 }
 
-// ---------- SENHA DO MODERADOR ----------
+// ---------- SENHA MODERADOR ----------
 
 function alternarVisibilidadeSenha() {
-  const senha = $("senhaModerador");
-  const botao = $("mostrarSenhaModerador");
-  if (!senha || !botao) return;
-
-  const mostrar = senha.type === "password";
-  senha.type = mostrar ? "text" : "password";
-  botao.textContent = mostrar ? "Parar de mostrar senha" : "Mostrar senha";
-  botao.setAttribute("aria-pressed", String(mostrar));
+  const s = $("senhaModerador"), b = $("mostrarSenhaModerador");
+  if (!s || !b) return;
+  const m = s.type === "password";
+  s.type = m ? "text" : "password";
+  b.textContent = m ? "Parar de mostrar" : "Mostrar senha";
+  b.setAttribute("aria-pressed", String(m));
 }
 
 // ---------- ZOOM ----------
 
 function atualizarZoom() {
-  const video = $("videoPrevia");
-  const controle = $("controleZoom");
-  const nivel = $("nivelZoom");
-  const valor = $("valorZoom");
-  const enquadramento = $("enquadramento")?.value || "preencher";
-
-  if (controle) controle.hidden = enquadramento !== "zoom";
-  if (nivel) nivel.value = String(zoomPercent);
-  if (valor) valor.textContent = `${zoomPercent}%`;
-
-  if (video) {
-    const escala = 1 + zoomPercent / 50;
-    video.style.transform = enquadramento === "zoom" ? `scale(${escala})` : "scale(1)";
-    video.style.transformOrigin = "center center";
+  const v = $("videoPrevia"), c = $("controleZoom"), n = $("nivelZoom"), val = $("valorZoom");
+  const e = $("enquadramento")?.value || "preencher";
+  if (c) c.hidden = e !== "zoom";
+  if (n) n.value = String(zoomPercent);
+  if (val) val.textContent = `${zoomPercent}%`;
+  if (v) {
+    const s = 1 + zoomPercent / 50;
+    v.style.transform = e === "zoom" ? `scale(${s})` : "scale(1)";
+    v.style.transformOrigin = "center center";
   }
 }
 
-function alterarZoom(novoValor) {
-  zoomPercent = Math.max(0, Math.min(100, Number(novoValor) || 0));
+function alterarZoom(v) {
+  zoomPercent = Math.max(0, Math.min(100, Number(v) || 0));
   atualizarZoom();
 }
 
-// ---------- EVENTO DO VÍDEO ----------
+// ---------- VÍDEO ----------
 
-function esperarEventoVideo(video, evento, tempoLimite = 5000) {
-  return new Promise((resolve, reject) => {
-    const temporizador = setTimeout(() => { limpar(); reject(new Error("Tempo esgotado.")); }, tempoLimite);
-    function concluir() { limpar(); resolve(); }
-    function falhar() { limpar(); reject(new Error("Falha na análise.")); }
-    function limpar() {
-      clearTimeout(temporizador);
-      video.removeEventListener(evento, concluir);
-      video.removeEventListener("error", falhar);
-    }
-    video.addEventListener(evento, concluir, { once: true });
-    video.addEventListener("error", falhar, { once: true });
+function esperarEventoVideo(v, ev, t = 5000) {
+  return new Promise((res, rej) => {
+    const tim = setTimeout(() => { limpar(); rej(new Error("Timeout.")); }, t);
+    function ok() { limpar(); res(); }
+    function fail() { limpar(); rej(new Error("Falha.")); }
+    function limpar() { clearTimeout(tim); v.removeEventListener(ev, ok); v.removeEventListener("error", fail); }
+    v.addEventListener(ev, ok, { once: true });
+    v.addEventListener("error", fail, { once: true });
   });
 }
 
-// ---------- FOCO AUTOMÁTICO ----------
+// ---------- FOCO ----------
 
 async function analisarFocoAutomatico() {
-  const video = $("videoPrevia");
-  if (!video || !tokenVideo || analisandoFoco) return;
-
-  if (!video.videoWidth || !video.videoHeight) {
-    mensagem("mensagemEditor", "Aguarde o vídeo carregar para usar o foco automático.");
-    return;
-  }
-
+  const v = $("videoPrevia");
+  if (!v || !tokenVideo || analisandoFoco) return;
+  if (!v.videoWidth || !v.videoHeight) { mensagem("mensagemEditor", "Aguarde o vídeo.", true); return; }
   analisandoFoco = true;
-  const tempoOriginal = video.currentTime;
-  const estavaPausado = video.paused;
-  mensagem("mensagemEditor", "Analisando o movimento do vídeo...");
-
+  const to = v.currentTime, ep = v.paused;
+  mensagem("mensagemEditor", "Analisando...");
   try {
-    const canvas = document.createElement("canvas");
-    const contexto = canvas.getContext("2d", { willReadFrequently: true });
-    if (!contexto) throw new Error("Análise indisponível.");
-
-    const largura = 48, altura = 48;
-    canvas.width = largura; canvas.height = altura;
-    const duracao = Number.isFinite(video.duration) ? video.duration : 0;
-    if (!duracao) throw new Error("Duração indisponível.");
-
-    const quantidade = 8, amostras = [];
-    const tempos = Array.from({ length: quantidade }, (_, i) => Math.min(duracao - 0.05, Math.max(0, (duracao * (i + 1)) / (quantidade + 1))));
-
-    video.pause();
-
-    for (const tempo of tempos) {
-      if (Math.abs(video.currentTime - tempo) > 0.02) {
-        const aguardando = esperarEventoVideo(video, "seeked");
-        video.currentTime = tempo;
-        await aguardando;
-      }
-      contexto.drawImage(video, 0, 0, largura, altura);
-      const pixels = contexto.getImageData(0, 0, largura, altura).data;
-      amostras.push(new Uint8ClampedArray(pixels));
+    const c = document.createElement("canvas"); const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Canvas indisponível.");
+    const l = 48, a = 48; c.width = l; c.height = a;
+    const d = Number.isFinite(v.duration) ? v.duration : 0;
+    if (!d) throw new Error("Duração indisponível.");
+    const n = 8, am = [];
+    const ts = Array.from({ length: n }, (_, i) => Math.min(d - 0.05, Math.max(0, (d * (i + 1)) / (n + 1))));
+    v.pause();
+    for (const t of ts) {
+      if (Math.abs(v.currentTime - t) > 0.02) { const e = esperarEventoVideo(v, "seeked"); v.currentTime = t; await e; }
+      ctx.drawImage(v, 0, 0, l, a);
+      am.push(new Uint8ClampedArray(ctx.getImageData(0, 0, l, a).data));
     }
-
-    let somaX = 0, somaY = 0, pesoTotal = 0;
-
-    for (let quadro = 1; quadro < amostras.length; quadro++) {
-      const anterior = amostras[quadro - 1], atual = amostras[quadro];
-      for (let y = 0; y < altura; y++) {
-        for (let x = 0; x < largura; x++) {
-          const indice = (y * largura + x) * 4;
-          const diferenca = Math.abs(atual[indice] - anterior[indice]) + Math.abs(atual[indice + 1] - anterior[indice + 1]) + Math.abs(atual[indice + 2] - anterior[indice + 2]);
-          if (diferenca > 65) {
-            const peso = diferenca - 65;
-            somaX += x * peso; somaY += y * peso; pesoTotal += peso;
-          }
-        }
+    let sx = 0, sy = 0, pt = 0;
+    for (let q = 1; q < am.length; q++) {
+      const an = am[q - 1], at = am[q];
+      for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) {
+        const idx = (y * l + x) * 4;
+        const df = Math.abs(at[idx] - an[idx]) + Math.abs(at[idx + 1] - an[idx + 1]) + Math.abs(at[idx + 2] - an[idx + 2]);
+        if (df > 65) { const p = df - 65; sx += x * p; sy += y * p; pt += p; }
       }
     }
-
-    if (pesoTotal > 0) {
-      posicaoVideo.x = Math.max(0, Math.min(100, (somaX / pesoTotal / (largura - 1)) * 100));
-      posicaoVideo.y = Math.max(0, Math.min(100, (somaY / pesoTotal / (altura - 1)) * 100));
-    } else {
-      posicaoVideo = { x: 50, y: 50 };
-    }
-
-    mensagem("mensagemEditor", "Foco automático aplicado!");
-  } catch (error) {
-    console.error("Erro no foco automático:", error);
+    if (pt > 0) {
+      posicaoVideo.x = Math.max(0, Math.min(100, (sx / pt / (l - 1)) * 100));
+      posicaoVideo.y = Math.max(0, Math.min(100, (sy / pt / (a - 1)) * 100));
+    } else posicaoVideo = { x: 50, y: 50 };
+    mensagem("mensagemEditor", "Foco aplicado!");
+  } catch (e) {
     posicaoVideo = { x: 50, y: 50 };
-    mensagem("mensagemEditor", "Não foi possível analisar. Usando o centro.", true);
+    mensagem("mensagemEditor", "Falha. Usando centro.", true);
   } finally {
-    try {
-      if (Math.abs(video.currentTime - tempoOriginal) > 0.02) {
-        const aguardando = esperarEventoVideo(video, "seeked");
-        video.currentTime = tempoOriginal;
-        await aguardando;
-      }
-    } catch (error) {}
-    if (!estavaPausado) video.play().catch(() => {});
+    try { if (Math.abs(v.currentTime - to) > 0.02) { const e = esperarEventoVideo(v, "seeked"); v.currentTime = to; await e; } } catch {}
+    if (!ep) v.play().catch(() => {});
     analisandoFoco = false;
-    video.style.objectFit = "cover";
-    video.style.transform = "scale(1)";
-    video.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+    v.style.objectFit = "cover"; v.style.transform = "scale(1)";
+    v.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
     atualizarModoMover();
   }
 }
@@ -1283,48 +876,37 @@ async function analisarFocoAutomatico() {
 // ---------- ENQUADRAMENTO ----------
 
 async function atualizarEnquadramento() {
-  const video = $("videoPrevia");
-  const enquadramento = $("enquadramento")?.value || "preencher";
+  const v = $("videoPrevia"), e = $("enquadramento")?.value || "preencher";
   atualizarZoom();
-  if (!video || !tokenVideo) return;
+  if (!v || !tokenVideo) return;
 
-  if (enquadramento === "inteiro") {
-    modoMover = false;
-    posicaoVideo = { x: 50, y: 50 };
-    video.style.objectFit = "contain";
-    video.style.objectPosition = "50% 50%";
-    video.style.transform = "scale(1)";
-    atualizarModoMover();
-    mensagem("mensagemEditor", "O vídeo inteiro será exibido dentro do quadrado.");
-    return;
+  if (e === "inteiro") {
+    modoMover = false; posicaoVideo = { x: 50, y: 50 };
+    v.style.objectFit = "contain"; v.style.objectPosition = "50% 50%"; v.style.transform = "scale(1)";
+    atualizarModoMover(); mensagem("mensagemEditor", "Vídeo inteiro."); return;
   }
-
-  if (enquadramento === "foco") {
-    modoMover = false;
-    video.style.objectFit = "cover";
-    video.style.transform = "scale(1)";
-    video.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
-    atualizarModoMover();
-    await analisarFocoAutomatico();
-    return;
+  if (e === "foco") {
+    modoMover = false; v.style.objectFit = "cover"; v.style.transform = "scale(1)";
+    v.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+    atualizarModoMover(); await analisarFocoAutomatico(); return;
   }
-
-  video.style.objectFit = "cover";
-  video.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
-  atualizarModoMover();
-  atualizarZoom();
-
-  if (enquadramento === "zoom") mensagem("mensagemEditor", "Ajuste o nível de zoom.");
-  else mensagem("mensagemEditor", "O vídeo preencherá o quadrado. Ajuste a posição.");
+  v.style.objectFit = "cover"; v.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+  atualizarModoMover(); atualizarZoom();
+  if (e === "zoom") mensagem("mensagemEditor", "Ajuste o zoom.");
+  else mensagem("mensagemEditor", "Preenchido. Ajuste a posição.");
 }
 
 // ---------- LIMPAR EDITOR ----------
 
 function limparEditor() {
-  tokenVideo = null; posicaoVideo = { x: 50, y: 50 }; modoMover = false; arrastando = false; ponteiroId = null; inicioArrasto = null; zoomPercent = 0; analisandoFoco = false; duracaoOriginal = 0; inicioTrecho = 0; duracaoTrecho = 1; somPreviaAtivado = true;
-  const video = $("videoPrevia");
-  if (video) {
-    video.pause(); video.removeAttribute("src"); video.load(); video.style.objectPosition = "50% 50%"; video.style.objectFit = "cover"; video.style.transform = "scale(1)"; video.muted = !somPreviaAtivado; video.volume = 1;
+  tokenVideo = null; posicaoVideo = { x: 50, y: 50 }; modoMover = false; arrastando = false;
+  ponteiroId = null; inicioArrasto = null; zoomPercent = 0; analisandoFoco = false;
+  duracaoOriginal = 0; inicioTrecho = 0; duracaoTrecho = 1; somPreviaAtivado = true;
+  const v = $("videoPrevia");
+  if (v) {
+    v.pause(); v.removeAttribute("src"); v.load();
+    v.style.objectPosition = "50% 50%"; v.style.objectFit = "cover"; v.style.transform = "scale(1)";
+    v.muted = !somPreviaAtivado; v.volume = 1;
   }
   if ($("editorFigurinha")) $("editorFigurinha").hidden = true;
   if ($("enviarParaFila")) $("enviarParaFila").hidden = true;
@@ -1339,333 +921,242 @@ function limparEditor() {
 
 // ---------- BUSCAR VÍDEO ----------
 
-async function buscarVideo(event) {
-  event.preventDefault();
-  if (!usuarioAtual || usuarioAtual.tipo === "moderador") { mensagem("resultadoLink", "Entre em uma conta para criar.", true); return; }
-  const botao = $("importarLink");
-  const url = $("linkVideo")?.value.trim();
-  const autorizado = $("autorizadoVideo")?.checked === true;
-
-  if (!url) { mensagem("resultadoLink", "Cole o link do vídeo.", true); return; }
-  if (!autorizado) { mensagem("resultadoLink", "Confirme a autorização do vídeo.", true); return; }
-
+async function buscarVideo(e) {
+  e.preventDefault();
+  if (!usuarioAtual || usuarioAtual.tipo === "moderador") { mensagem("resultadoLink", "Entre como usuário.", true); return; }
+  const b = $("importarLink"), u = $("linkVideo")?.value.trim(), a = $("autorizadoVideo")?.checked === true;
+  if (!u) { mensagem("resultadoLink", "Cole o link.", true); return; }
+  if (!a) { mensagem("resultadoLink", "Confirme autorização.", true); return; }
   limparEditor();
-  if (botao) { botao.disabled = true; botao.textContent = "Buscando..."; }
-  mensagem("resultadoLink", "Buscando vídeo. Aguarde...");
-
+  if (b) { b.disabled = true; b.textContent = "Buscando..."; }
+  mensagem("resultadoLink", "Buscando...");
   try {
-    const data = await api("/api/preparar-video", { method: "POST", body: { url, autorizado: true } });
-    if (!data.token || !data.preview_url) throw new Error("Servidor não retornou dados.");
-
-    tokenVideo = data.token;
-    const video = $("videoPrevia");
-    if (!video) throw new Error("Prévia não encontrada.");
-
-    video.crossOrigin = "anonymous";
-    video.src = data.preview_url;
-    video.style.objectFit = "cover";
-    video.style.objectPosition = "50% 50%";
-    video.style.transform = "scale(1)";
-    video.muted = !somPreviaAtivado;
-    video.volume = 1;
-
-    posicaoVideo = { x: 50, y: 50 };
-    zoomPercent = 0;
+    const d = await api("/api/preparar-video", { method: "POST", body: { url: u, autorizado: true } });
+    if (!d.token || !d.preview_url) throw new Error("Servidor não retornou dados.");
+    tokenVideo = d.token;
+    const v = $("videoPrevia");
+    v.crossOrigin = "anonymous"; v.src = d.preview_url;
+    v.style.objectFit = "cover"; v.style.objectPosition = "50% 50%"; v.style.transform = "scale(1)";
+    v.muted = !somPreviaAtivado; v.volume = 1;
+    posicaoVideo = { x: 50, y: 50 }; zoomPercent = 0;
     if ($("enquadramento")) $("enquadramento").value = "preencher";
     if ($("nivelZoom")) $("nivelZoom").value = "0";
     atualizarZoom();
     abrirPainel("editorFigurinha");
     if ($("enviarParaFila")) $("enviarParaFila").hidden = false;
-    video.load();
-    atualizarEnquadramento();
-    atualizarBotaoSomPrevia();
-    mensagem("resultadoLink", "Vídeo carregado!");
-    mensagem("mensagemEditor", "Vídeo pronto.");
-  } catch (error) {
-    mensagem("resultadoLink", error.message, true);
-    limparEditor();
-  } finally {
-    if (botao) { botao.disabled = false; botao.textContent = "Buscar vídeo"; }
-  }
+    v.load(); atualizarEnquadramento(); atualizarBotaoSomPrevia();
+    mensagem("resultadoLink", "Carregado!");
+  } catch (err) { mensagem("resultadoLink", err.message, true); limparEditor(); }
+  finally { if (b) { b.disabled = false; b.textContent = "Buscar vídeo"; } }
 }
 
-// ---------- PREENCHER VÍDEO ----------
+// ---------- PREENCHER ----------
 
 function preencherVideo() {
-  const video = $("videoPrevia");
-  if (!video || !tokenVideo) return;
+  const v = $("videoPrevia"); if (!v || !tokenVideo) return;
   posicaoVideo = { x: 50, y: 50 }; modoMover = false; zoomPercent = 0;
-  video.style.objectFit = "cover"; video.style.objectPosition = "50% 50%"; video.style.transform = "scale(1)";
+  v.style.objectFit = "cover"; v.style.objectPosition = "50% 50%"; v.style.transform = "scale(1)";
   if ($("enquadramento")) $("enquadramento").value = "preencher";
   atualizarZoom(); atualizarModoMover();
   if ($("btnPreencher")) $("btnPreencher").classList.add("ativo");
-  mensagem("mensagemEditor", "Vídeo ajustado ao formato quadrado.");
+  mensagem("mensagemEditor", "Preenchido.");
 }
 
-// ---------- MODO DE MOVIMENTAÇÃO ----------
+// ---------- MODO MOVER ----------
 
 function atualizarModoMover() {
-  const area = $("areaPrevia");
-  const botao = $("btnMoverVideo");
-  const enquadramento = $("enquadramento")?.value || "preencher";
-  const permiteMover = enquadramento !== "inteiro" && enquadramento !== "foco";
-
-  if (!permiteMover) modoMover = false;
-  if (area) area.classList.toggle("modo-mover", modoMover);
-  if (botao) {
-    botao.disabled = !tokenVideo || !permiteMover;
-    botao.classList.toggle("ativo", modoMover);
-    botao.setAttribute("aria-pressed", String(modoMover));
-    botao.textContent = modoMover ? "Concluir movimento" : "Mover vídeo";
+  const a = $("areaPrevia"), b = $("btnMoverVideo"), e = $("enquadramento")?.value || "preencher";
+  const m = e !== "inteiro" && e !== "foco";
+  if (!m) modoMover = false;
+  if (a) a.classList.toggle("modo-mover", modoMover);
+  if (b) {
+    b.disabled = !tokenVideo || !m;
+    b.classList.toggle("ativo", modoMover);
+    b.setAttribute("aria-pressed", String(modoMover));
+    b.textContent = modoMover ? "Concluir" : "Mover vídeo";
   }
 }
 
 function alternarMoverVideo() {
   if (!tokenVideo) return;
-  const enquadramento = $("enquadramento")?.value || "preencher";
-  if (enquadramento === "inteiro" || enquadramento === "foco") { mensagem("mensagemEditor", "Disponível nos modos Preencher e Zoom.", true); return; }
-
-  modoMover = !modoMover;
-  atualizarModoMover();
-  mensagem("mensagemEditor", modoMover ? "Arraste o vídeo para posicioná-lo." : "Posicionamento concluído.");
+  const e = $("enquadramento")?.value || "preencher";
+  if (e === "inteiro" || e === "foco") { mensagem("mensagemEditor", "Só em Preencher/Zoom.", true); return; }
+  modoMover = !modoMover; atualizarModoMover();
+  mensagem("mensagemEditor", modoMover ? "Arraste." : "Concluído.");
 }
 
-// ---------- ARRASTAR VÍDEO ----------
+// ---------- ARRASTAR ----------
 
-function iniciarArrasto(event) {
+function iniciarArrasto(e) {
   if (!modoMover || !tokenVideo) return;
-  const area = $("areaPrevia");
-  if (!area) return;
-
-  event.preventDefault();
-  arrastando = true; ponteiroId = event.pointerId;
-  inicioArrasto = { x: event.clientX, y: event.clientY, posX: posicaoVideo.x, posY: posicaoVideo.y, largura: area.clientWidth, altura: area.clientHeight };
-  area.setPointerCapture?.(event.pointerId);
+  const a = $("areaPrevia"); if (!a) return;
+  e.preventDefault(); arrastando = true; ponteiroId = e.pointerId;
+  inicioArrasto = { x: e.clientX, y: e.clientY, posX: posicaoVideo.x, posY: posicaoVideo.y, largura: a.clientWidth, altura: a.clientHeight };
+  a.setPointerCapture?.(e.pointerId);
 }
 
-function moverArrasto(event) {
-  if (!arrastando || !inicioArrasto || event.pointerId !== ponteiroId) return;
-  event.preventDefault();
-
-  const deltaX = event.clientX - inicioArrasto.x;
-  const deltaY = event.clientY - inicioArrasto.y;
-  const largura = Math.max(inicioArrasto.largura, 1);
-  const altura = Math.max(inicioArrasto.altura, 1);
-
-  posicaoVideo.x = Math.max(0, Math.min(100, inicioArrasto.posX - (deltaX / largura) * 100));
-  posicaoVideo.y = Math.max(0, Math.min(100, inicioArrasto.posY - (deltaY / altura) * 100));
-
-  const video = $("videoPrevia");
-  if (video) video.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
+function moverArrasto(e) {
+  if (!arrastando || !inicioArrasto || e.pointerId !== ponteiroId) return;
+  e.preventDefault();
+  const dx = e.clientX - inicioArrasto.x, dy = e.clientY - inicioArrasto.y;
+  const l = Math.max(inicioArrasto.largura, 1), a = Math.max(inicioArrasto.altura, 1);
+  posicaoVideo.x = Math.max(0, Math.min(100, inicioArrasto.posX - (dx / l) * 100));
+  posicaoVideo.y = Math.max(0, Math.min(100, inicioArrasto.posY - (dy / a) * 100));
+  const v = $("videoPrevia");
+  if (v) v.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
 }
 
-function finalizarArrasto(event) {
-  if (!arrastando || (event && event.pointerId !== ponteiroId)) return;
+function finalizarArrasto(e) {
+  if (!arrastando || (e && e.pointerId !== ponteiroId)) return;
   arrastando = false; ponteiroId = null; inicioArrasto = null;
 }
 
 // ---------- ENVIAR PARA FILA ----------
 
 async function enviarParaFila() {
-  if (!tokenVideo) { mensagem("mensagemEditor", "Busque um vídeo antes.", true); return; }
-  const botao = $("enviarParaFila");
-  const title = $("tituloFigurinha")?.value.trim() || "Figurinha";
-  const framing = $("enquadramento")?.value || "preencher";
-  const autorizado = $("autorizadoVideo")?.checked === true;
-
-  if (!autorizado) { mensagem("mensagemEditor", "Confirme a autorização.", true); return; }
-
-  const epsilon = 0.05;
-  if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + epsilon) {
-    mensagem("mensagemEditor", "Confira o início e a duração.", true); return;
-  }
-
-  if (botao) { botao.disabled = true; botao.textContent = "Enviando..."; }
-  mensagem("mensagemEditor", "Enviando para aprovação...");
-
+  if (!tokenVideo) { mensagem("mensagemEditor", "Busque um vídeo.", true); return; }
+  const b = $("enviarParaFila"), t = $("tituloFigurinha")?.value.trim() || "Figurinha";
+  const f = $("enquadramento")?.value || "preencher", a = $("autorizadoVideo")?.checked === true;
+  if (!a) { mensagem("mensagemEditor", "Confirme autorização.", true); return; }
+  if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + 0.05) { mensagem("mensagemEditor", "Confira o trecho.", true); return; }
+  if (b) { b.disabled = true; b.textContent = "Enviando..."; }
+  mensagem("mensagemEditor", "Enviando...");
   try {
-    await api("/api/enviar-para-fila", {
-      method: "POST",
-      body: { token: tokenVideo, title, framing, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true }
-    });
-
-    mensagem("mensagemEditor", "Figurinha enviada!");
+    await api("/api/enviar-para-fila", { method: "POST", body: { token: tokenVideo, title: t, framing: f, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true } });
+    mensagem("mensagemEditor", "Enviado!");
     limparEditor();
     if ($("formCriar")) $("formCriar").reset();
-    await carregarMinhasFigurinhas();
-    await carregarResumoMeuPerfil();
-  } catch (error) {
-    mensagem("mensagemEditor", error.message, true);
-  } finally {
-    if (botao) { botao.disabled = false; botao.textContent = "Enviar para Fila"; }
-  }
+    await carregarMinhasFigurinhas(); await carregarResumoMeuPerfil();
+  } catch (e) { mensagem("mensagemEditor", e.message, true); }
+  finally { if (b) { b.disabled = false; b.textContent = "Enviar para Fila"; } }
 }
 
 // ---------- MODERAÇÃO ----------
 
 async function carregarPendentes() {
-  const lista = $("listaPendentes");
-  if (!lista) return;
-
+  const l = $("listaPendentes"); if (!l) return;
   try {
-    const resposta = await api("/api/moderador/pendentes");
-    const figurinhas = Array.isArray(resposta) ? resposta : resposta.figurinhas || [];
-    lista.replaceChildren();
+    const r = await api("/api/moderador/pendentes");
+    const f = Array.isArray(r) ? r : r.figurinhas || [];
+    l.replaceChildren();
+    if (!f.length) { l.textContent = "Nenhuma figurinha aguardando."; return; }
 
-    if (!figurinhas.length) { lista.textContent = "Nenhuma figurinha aguardando."; return; }
-
-    figurinhas.forEach((figurinha) => {
-      const card = criarCard(figurinha, "moderacao");
-      const botoes = document.createElement("div");
-      botoes.className = "botoes-moderacao";
-
-      if (figurinha.status === "pending") {
-        const aprovar = document.createElement("button"); aprovar.type = "button"; aprovar.textContent = "Aprovar";
-        aprovar.addEventListener("click", () => moderar(figurinha.id, "aprovar"));
-        const rejeitar = document.createElement("button"); rejeitar.type = "button"; rejeitar.textContent = "Rejeitar";
-        rejeitar.addEventListener("click", () => moderar(figurinha.id, "rejeitar"));
-        botoes.append(aprovar, rejeitar);
-      } else if (figurinha.status === "approved" && !figurinha.channel_posted_at) {
-        const publicada = document.createElement("button"); publicada.type = "button"; publicada.textContent = "Marcar como publicada"; publicada.className = "botao-publicada";
-        publicada.addEventListener("click", () => marcarComoPublicada(figurinha.id, publicada));
-        botoes.appendChild(publicada);
-
-        const enviarWhatsApp = document.createElement("button"); enviarWhatsApp.type = "button"; enviarWhatsApp.textContent = "Enviar para meu WhatsApp 🔊"; enviarWhatsApp.className = "botao-publicada";
-        enviarWhatsApp.addEventListener("click", () => enviarFigurinhaParaWhatsApp(figurinha.id, enviarWhatsApp));
-        botoes.appendChild(enviarWhatsApp);
-
-        const aviso = criarTexto("Aprovada — aguardando publicação no canal.", "status-pendente");
-        card.appendChild(aviso);
+    f.forEach(fig => {
+      const c = criarCard(fig, "moderacao");
+      const b = document.createElement("div"); b.className = "botoes-moderacao";
+      if (fig.status === "pending") {
+        const ap = document.createElement("button"); ap.type = "button"; ap.textContent = "Aprovar";
+        ap.addEventListener("click", () => moderar(fig.id, "aprovar"));
+        const rj = document.createElement("button"); rj.type = "button"; rj.textContent = "Rejeitar";
+        rj.addEventListener("click", () => moderar(fig.id, "rejeitar"));
+        b.append(ap, rj);
+      } else if (fig.status === "approved" && !fig.channel_posted_at) {
+        const pub = document.createElement("button"); pub.type = "button"; pub.textContent = "Marcar como publicada"; pub.className = "botao-publicada";
+        pub.addEventListener("click", () => marcarComoPublicada(fig.id, pub));
+        b.appendChild(pub);
+        const env = document.createElement("button"); env.type = "button"; env.textContent = "Enviar para meu WhatsApp 🔊"; env.className = "botao-publicada";
+        env.addEventListener("click", () => enviarFigurinhaParaWhatsApp(fig.id, env));
+        b.appendChild(env);
+        const av = criarTexto("Aprovada — aguardando publicação.", "status-pendente");
+        c.appendChild(av);
       }
-
-      if (botoes.children.length) card.appendChild(botoes);
-      lista.appendChild(card);
+      if (b.children.length) c.appendChild(b);
+      l.appendChild(c);
     });
-  } catch (error) { lista.textContent = error.message; }
+  } catch (e) { l.textContent = e.message; }
 }
 
-// ---------- HISTÓRICO DA MODERAÇÃO ----------
+// ---------- HISTÓRICO ----------
 
 function criarAreaHistoricoModeracao() {
-  const figurinhas = $("figurinhas");
-  if (!figurinhas || $("historicoModeracao")) return;
-  const area = document.createElement("section"); area.id = "historicoModeracao"; area.hidden = true;
-  const titulo = document.createElement("h2"); titulo.textContent = "Meu histórico de moderação";
-  const tituloAprovadas = document.createElement("h3"); tituloAprovadas.textContent = "Aprovadas por mim";
-  const aprovadas = document.createElement("div"); aprovadas.id = "historicoAprovadas"; aprovadas.className = "grid";
-  const tituloRecusadas = document.createElement("h3"); tituloRecusadas.textContent = "Recusadas por mim";
-  const recusadas = document.createElement("div"); recusadas.id = "historicoRecusadas"; recusadas.className = "grid";
-  area.append(titulo, tituloAprovadas, aprovadas, tituloRecusadas, recusadas);
-  const topo = figurinhas.querySelector(".topo");
-  if (topo) topo.insertAdjacentElement("afterend", area); else figurinhas.prepend(area);
+  const f = $("figurinhas"); if (!f || $("historicoModeracao")) return;
+  const a = document.createElement("section"); a.id = "historicoModeracao"; a.hidden = true;
+  const t = document.createElement("h2"); t.textContent = "Meu histórico de moderação";
+  const ta = document.createElement("h3"); ta.textContent = "Aprovadas por mim";
+  const ap = document.createElement("div"); ap.id = "historicoAprovadas"; ap.className = "grid";
+  const tr = document.createElement("h3"); tr.textContent = "Recusadas por mim";
+  const rc = document.createElement("div"); rc.id = "historicoRecusadas"; rc.className = "grid";
+  a.append(t, ta, ap, tr, rc);
+  const topo = f.querySelector(".topo");
+  if (topo) topo.insertAdjacentElement("afterend", a); else f.prepend(a);
 }
 
 async function carregarHistoricoModeracao() {
   if (usuarioAtual?.tipo !== "moderador") return;
   criarAreaHistoricoModeracao();
-  const area = $("historicoModeracao"); const aprovadas = $("historicoAprovadas"); const recusadas = $("historicoRecusadas");
-  if (!area || !aprovadas || !recusadas) return;
-
-  area.hidden = false; aprovadas.textContent = "Carregando..."; recusadas.textContent = "Carregando...";
-
+  const a = $("historicoModeracao"), ap = $("historicoAprovadas"), rc = $("historicoRecusadas");
+  if (!a || !ap || !rc) return;
+  a.hidden = false; ap.textContent = "Carregando..."; rc.textContent = "Carregando...";
   try {
-    const resposta = await api("/api/moderador/historico");
-    const figurinhas = Array.isArray(resposta) ? resposta : resposta.figurinhas || [];
-    aprovadas.replaceChildren(); recusadas.replaceChildren();
+    const r = await api("/api/moderador/historico");
+    const f = Array.isArray(r) ? r : r.figurinhas || [];
+    ap.replaceChildren(); rc.replaceChildren();
+    const la = f.filter(i => i.status === "approved");
+    const lr = f.filter(i => i.status === "rejected");
 
-    const listaAprovadas = figurinhas.filter(item => item.status === "approved");
-    const listaRecusadas = figurinhas.filter(item => item.status === "rejected");
-
-    function adicionarItens(lista, destino, rejeitada = false) {
-      if (!lista.length) { destino.textContent = "Nenhuma figurinha encontrada."; return; }
-      lista.forEach(item => {
-        const card = criarCard(item, "moderacao");
-        card.appendChild(criarTexto(`Decisão em: ${item.reviewed_at ? new Date(item.reviewed_at).toLocaleString("pt-BR") : "Data indisponível"}`, "notificacao-data"));
-        if (rejeitada && item.rejection_reason) card.appendChild(criarTexto(`Motivo: ${item.rejection_reason}`, "motivo-recusa"));
-        destino.appendChild(card);
+    function add(l, d, rj = false) {
+      if (!l.length) { d.textContent = "Nenhuma."; return; }
+      l.forEach(i => {
+        const c = criarCard(i, "moderacao");
+        c.appendChild(criarTexto(`Decisão: ${i.reviewed_at ? new Date(i.reviewed_at).toLocaleString("pt-BR") : "?"}`, "notificacao-data"));
+        if (rj && i.rejection_reason) c.appendChild(criarTexto(`Motivo: ${i.rejection_reason}`, "motivo-recusa"));
+        d.appendChild(c);
       });
     }
-
-    adicionarItens(listaAprovadas, aprovadas);
-    adicionarItens(listaRecusadas, recusadas, true);
-  } catch (error) {
-    console.error("Erro ao carregar histórico:", error);
-    aprovadas.textContent = error.message; recusadas.textContent = error.message;
-  }
+    add(la, ap); add(lr, rc, true);
+  } catch (e) { ap.textContent = e.message; rc.textContent = e.message; }
 }
 
-// ---------- ENVIAR FIGURINHA PARA MEU WHATSAPP ----------
+// ---------- WHATSAPP ----------
 
-async function enviarFigurinhaParaWhatsApp(id, botao) {
-  if (botao) { botao.disabled = true; botao.textContent = "Adicionando à fila..."; }
-
+async function enviarFigurinhaParaWhatsApp(id, b) {
+  if (b) { b.disabled = true; b.textContent = "Adicionando..."; }
   try {
-    const resposta = await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/enviar-whatsapp`, { method: "POST" });
-    alert(resposta.mensagem || "Pedido adicionado à fila!");
-    if (botao) botao.textContent = "Pedido enviado à fila ✓";
-  } catch (error) {
-    alert(error.message);
-    if (botao) { botao.disabled = false; botao.textContent = "Enviar para meu WhatsApp 🔊"; }
-  }
+    const r = await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/enviar-whatsapp`, { method: "POST" });
+    alert(r.mensagem || "Adicionado!"); if (b) b.textContent = "Enviado ✓";
+  } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = "Enviar para WhatsApp 🔊"; } }
 }
 
-// ---------- MARCAR FIGURINHA COMO PUBLICADA ----------
-
-async function marcarComoPublicada(id, botao) {
-  const linkInformado = prompt("Cole o link da publicação específica da figurinha no canal do WhatsApp:");
-  if (linkInformado === null) return;
-
-  let linkPublicacao;
+async function marcarComoPublicada(id, b) {
+  const l = prompt("Cole o link da publicação:");
+  if (l === null) return;
+  let u;
   try {
-    linkPublicacao = new URL(linkInformado.trim());
-    if (linkPublicacao.protocol !== "https:" || !["whatsapp.com", "www.whatsapp.com"].includes(linkPublicacao.hostname) || !linkPublicacao.pathname.startsWith("/channel/") || linkPublicacao.pathname.split("/").filter(Boolean).length < 3) throw new Error("Link inválido");
-  } catch {
-    alert("Cole o link de uma publicação específica do canal do WhatsApp.");
-    return;
-  }
-
-  if (botao) { botao.disabled = true; botao.textContent = "Registrando..."; }
-
+    u = new URL(l.trim());
+    if (u.protocol !== "https:" || !["whatsapp.com", "www.whatsapp.com"].includes(u.hostname) || !u.pathname.startsWith("/channel/") || u.pathname.split("/").filter(Boolean).length < 3) throw new Error();
+  } catch { alert("Link inválido."); return; }
+  if (b) { b.disabled = true; b.textContent = "Registrando..."; }
   try {
-    const resposta = await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/publicada`, { method: "POST", body: { channel_post_url: linkPublicacao.href } });
-    alert(resposta.mensagem || "Publicação registrada!");
-    await carregarPendentes();
-    await carregarFigurinhas();
-  } catch (error) {
-    alert(error.message);
-    if (botao) { botao.disabled = false; botao.textContent = "Marcar como publicada no canal"; }
-  }
+    const r = await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/publicada`, { method: "POST", body: { channel_post_url: u.href } });
+    alert(r.mensagem || "Publicada!");
+    await carregarPendentes(); await carregarFigurinhas();
+  } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = "Marcar como publicada"; } }
 }
 
-// ---------- APROVAR OU REJEITAR ----------
+// ---------- MODERAR ----------
 
 async function moderar(id, acao) {
   let body;
   if (acao === "rejeitar") {
-    const motivo = prompt("Digite o motivo da recusa desta figurinha:");
-    if (motivo === null) return;
-    if (!motivo.trim()) { alert("Você precisa informar o motivo da recusa."); return; }
-    body = { reason: motivo.trim() };
+    const m = prompt("Motivo da recusa:");
+    if (m === null) return;
+    if (!m.trim()) { alert("Informe o motivo."); return; }
+    body = { reason: m.trim() };
   }
-
   try {
     await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/${acao}`, { method: "POST", body });
-    await carregarPendentes();
-    await carregarFigurinhas();
-    await carregarHistoricoModeracao();
-  } catch (error) { alert(error.message); }
+    await carregarPendentes(); await carregarFigurinhas(); await carregarHistoricoModeracao();
+  } catch (e) { alert(e.message); }
 }
 
 // ---------- PESQUISA ----------
 
 function filtrarFigurinhas() {
-  const campo = $("pesquisa");
-  if (!campo) return;
-  const termo = campo.value.toLowerCase().trim();
-
-  document.querySelectorAll("#lista .figurinha-card").forEach((card) => {
-    const titulo = card.querySelector("h3")?.textContent.toLowerCase() || "";
-    card.hidden = !titulo.includes(termo);
+  const c = $("pesquisa"); if (!c) return;
+  const t = c.value.toLowerCase().trim();
+  document.querySelectorAll("#lista .figurinha-card").forEach(card => {
+    const h = card.querySelector("h3")?.textContent.toLowerCase() || "";
+    card.hidden = !h.includes(t);
   });
 }
 
@@ -1697,17 +1188,14 @@ function inicializarSite() {
     carregarHistoricoModeracao();
   });
 
-  $("linkPerfil")?.addEventListener("click", (event) => {
-    event.preventDefault();
-    abrirPainel("perfil");
-    carregarMinhasFigurinhas();
+  $("linkPerfil")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    abrirPainel("perfil"); carregarMinhasFigurinhas();
   });
 
   $("criarFigurinha")?.addEventListener("click", () => { fecharPainel("perfil"); abrirPainel("criar"); });
-
   $("sairConta")?.addEventListener("click", sair);
   $("sairModerador")?.addEventListener("click", sair);
-
   $("fecharConta")?.addEventListener("click", () => { fecharPainel("areaConta"); });
   $("fecharCriar")?.addEventListener("click", () => { fecharPainel("criar"); limparEditor(); });
   $("fecharModeracao")?.addEventListener("click", () => { fecharPainel("moderacao"); });
@@ -1717,29 +1205,27 @@ function inicializarSite() {
 
   $("mostrarSenhaModerador")?.addEventListener("click", alternarVisibilidadeSenha);
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
+
   $("btnPreencher")?.addEventListener("click", preencherVideo);
   $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
   $("enviarParaFila")?.addEventListener("click", enviarParaFila);
 
   $("enquadramento")?.addEventListener("change", atualizarEnquadramento);
-  $("nivelZoom")?.addEventListener("input", (event) => alterarZoom(event.target.value));
-
-  $("inicioTrecho")?.addEventListener("input", (event) => alterarInicioTrecho(event.target.value));
-  $("duracaoTrecho")?.addEventListener("input", (event) => alterarDuracaoTrecho(event.target.value));
-
+  $("nivelZoom")?.addEventListener("input", (e) => alterarZoom(e.target.value));
+  $("inicioTrecho")?.addEventListener("input", (e) => alterarInicioTrecho(e.target.value));
+  $("duracaoTrecho")?.addEventListener("input", (e) => alterarDuracaoTrecho(e.target.value));
   $("btnPausarPrevia")?.addEventListener("click", alternarReproducaoPrevia);
   $("btnSomPrevia")?.addEventListener("click", alternarSomPrevia);
 
   configurarTrechoVideo();
 
-  const area = $("areaPrevia");
-  area?.addEventListener("pointerdown", iniciarArrasto);
-  area?.addEventListener("pointermove", moverArrasto);
-  area?.addEventListener("pointerup", finalizarArrasto);
-  area?.addEventListener("pointercancel", finalizarArrasto);
+  const a = $("areaPrevia");
+  a?.addEventListener("pointerdown", iniciarArrasto);
+  a?.addEventListener("pointermove", moverArrasto);
+  a?.addEventListener("pointerup", finalizarArrasto);
+  a?.addEventListener("pointercancel", finalizarArrasto);
 
   criarBotaoMostrarSenhaConta();
-
   atualizarConta();
   atualizarVisibilidadeNotificacoes();
   atualizarZoom();
@@ -1747,17 +1233,17 @@ function inicializarSite() {
   atualizarBotaoReproducaoPrevia();
   atualizarBotaoSomPrevia();
 
-  const perfilNaUrl = new URLSearchParams(window.location.search).get("perfil");
-  if (perfilNaUrl) abrirPerfilPublico(perfilNaUrl);
+  const p = new URLSearchParams(window.location.search).get("perfil");
+  if (p) abrirPerfilPublico(p);
 
   carregarUsuario();
   carregarFigurinhas();
 }
 
-// ---------- INICIAR SITE ----------
+// ---------- INICIAR ----------
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+}
