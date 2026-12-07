@@ -46,31 +46,19 @@ async function registrarLog(req, acao, detalhes, usuario = null) {
   try {
     const ip = req.ip || req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'] || 'Desconhecido';
-    let userId = null;
-    let userNome = null;
-
-    if (usuario) {
-      userId = usuario.id; userNome = usuario.username;
-    } else if (req.usuario) {
-      userId = req.usuario.id; userNome = req.usuario.username || 'Moderador';
-    }
-
-    await supabase.from("logs_seguranca").insert({
-      ip, user_agent: userAgent, usuario_id: userId, username: userNome, acao, detalhes
-    });
-  } catch (erro) {
-    console.error("Falha ao registrar log:", erro);
-  }
+    let userId = null, userNome = null;
+    if (usuario) { userId = usuario.id; userNome = usuario.username; }
+    else if (req.usuario) { userId = req.usuario.id; userNome = req.usuario.username || 'Moderador'; }
+    await supabase.from("logs_seguranca").insert({ ip, user_agent: userAgent, usuario_id: userId, username: userNome, acao, detalhes });
+  } catch (erro) { console.error("Falha ao registrar log:", erro); }
 }
 
 async function verificarBanimento(req, res, next) {
   const ip = req.ip || req.socket.remoteAddress;
   const agora = new Date().toISOString();
-
   try {
     const { data: banIp } = await supabase.from("banimentos").select("id").eq("ip", ip).gt("banido_ate", agora).maybeSingle();
     if (banIp) return res.status(403).json({ erro: "IP banido." });
-
     const token = lerCookie(req);
     if (token) {
       try {
@@ -87,11 +75,7 @@ async function verificarBanimento(req, res, next) {
 
 app.use(verificarBanimento);
 
-// ---------- TERMOS ----------
-
-app.get("/termos-de-uso", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "termos-de-uso.html"));
-});
+app.get("/termos-de-uso", (req, res) => { res.sendFile(path.join(__dirname, "public", "termos-de-uso.html")); });
 
 // ---------- SESSÃO ----------
 
@@ -347,9 +331,11 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       filtro = "scale=512:512:force_original_aspect_ratio=increase," + `scale=iw*${f}:ih*${f},` + `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
+    // Gera o MP4 (para o site)
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", videoCortado]);
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-vf", `fps=12,${filtro}`, "-an", "-c:v", "libwebp", "-quality", "60", "-loop", "0", imagem]);
-
+    
+    // Extrai o MP3
     try {
       await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-q:a", "4", audio]);
     } catch { throw new Error("Vídeo sem áudio."); }
@@ -357,14 +343,29 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
+    // =============================================================
+    // CORREÇÃO: Gera primeiro um GIF temporário e depois converte
+    // para WebP animado. Isso evita frames pretos no WhatsApp.
+    // =============================================================
+    const gifTemporario = path.join(pasta, "temp.gif");
     const webpAnimado = path.join(pasta, "sticker.webp");
-    const filtroSoundSticker = `fps=15,${filtro},format=rgba`;
 
+    // 1) Gera o GIF com os frames corretos
     await execFileAsync(ffmpeg, [
-      "-y", "-i", videoCortado, "-t", String(duracao), "-an",
-      "-vf", filtroSoundSticker,
-      "-c:v", "libwebp", "-lossless", "0", "-q:v", "55",
-      "-compression_level", "4", "-loop", "0",
+      "-y", "-i", videoCortado,
+      "-t", String(duracao),
+      "-vf", `fps=15,${filtro},split[a][b];[a]palettegen[p];[b][p]paletteuse`,
+      "-an",
+      gifTemporario
+    ]);
+
+    // 2) Converte o GIF para WebP animado (o WhatsApp aceita sem ficar preto)
+    await execFileAsync(ffmpeg, [
+      "-y", "-i", gifTemporario,
+      "-c:v", "libwebp",
+      "-lossless", "0",
+      "-q:v", "55",
+      "-loop", "0",
       webpAnimado
     ]);
 
@@ -388,9 +389,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     }).select("id, title, status").single();
 
     if (error) {
-      if (error.code === "23505") {
-        const e = new Error("Vídeo já enviado."); e.status = 409; throw e;
-      }
+      if (error.code === "23505") { const e = new Error("Vídeo já enviado."); e.status = 409; throw e; }
       throw error;
     }
     return data;
@@ -410,24 +409,14 @@ app.post("/api/cadastro", async (req, res) => {
     let { username, password } = req.body || {};
     username = String(username || "").trim().replace(/^@/, "").toLowerCase();
     password = String(password || "");
-
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ erro: "Use de 3 a 20 caracteres." });
     if (password.length < 8 || password.length > 128) return res.status(400).json({ erro: "Senha 8-128." });
-
     const hash = await bcrypt.hash(password, 12);
     const { data, error } = await supabase.from("profiles").insert({ username: "@" + username, password_hash: hash }).select("id, username, nome_exibicao, foto_perfil").single();
-
-    if (error) {
-      if (error.code === "23505") return res.status(409).json({ erro: "Usuário já usado." });
-      throw error;
-    }
-
+    if (error) { if (error.code === "23505") return res.status(409).json({ erro: "Usuário já usado." }); throw error; }
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
     res.json({ mensagem: "Cadastro OK!", usuario: data });
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro no cadastro." });
-  }
+  } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro no cadastro." }); }
 });
 
 // ---------- LOGIN ----------
@@ -441,10 +430,7 @@ app.post("/api/login", async (req, res) => {
     if (!(await bcrypt.compare(p, data.password_hash))) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
     res.json({ mensagem: "Login OK!", usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil } });
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro no login." });
-  }
+  } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro no login." }); }
 });
 
 // ---------- LOGIN MODERADOR ----------
@@ -453,10 +439,8 @@ app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
   const s = String(req.body?.password || "");
   const c = process.env.MODERATOR_PASSWORD;
   const ip = req.ip || req.socket.remoteAddress;
-
   const h1 = crypto.createHash("sha256").update(s).digest();
   const h2 = crypto.createHash("sha256").update(c).digest();
-
   if (!crypto.timingSafeEqual(h1, h2)) {
     const reg = tentativasModerador.get(ip);
     if (reg && reg.quantidade >= 3) registrarLog(req, "Tentativa de invasão", "Errou senha moderador 3+ vezes");
@@ -469,10 +453,7 @@ app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
 
 // ---------- SAIR ----------
 
-app.post("/api/logout", (req, res) => {
-  limparCookie(res);
-  res.json({ mensagem: "Saiu." });
-});
+app.post("/api/logout", (req, res) => { limparCookie(res); res.json({ mensagem: "Saiu." }); });
 
 // ---------- USUÁRIO LOGADO ----------
 
@@ -482,9 +463,7 @@ app.get("/api/eu", autenticar, async (req, res) => {
     const { data, error } = await supabase.from("profiles").select("nome_exibicao, foto_perfil").eq("id", req.usuario.id).single();
     if (error) throw error;
     res.json({ usuario: { id: req.usuario.id, username: req.usuario.username, tipo: req.usuario.tipo, nome_exibicao: data?.nome_exibicao || null, foto_perfil: data?.foto_perfil || null } });
-  } catch {
-    res.json({ usuario: req.usuario });
-  }
+  } catch { res.json({ usuario: req.usuario }); }
 });
 
 // ---------- EDITAR PERFIL ----------
@@ -493,24 +472,17 @@ app.post("/api/perfil/editar", usuarioComum, async (req, res) => {
   try {
     const { nome_exibicao, username, foto_perfil } = req.body;
     if (!username) return res.status(400).json({ erro: "Username obrigatório." });
-
     const novo = "@" + String(username).trim().replace(/^@/, "").toLowerCase();
     if (!/^@[a-z0-9_]{3,20}$/.test(novo)) return res.status(400).json({ erro: "Username inválido." });
-
     if (novo !== req.usuario.username) {
       const { data: emUso } = await supabase.from("profiles").select("id").eq("username", novo).maybeSingle();
       if (emUso) return res.status(400).json({ erro: "Username em uso." });
     }
-
     const { data, error } = await supabase.from("profiles").update({ username: novo, nome_exibicao: String(nome_exibicao || "").trim() || null, foto_perfil }).eq("id", req.usuario.id).select("id, username, nome_exibicao, foto_perfil").single();
     if (error) throw error;
-
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
     res.json({ sucesso: true, usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil, tipo: "usuario" } });
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro ao salvar." });
-  }
+  } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro ao salvar." }); }
 });
 
 // ---------- PERFIL PÚBLICO ----------
@@ -523,9 +495,7 @@ app.get("/api/perfil/:username", async (req, res) => {
     if (error) throw error;
     if (!p) return res.status(404).json({ erro: "Não encontrado." });
     res.json({ perfil: p, figurinhas: [] });
-  } catch (erro) {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch (erro) { res.status(500).json({ erro: "Erro." }); }
 });
 
 // ---------- MINHAS FIGURINHAS ----------
@@ -534,7 +504,6 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
     const { data, error } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url, created_at").eq("user_id", req.usuario.id).order("created_at", { ascending: false });
     if (error) throw error;
-
     const r = await Promise.all((data || []).map(async i => {
       const v = await criarUrlAssinada(i.video_url);
       const im = await criarUrlAssinada(i.image_url);
@@ -547,9 +516,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
       };
     }));
     res.json(r);
-  } catch (erro) {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch (erro) { res.status(500).json({ erro: "Erro." }); }
 });
 
 // ---------- USUÁRIO EXCLUI FIGURINHA (COM LOG) ----------
@@ -559,23 +526,15 @@ app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
     const { data: f, error: bE } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url").eq("id", req.params.id).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).maybeSingle();
     if (bE) throw bE;
     if (!f) return res.status(404).json({ erro: "Não encontrada." });
-
     await supabase.from("whatsapp_delivery_jobs").delete().eq("sticker_id", f.id);
-
     const { data: rem, error: dE } = await supabase.from("stickers").delete().eq("id", f.id).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).select("id").maybeSingle();
     if (dE) throw dE;
     if (!rem) return res.status(404).json({ erro: "Não removida." });
-
     await removerArquivosStorage([f.video_url, f.image_url, f.audio_url]).catch(() => {});
-
     const detalhe = `O usuário @${req.usuario.username.replace(/^@/, "")} apagou a figurinha "${f.title}" (status: ${f.status}).`;
     await registrarLog(req, "Exclusão de figurinha", detalhe);
-
     res.json({ mensagem: "Excluída com sucesso!" });
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro ao excluir." });
-  }
+  } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro ao excluir." }); }
 });
 
 // ---------- MODERADOR EXCLUI FIGURINHA ----------
@@ -585,22 +544,14 @@ app.delete("/api/moderador/figurinhas/:id", moderador, async (req, res) => {
     const { data: f, error: bE } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url").eq("id", req.params.id).in("status", ["approved", "rejected"]).maybeSingle();
     if (bE) throw bE;
     if (!f) return res.status(404).json({ erro: "Figurinha não encontrada." });
-
     await supabase.from("whatsapp_delivery_jobs").delete().eq("sticker_id", f.id);
-
     const { data: rem, error: dE } = await supabase.from("stickers").delete().eq("id", f.id).in("status", ["approved", "rejected"]).select("id").maybeSingle();
     if (dE) throw dE;
     if (!rem) return res.status(404).json({ erro: "Não removida." });
-
     await removerArquivosStorage([f.video_url, f.image_url, f.audio_url]).catch(() => {});
-
     await registrarLog(req, "Moderador excluiu figurinha", `Moderador apagou a figurinha "${f.title}" (status: ${f.status}).`);
-
     res.json({ mensagem: "Figurinha apagada pelo moderador!" });
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: "Erro ao excluir." });
-  }
+  } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro ao excluir." }); }
 });
 
 // ---------- NOTIFICAÇÕES ----------
@@ -610,9 +561,7 @@ app.get("/api/notificacoes", usuarioComum, async (req, res) => {
     const { data, error } = await supabase.from("stickers").select("id, title, status, rejection_reason, reviewed_at, notification_seen_at, channel_posted_at, channel_post_url").eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).not("reviewed_at", "is", null).order("reviewed_at", { ascending: false });
     if (error) throw error;
     res.json(data || []);
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.post("/api/notificacoes/visualizadas", usuarioComum, async (req, res) => {
@@ -620,9 +569,7 @@ app.post("/api/notificacoes/visualizadas", usuarioComum, async (req, res) => {
     const { error } = await supabase.from("stickers").update({ notification_seen_at: new Date().toISOString() }).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).not("reviewed_at", "is", null).is("notification_seen_at", null);
     if (error) throw error;
     res.json({ mensagem: "OK." });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 // ---------- PREPARAR VÍDEO ----------
@@ -635,23 +582,18 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
     const { endereco, plataforma } = validarLinkSocial(req.body?.url);
     const r = await obterVideoFastSaver(endereco.href);
     const d = await baixarVideoSeguro(r.download_url);
-
     const permitidos = ["video/mp4", "video/quicktime", "video/webm", "application/octet-stream"];
     const tipo = permitidos.includes(d.tipo) ? d.tipo : "application/octet-stream";
-
     const dur = await obterDuracaoBuffer(d.buffer);
     if (dur < 1) throw new Error("Mínimo 1s.");
-
     token = crypto.randomUUID();
     caminho = `drafts/${req.usuario.id}/${token}.source`;
     const { error: uE } = await supabase.storage.from(BUCKET).upload(caminho, d.buffer, { contentType: tipo, upsert: false });
     if (uE) throw uE;
-
     const exp = new Date(Date.now() + DRAFT_MINUTES * 60 * 1000).toISOString();
     const { error: iE } = await supabase.from("video_drafts").insert({ id: token, user_id: req.usuario.id, source_path: caminho, source_type: tipo, status: "ready", expires_at: exp });
     if (iE) throw iE;
     rCriado = true;
-
     const preview = await criarUrlAssinada(caminho, DRAFT_MINUTES * 60);
     res.json({ token, preview_url: preview, duration_seconds: dur, max_duration: Math.min(MAX_DURATION, dur), plataforma, mensagem: "Pronto para edição." });
   } catch (erro) {
@@ -670,43 +612,33 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     if (req.body?.autorizado !== true) return res.status(400).json({ erro: "Confirme." });
     const t = String(req.body?.token || "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) return res.status(400).json({ erro: "Rascunho inválido." });
-
     const tit = String(req.body?.title || "").trim().slice(0, 80) || "Figurinha";
     const enf = String(req.body?.framing || "preencher");
     if (!["preencher", "zoom", "foco", "inteiro"].includes(enf)) return res.status(400).json({ erro: "Enquadramento inválido." });
-
     const x = Number(req.body?.position?.x ?? 50), y = Number(req.body?.position?.y ?? 50), z = Number(req.body?.zoom ?? 0);
     const ini = Number(req.body?.start ?? 0), dur = Number(req.body?.duration ?? 0);
-
     if (!Number.isFinite(ini) || ini < 0) return res.status(400).json({ erro: "Início inválido." });
     if (!Number.isFinite(dur) || dur < 1 || dur > MAX_DURATION) return res.status(400).json({ erro: "Duração 1-25s." });
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) return res.status(400).json({ erro: "Posição inválida." });
     if (!Number.isFinite(z) || z < 0 || z > 100) return res.status(400).json({ erro: "Zoom inválido." });
-
     const agora = new Date().toISOString();
     const { data, error } = await supabase.from("video_drafts").update({ status: "processing" }).eq("id", t).eq("user_id", req.usuario.id).eq("status", "ready").gt("expires_at", agora).select("id, source_path, source_type").maybeSingle();
     if (error) throw error;
     if (!data) return res.status(410).json({ erro: "Vídeo expirou." });
     rascunho = data;
-
     const { data: arq, error: dE } = await supabase.storage.from(BUCKET).download(rascunho.source_path);
     if (dE || !arq) throw new Error("Falha ao baixar.");
     const buf = Buffer.from(await arq.arrayBuffer());
     if (!buf.length || buf.length > MAX_VIDEO_SIZE) throw new Error("Vídeo inválido.");
-
     const fig = await processarVideo(req, buf, tit, enf, rascunho.source_type, { x, y }, z, ini, dur);
     await supabase.storage.from(BUCKET).remove([rascunho.source_path]).catch(() => {});
     await supabase.from("video_drafts").delete().eq("id", rascunho.id).eq("user_id", req.usuario.id).catch(() => {});
-
     res.json({ mensagem: "Enviado!", figurinha: fig });
   } catch (erro) {
     console.error(erro);
     if (rascunho) {
-      try {
-        await supabase.from("video_drafts").update({ status: "ready" }).eq("id", rascunho.id).eq("user_id", req.usuario.id).eq("status", "processing").gt("expires_at", new Date().toISOString());
-      } catch (e) {
-        console.error("Erro ao liberar rascunho:", e);
-      }
+      try { await supabase.from("video_drafts").update({ status: "ready" }).eq("id", rascunho.id).eq("user_id", req.usuario.id).eq("status", "processing").gt("expires_at", new Date().toISOString()); }
+      catch (e) { console.error("Erro ao liberar rascunho:", e); }
     }
     res.status(erro.status || 400).json({ erro: erro.message || "Erro." });
   }
@@ -724,9 +656,7 @@ app.get("/api/moderador/pendentes", moderador, async (req, res) => {
     if (error) throw error;
     const r = await Promise.all((data || []).map(async i => ({ ...i, video_url: await criarUrlAssinada(i.video_url), image_url: await criarUrlAssinada(i.image_url), audio_url: await criarUrlAssinada(i.audio_url) })));
     res.json(r);
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.get("/api/moderador/historico", moderador, async (req, res) => {
@@ -735,9 +665,7 @@ app.get("/api/moderador/historico", moderador, async (req, res) => {
     if (error) throw error;
     const r = await Promise.all((data || []).map(async i => ({ ...i, video_url: await criarUrlAssinada(i.video_url), image_url: await criarUrlAssinada(i.image_url), audio_url: await criarUrlAssinada(i.audio_url) })));
     res.json(r);
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.post("/api/moderador/figurinhas/:id/aprovar", moderador, async (req, res) => {
@@ -746,9 +674,7 @@ app.post("/api/moderador/figurinhas/:id/aprovar", moderador, async (req, res) =>
     if (error) throw error;
     if (!data) return res.status(404).json({ erro: "Não encontrada." });
     res.json({ mensagem: "Aprovada!" });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.post("/api/moderador/figurinhas/:id/publicada", moderador, async (req, res) => {
@@ -759,15 +685,12 @@ app.post("/api/moderador/figurinhas/:id/publicada", moderador, async (req, res) 
       u = new URL(link);
       if (u.protocol !== "https:" || !["whatsapp.com", "www.whatsapp.com"].includes(u.hostname) || !u.pathname.startsWith("/channel/") || u.pathname.split("/").filter(Boolean).length < 3) throw new Error();
     } catch { return res.status(400).json({ erro: "Link inválido." }); }
-
     const h = new Date().toISOString();
     const { data, error } = await supabase.from("stickers").update({ channel_posted_at: h, channel_post_url: u.href, notification_seen_at: null }).eq("id", req.params.id).eq("status", "approved").is("channel_posted_at", null).select("id, title, channel_posted_at, channel_post_url").maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ erro: "Não encontrada." });
     res.json({ mensagem: "Marcada!", figurinha: data });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.post("/api/moderador/figurinhas/:id/rejeitar", moderador, async (req, res) => {
@@ -778,9 +701,7 @@ app.post("/api/moderador/figurinhas/:id/rejeitar", moderador, async (req, res) =
     if (error) throw error;
     if (!data) return res.status(404).json({ erro: "Não encontrada." });
     res.json({ mensagem: "Rejeitada." });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 // ---------- WHATSAPP ----------
@@ -799,17 +720,13 @@ app.post("/api/moderador/figurinhas/:id/enviar-whatsapp", moderador, async (req,
     const { data: f, error: fE } = await supabase.from("stickers").select("id, title, status").eq("id", req.params.id).eq("status", "approved").maybeSingle();
     if (fE) throw fE;
     if (!f) return res.status(404).json({ erro: "Não aprovada." });
-
     const { data: ex, error: eE } = await supabase.from("whatsapp_delivery_jobs").select("id, status").eq("sticker_id", f.id).in("status", ["pending", "processing"]).limit(1).maybeSingle();
     if (eE) throw eE;
     if (ex) return res.status(409).json({ erro: "Já aguardando envio." });
-
     const { data: p, error: pE } = await supabase.from("whatsapp_delivery_jobs").insert({ sticker_id: f.id }).select("id").single();
     if (pE) throw pE;
     res.json({ mensagem: "Adicionada à fila!", pedido: p.id });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
@@ -820,15 +737,12 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
     const p = Array.isArray(ps) ? ps[0] : null;
     if (!p) return res.json({ job: null });
     pid = p.id;
-
     const { data: f, error: fgE } = await supabase.from("stickers").select("id, title, webp_url, image_url, audio_url, status").eq("id", p.sticker_id).maybeSingle();
     if (fgE) throw fgE;
-
     if (!f || f.status !== "approved") {
       await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Não aprovada." }).eq("id", p.id);
       return res.json({ job: null });
     }
-
     res.json({ job: { id: p.id, sticker_id: f.id, title: f.title, webp_url: await criarUrlAssinada(f.webp_url, 900), image_url: await criarUrlAssinada(f.image_url, 900), audio_url: f.audio_url ? await criarUrlAssinada(f.audio_url, 900) : null } });
   } catch (erro) {
     console.error(erro);
@@ -846,9 +760,7 @@ app.post("/api/bot/whatsapp-fila/:id/concluir", autenticarBotWhatsApp, async (re
     if (error) throw error;
     if (!data) return res.status(404).json({ erro: "Não encontrado." });
     res.json({ mensagem: s ? "OK." : "Falha registrada." });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 // ---------- SEGURANÇA ----------
@@ -858,9 +770,7 @@ app.get("/api/moderador/seguranca/logs", moderador, async (req, res) => {
     const { data, error } = await supabase.from("logs_seguranca").select("*").order("criado_em", { ascending: false }).limit(100);
     if (error) throw error;
     res.json(data || []);
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.get("/api/moderador/seguranca/banimentos", moderador, async (req, res) => {
@@ -869,9 +779,7 @@ app.get("/api/moderador/seguranca/banimentos", moderador, async (req, res) => {
     const { data, error } = await supabase.from("banimentos").select("*").gt("banido_ate", a).order("criado_em", { ascending: false });
     if (error) throw error;
     res.json(data || []);
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 app.post("/api/moderador/seguranca/banir", moderador, async (req, res) => {
@@ -885,9 +793,7 @@ app.post("/api/moderador/seguranca/banir", moderador, async (req, res) => {
     if (error) throw error;
     registrarLog(req, "Ação Administrativa", `Baniu ${tipo} ${valor}: ${motivo}`);
     res.json({ mensagem: "Banido por 10 anos." });
-  } catch {
-    res.status(500).json({ erro: "Erro." });
-  }
+  } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
 // ---------- ERROS ----------
