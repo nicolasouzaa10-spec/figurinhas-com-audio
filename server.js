@@ -21,12 +21,7 @@ const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
 const MAX_DURATION = 25;
 const DRAFT_MINUTES = 1440;
 
-if (
-  !process.env.SUPABASE_URL ||
-  !process.env.SUPABASE_SECRET_KEY ||
-  !process.env.JWT_SECRET ||
-  !process.env.MODERATOR_PASSWORD
-) {
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY || !process.env.JWT_SECRET || !process.env.MODERATOR_PASSWORD) {
   throw new Error("Configure as variáveis de ambiente no Render.");
 }
 
@@ -34,13 +29,9 @@ if (process.env.JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET precisa ter pelo menos 32 caracteres.");
 }
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SECRET_KEY,
-  {
-    auth: { persistSession: false, autoRefreshToken: false }
-  }
-);
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
 
 const ffmpeg = require("ffmpeg-static");
 if (!ffmpeg) throw new Error("FFmpeg não foi encontrado.");
@@ -59,11 +50,9 @@ async function registrarLog(req, acao, detalhes, usuario = null) {
     let userNome = null;
 
     if (usuario) {
-      userId = usuario.id;
-      userNome = usuario.username;
+      userId = usuario.id; userNome = usuario.username;
     } else if (req.usuario) {
-      userId = req.usuario.id;
-      userNome = req.usuario.username || 'Moderador';
+      userId = req.usuario.id; userNome = req.usuario.username || 'Moderador';
     }
 
     await supabase.from("logs_seguranca").insert({
@@ -88,17 +77,12 @@ async function verificarBanimento(req, res, next) {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         if (decoded.id) {
           const { data: banUser } = await supabase.from("banimentos").select("id").eq("usuario_id", decoded.id).gt("banido_ate", agora).maybeSingle();
-          if (banUser) {
-            limparCookie(res);
-            return res.status(403).json({ erro: "Conta banida." });
-          }
+          if (banUser) { limparCookie(res); return res.status(403).json({ erro: "Conta banida." }); }
         }
       } catch (e) {}
     }
     next();
-  } catch (erro) {
-    next();
-  }
+  } catch (erro) { next(); }
 }
 
 app.use(verificarBanimento);
@@ -131,33 +115,22 @@ function lerCookie(req) {
 function autenticar(req, res, next) {
   try {
     const token = lerCookie(req);
-    if (!token) {
-      registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} sem login`);
-      return res.status(401).json({ erro: "Faça login." });
-    }
+    if (!token) { registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} sem login`); return res.status(401).json({ erro: "Faça login." }); }
     req.usuario = jwt.verify(token, process.env.JWT_SECRET);
     next();
-  } catch {
-    return res.status(401).json({ erro: "Sessão expirada." });
-  }
+  } catch { return res.status(401).json({ erro: "Sessão expirada." }); }
 }
 
 function usuarioComum(req, res, next) {
   autenticar(req, res, () => {
-    if (req.usuario.tipo !== "usuario") {
-      registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} como moderador`);
-      return res.status(403).json({ erro: "Somente usuários." });
-    }
+    if (req.usuario.tipo !== "usuario") { registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} como moderador`); return res.status(403).json({ erro: "Somente usuários." }); }
     next();
   });
 }
 
 function moderador(req, res, next) {
   autenticar(req, res, () => {
-    if (req.usuario.tipo !== "moderador") {
-      registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} sem ser moderador`);
-      return res.status(403).json({ erro: "Somente moderador." });
-    }
+    if (req.usuario.tipo !== "moderador") { registrarLog(req, "Acesso negado", `Tentou acessar ${req.originalUrl} sem ser moderador`); return res.status(403).json({ erro: "Somente moderador." }); }
     next();
   });
 }
@@ -206,7 +179,6 @@ async function limparRascunhosExpirados() {
   const agora = new Date().toISOString();
   const { data, error } = await supabase.from("video_drafts").select("id, source_path").lt("expires_at", agora).limit(30);
   if (error) return;
-
   for (const r of data || []) {
     try {
       await supabase.storage.from(BUCKET).remove([r.source_path]);
@@ -220,21 +192,8 @@ async function limparRascunhosExpirados() {
 function ipPrivado(ip) {
   if (net.isIPv4(ip)) {
     const p = ip.split(".").map(Number);
-    return (
-      p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
-      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-      (p[0] === 169 && p[1] === 254) ||
-      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) ||
-      (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
-      (p[0] === 192 && p[1] === 0 && p[2] === 2) ||
-      (p[0] === 192 && p[1] === 88 && p[2] === 99) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
-      (p[0] === 198 && p[1] === 51 && p[2] === 100) ||
-      (p[0] === 203 && p[1] === 0 && p[2] === 113)
-    );
+    return (p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) || (p[0] === 192 && p[1] === 0 && p[2] === 0) || (p[0] === 192 && p[1] === 0 && p[2] === 2) || (p[0] === 192 && p[1] === 88 && p[2] === 99) || (p[0] === 198 && (p[1] === 18 || p[1] === 19)) || (p[0] === 198 && p[1] === 51 && p[2] === 100) || (p[0] === 203 && p[1] === 0 && p[2] === 113));
   }
-
   if (net.isIPv6(ip)) {
     const n = ip.toLowerCase();
     if (n.startsWith("::ffff:")) return ipPrivado(n.slice(7));
@@ -388,13 +347,9 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       filtro = "scale=512:512:force_original_aspect_ratio=increase," + `scale=iw*${f}:ih*${f},` + `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
-    // 1) Gera MP4 cortado (rápido)
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", videoCortado]);
-
-    // 2) Gera WebP estático (médio)
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-vf", `fps=12,${filtro}`, "-an", "-c:v", "libwebp", "-quality", "60", "-loop", "0", imagem]);
 
-    // 3) Extrai MP3 (rápido)
     try {
       await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-q:a", "4", audio]);
     } catch { throw new Error("Vídeo sem áudio."); }
@@ -402,7 +357,6 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
-    // 4) Gera WebP animado (lento, é o que demora)
     const webpAnimado = path.join(pasta, "sticker.webp");
     const filtroSoundSticker = `fps=15,${filtro},format=rgba`;
 
@@ -747,7 +701,13 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     res.json({ mensagem: "Enviado!", figurinha: fig });
   } catch (erro) {
     console.error(erro);
-    if (rascunho) await supabase.from("video_drafts").update({ status: "ready" }).eq("id", rascunho.id).eq("user_id", req.usuario.id).eq("status", "processing").gt("expires_at", new Date().toISOString()).catch(() => {});
+    if (rascunho) {
+      try {
+        await supabase.from("video_drafts").update({ status: "ready" }).eq("id", rascunho.id).eq("user_id", req.usuario.id).eq("status", "processing").gt("expires_at", new Date().toISOString());
+      } catch (e) {
+        console.error("Erro ao liberar rascunho:", e);
+      }
+    }
     res.status(erro.status || 400).json({ erro: erro.message || "Erro." });
   }
 });
