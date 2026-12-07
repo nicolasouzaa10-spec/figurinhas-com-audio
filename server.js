@@ -308,6 +308,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "fig-"));
     const entrada = path.join(pasta, "video");
     const videoCortado = path.join(pasta, "video-cortado.mp4");
+    const videoSticker = path.join(pasta, "video-sticker.mp4");
     const imagem = path.join(pasta, "imagem.webp");
     const audio = path.join(pasta, "audio.mp3");
 
@@ -339,16 +340,22 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
-    // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO USANDO WA-STICKER-FORMATTER
-    // =============================================================
+    // Reduz o vídeo para 400x400 para o wa-sticker-formatter não estourar o limite de pixels
+    await execFileAsync(ffmpeg, [
+      "-y", "-i", videoCortado,
+      "-vf", "scale=400:400:force_original_aspect_ratio=increase,crop=400:400",
+      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
+      "-c:a", "aac", "-b:a", "96k",
+      videoSticker
+    ]);
+
     const webpAnimado = path.join(pasta, "sticker.webp");
 
-    const sticker = new Sticker(fs.readFileSync(videoCortado), {
+    const sticker = new Sticker(fs.readFileSync(videoSticker), {
       pack: 'Figurinhas com áudio',
       author: 'Nicolas',
       type: StickerTypes.FULL,
-      quality: 70,
+      quality: 60,
     });
 
     await sticker.toFile(webpAnimado);
