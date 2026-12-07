@@ -501,9 +501,9 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const webpAnimado = path.join(pasta, "sticker.webp");
     await execFileAsync(ffmpeg, [
       "-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao),
-      "-vf", `fps=15,${filtro}`,
+      "-vf", `fps=15,${filtro},format=yuv420p`,
       "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", "60",
-      "-loop", "0", "-an",
+      "-compression_level", "4", "-loop", "0", "-an", "-vsync", "0",
       webpAnimado
     ]);
 
@@ -511,7 +511,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
       { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
       { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
-      { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" } // NOVO
+      { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
     ];
 
     for (const item of arquivos) {
@@ -528,7 +528,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
         video_url: arquivos[0].caminho,
         image_url: arquivos[1].caminho,
         audio_url: arquivos[2].caminho,
-        webp_url: arquivos[3].caminho, // NOVO
+        webp_url: arquivos[3].caminho,
         duration_seconds: duracao,
         framing: enquadramento,
         source_hash: sourceHash,
