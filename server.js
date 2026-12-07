@@ -388,8 +388,13 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       filtro = "scale=512:512:force_original_aspect_ratio=increase," + `scale=iw*${f}:ih*${f},` + `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
+    // Gera o MP4 cortado (vídeo + áudio)
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", videoCortado]);
+
+    // Gera a imagem estática (WebP) para o site
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-vf", `fps=12,${filtro}`, "-an", "-c:v", "libwebp", "-quality", "60", "-loop", "0", imagem]);
+
+    // Extrai o áudio MP3
     try {
       await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-q:a", "4", audio]);
     } catch { throw new Error("Vídeo sem áudio."); }
@@ -397,12 +402,25 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
+    // =============================================================
+    // GERAÇÃO DO WEBP ANIMADO (FIGURINHA) PARA O WHATSAPP
+    // A correção: usa libwebp (não libwebp_anim) + format=rgba
+    // e usa o vídeo já cortado (videoCortado.mp4) como entrada.
+    // =============================================================
     const webpAnimado = path.join(pasta, "sticker.webp");
+    const filtroSoundSticker = `fps=15,${filtro},format=rgba`;
+
     await execFileAsync(ffmpeg, [
-      "-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao),
-      "-vf", `fps=15,${filtro},format=yuv420p`,
-      "-c:v", "libwebp_anim", "-lossless", "0", "-q:v", "60",
-      "-compression_level", "4", "-loop", "0", "-an", "-vsync", "0",
+      "-y",
+      "-i", videoCortado,
+      "-t", String(duracao),
+      "-an",
+      "-vf", filtroSoundSticker,
+      "-c:v", "libwebp",
+      "-lossless", "0",
+      "-q:v", "55",
+      "-compression_level", "4",
+      "-loop", "0",
       webpAnimado
     ]);
 
@@ -606,7 +624,6 @@ app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
 
     await removerArquivosStorage([f.video_url, f.image_url, f.audio_url]).catch(() => {});
 
-    // NOVO: Registrar log de exclusão pelo usuário para o moderador
     const detalhe = `O usuário @${req.usuario.username.replace(/^@/, "")} apagou a figurinha "${f.title}" (status: ${f.status}).`;
     await registrarLog(req, "Exclusão de figurinha", detalhe);
 
@@ -617,7 +634,7 @@ app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
   }
 });
 
-// ---------- MODERADOR EXCLUI FIGURINHA (NOVO) ----------
+// ---------- MODERADOR EXCLUI FIGURINHA ----------
 
 app.delete("/api/moderador/figurinhas/:id", moderador, async (req, res) => {
   try {
