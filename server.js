@@ -623,18 +623,13 @@ app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
 
   if (!crypto.timingSafeEqual(hashRecebido, hashCorreto)) {
     let registro = tentativasModerador.get(ip);
-    
-    // Só registra no banco se for a 3ª tentativa ou mais
     if (registro && registro.quantidade >= 3) {
       registrarLog(req, "Tentativa de invasão", `Tentou logar como moderador e errou a senha 3+ vezes`);
     }
-    
     return res.status(401).json({ erro: "Senha do moderador incorreta." });
   }
 
-  // Se acertou, zera as tentativas
   tentativasModerador.delete(ip);
-
   criarCookie(res, { tipo: "moderador" });
   res.json({ mensagem: "Login de moderador realizado!" });
 });
@@ -1132,7 +1127,13 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
 
     pedidoId = pedido.id;
 
-    const { data: figurinha, error: erroFigurinha } = await supabase.from("stickers").select("id, title, image_url, audio_url, status").eq("id", pedido.sticker_id).maybeSingle();
+    // --- ALTERAÇÃO: ADICIONADO O video_url NA BUSCA ---
+    const { data: figurinha, error: erroFigurinha } = await supabase
+      .from("stickers")
+      .select("id, title, video_url, image_url, audio_url, status") 
+      .eq("id", pedido.sticker_id)
+      .maybeSingle();
+
     if (erroFigurinha) throw erroFigurinha;
 
     if (!figurinha || figurinha.status !== "approved") {
@@ -1140,9 +1141,13 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
       return res.json({ job: null });
     }
 
+    // --- ALTERAÇÃO: ADICIONADO O video_url NO RETORNO DO JSON ---
     res.json({
       job: {
-        id: pedido.id, sticker_id: figurinha.id, title: figurinha.title,
+        id: pedido.id, 
+        sticker_id: figurinha.id, 
+        title: figurinha.title,
+        video_url: await criarUrlAssinada(figurinha.video_url, 900), // NOVO
         image_url: await criarUrlAssinada(figurinha.image_url, 900),
         audio_url: figurinha.audio_url ? await criarUrlAssinada(figurinha.audio_url, 900) : null
       }
