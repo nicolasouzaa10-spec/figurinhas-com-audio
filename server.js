@@ -11,6 +11,7 @@ const { promisify } = require("util");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { createClient } = require("@supabase/supabase-js");
+const { Sticker, StickerTypes } = require("wa-sticker-formatter");
 
 const app = express();
 const execFileAsync = promisify(execFile);
@@ -339,29 +340,18 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const base = `${req.usuario.id}/${id}`;
 
     // =============================================================
-    // CORREÇÃO PARA ANIMAÇÃO: Gera GIF forçando animação e reduz o tamanho
+    // GERAÇÃO DO WEBP ANIMADO USANDO WA-STICKER-FORMATTER
     // =============================================================
-    const gifTemporario = path.join(pasta, "temp.gif");
     const webpAnimado = path.join(pasta, "sticker.webp");
 
-    await execFileAsync(ffmpeg, [
-      "-y", "-i", videoCortado,
-      "-t", String(duracao),
-      "-vf", `fps=12,scale=400:400:force_original_aspect_ratio=increase,crop=400:400:(iw-400)*${x / 100}:(ih-400)*${y / 100},split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer`,
-      "-gifflags", "-transdiff",
-      "-an",
-      gifTemporario
-    ]);
+    const sticker = new Sticker(fs.readFileSync(videoCortado), {
+      pack: 'Figurinhas com áudio',
+      author: 'Nicolas',
+      type: StickerTypes.FULL,
+      quality: 70,
+    });
 
-    await execFileAsync(ffmpeg, [
-      "-y", "-i", gifTemporario,
-      "-vcodec", "libwebp",
-      "-lossless", "0",
-      "-compression_level", "4",
-      "-quality", "60",
-      "-loop", "0",
-      webpAnimado
-    ]);
+    await sticker.toFile(webpAnimado);
 
     const arquivos = [
       { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
