@@ -339,7 +339,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const base = `${req.usuario.id}/${id}`;
 
     // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO COM QUADROS COMPLETOS
+    // GERAÇÃO DO WEBP ANIMADO COM QUADROS COMPLETOS (SEM -vsync 0)
     // =============================================================
     const webpAnimado = path.join(pasta, "sticker.webp");
 
@@ -355,20 +355,9 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       "-q:v", "60",
       "-compression_level", "4",
       "-loop", "0",
-      "-vsync", "0",
       "-f", "webp",
       webpAnimado
     ]);
-
-    // LOG DE DEBUG (verificar tamanho e frames do webp)
-    let informacoesWebp = "";
-    try {
-      const resultado = await execFileAsync(ffmpeg, ["-hide_banner", "-i", webpAnimado]);
-      informacoesWebp = String(resultado.stderr || resultado.stdout || "");
-    } catch (erro) {
-      informacoesWebp = String(erro.stderr || erro.stdout || "");
-    }
-    console.log("WEBP GERADO:", informacoesWebp);
 
     const arquivos = [
       { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
