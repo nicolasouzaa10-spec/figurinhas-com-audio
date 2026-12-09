@@ -339,23 +339,45 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const base = `${req.usuario.id}/${id}`;
 
     // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO USANDO LIBWEBP_ANIM
+    // GERAÇÃO DO WEBP ANIMADO (GIF -> WEBP) + DEBUG
     // =============================================================
+    const gifTemporario = path.join(pasta, "temp.gif");
     const webpAnimado = path.join(pasta, "sticker.webp");
 
+    // 1) Gera GIF com paleta correta
     await execFileAsync(ffmpeg, [
-      "-y",
-      "-i", videoCortado,
+      "-y", "-i", videoCortado,
       "-t", String(duracao),
+      "-vf", `fps=10,scale=400:400:force_original_aspect_ratio=increase,crop=400:400,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer`,
+      "-gifflags", "-transdiff",
       "-an",
-      "-vf", `fps=10,scale=400:400:force_original_aspect_ratio=increase,crop=400:400,format=rgba`,
-      "-c:v", "libwebp_anim",
+      gifTemporario
+    ]);
+
+    // 2) Converte GIF para WebP animado
+    await execFileAsync(ffmpeg, [
+      "-y", "-i", gifTemporario,
+      "-vcodec", "libwebp",
       "-lossless", "0",
-      "-q:v", "60",
       "-compression_level", "4",
+      "-quality", "50",
       "-loop", "0",
       webpAnimado
     ]);
+
+    // 3) DEBUG: Verifica o que foi gerado
+    try {
+      const stats = await fs.promises.stat(webpAnimado);
+      console.log(`[DEBUG] WebP gerado: ${(stats.size / 1024).toFixed(2)} KB`);
+      try {
+        const info = await execFileAsync(ffmpeg, ["-hide_banner", "-i", webpAnimado]);
+        console.log("[DEBUG] Info do WebP:", info.stderr || info.stdout);
+      } catch (e) {
+        console.log("[DEBUG] Info do WebP:", e.stderr || e.stdout);
+      }
+    } catch (e) {
+      console.log("[DEBUG] Erro ao verificar WebP:", e.message);
+    }
 
     const arquivos = [
       { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
