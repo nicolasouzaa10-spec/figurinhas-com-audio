@@ -338,37 +338,32 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
+        // =============================================================
+    // GERAÇÃO DO WEBP ANIMADO DIRETO DO MP4
     // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO (GIF + PALETA)
-    // =============================================================
-    const gifTemporario = path.join(pasta, "temp.gif");
     const webpAnimado = path.join(pasta, "sticker.webp");
 
     await execFileAsync(ffmpeg, [
-      "-y", "-i", videoCortado,
-      "-t", String(duracao),
-      "-vf", `fps=10,scale=400:400:force_original_aspect_ratio=increase,crop=400:400,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer`,
-      "-gifflags", "-transdiff",
+      "-y",
+      "-i", videoCortado,
       "-an",
-      gifTemporario
-    ]);
-
-    await execFileAsync(ffmpeg, [
-      "-y", "-i", gifTemporario,
-      "-vcodec", "libwebp",
+      "-vf", `fps=12,${filtro},format=yuv420p`,
+      "-c:v", "libwebp",
       "-lossless", "0",
+      "-q:v", "70",
       "-compression_level", "4",
-      "-quality", "50",
       "-loop", "0",
       webpAnimado
     ]);
 
     const arquivos = [
-      { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
+
+            { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
       { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
       { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
       { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
     ];
+
 
     for (const a of arquivos) {
       const { error } = await supabase.storage.from(BUCKET).upload(a.caminho, a.arquivo, { contentType: a.tipo, upsert: false });
