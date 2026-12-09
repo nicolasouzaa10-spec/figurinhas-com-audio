@@ -339,7 +339,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const base = `${req.usuario.id}/${id}`;
 
     // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO COM QUADROS COMPLETOS (SEM -vsync 0)
+    // GERAÇÃO DO WEBP ANIMADO USANDO LIBWEBP_ANIM
     // =============================================================
     const webpAnimado = path.join(pasta, "sticker.webp");
 
@@ -348,14 +348,12 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       "-i", videoCortado,
       "-t", String(duracao),
       "-an",
-      "-vf", `${filtro},format=rgba`,
-      "-r", "10",
-      "-c:v", "libwebp",
+      "-vf", `fps=10,scale=400:400:force_original_aspect_ratio=increase,crop=400:400,format=rgba`,
+      "-c:v", "libwebp_anim",
       "-lossless", "0",
       "-q:v", "60",
       "-compression_level", "4",
       "-loop", "0",
-      "-f", "webp",
       webpAnimado
     ]);
 
