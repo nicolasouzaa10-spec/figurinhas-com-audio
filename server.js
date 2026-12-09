@@ -642,7 +642,11 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
     if (!buf.length || buf.length > MAX_VIDEO_SIZE) throw new Error("Vídeo inválido.");
     const fig = await processarVideo(req, buf, tit, enf, rascunho.source_type, { x, y }, z, ini, dur);
     await supabase.storage.from(BUCKET).remove([rascunho.source_path]).catch(() => {});
-    await supabase.from("video_drafts").delete().eq("id", rascunho.id).eq("user_id", req.usuario.id).catch(() => {});
+    try {
+      await supabase.from("video_drafts").delete().eq("id", rascunho.id).eq("user_id", req.usuario.id);
+    } catch (e) {
+      console.error("Erro ao excluir rascunho:", e);
+    }
     res.json({ mensagem: "Enviado!", figurinha: fig });
   } catch (erro) {
     console.error(erro);
