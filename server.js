@@ -747,13 +747,13 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
     const p = Array.isArray(ps) ? ps[0] : null;
     if (!p) return res.json({ job: null });
     pid = p.id;
-    const { data: f, error: fgE } = await supabase.from("stickers").select("id, title, webp_url, image_url, audio_url, status").eq("id", p.sticker_id).maybeSingle();
+    const { data: f, error: fgE } = await supabase.from("stickers").select("id, title, video_url, webp_url, image_url, audio_url, status").eq("id", p.sticker_id).maybeSingle();
     if (fgE) throw fgE;
     if (!f || f.status !== "approved") {
       await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Não aprovada." }).eq("id", p.id);
       return res.json({ job: null });
     }
-    res.json({ job: { id: p.id, sticker_id: f.id, title: f.title, webp_url: await criarUrlAssinada(f.webp_url, 900), image_url: await criarUrlAssinada(f.image_url, 900), audio_url: f.audio_url ? await criarUrlAssinada(f.audio_url, 900) : null } });
+    res.json({ job: { id: p.id, sticker_id: f.id, title: f.title, video_url: await criarUrlAssinada(f.video_url, 900), webp_url: await criarUrlAssinada(f.webp_url, 900), image_url: await criarUrlAssinada(f.image_url, 900), audio_url: f.audio_url ? await criarUrlAssinada(f.audio_url, 900) : null } });
   } catch (erro) {
     console.error(erro);
     if (pid) await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Falha." }).eq("id", pid).catch(() => {});
