@@ -338,7 +338,7 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
-            // =============================================================
+    // =============================================================
     // GERAÇÃO DO WEBP ANIMADO COM QUADROS COMPLETOS
     // =============================================================
     const webpAnimado = path.join(pasta, "sticker.webp");
@@ -348,7 +348,8 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       "-i", videoCortado,
       "-t", String(duracao),
       "-an",
-      "-vf", `fps=10,${filtro},format=rgba`,
+      "-vf", `${filtro},format=rgba`,
+      "-r", "10",
       "-c:v", "libwebp",
       "-lossless", "0",
       "-q:v", "60",
@@ -359,15 +360,22 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       webpAnimado
     ]);
 
+    // LOG DE DEBUG (verificar tamanho e frames do webp)
+    let informacoesWebp = "";
+    try {
+      const resultado = await execFileAsync(ffmpeg, ["-hide_banner", "-i", webpAnimado]);
+      informacoesWebp = String(resultado.stderr || resultado.stdout || "");
+    } catch (erro) {
+      informacoesWebp = String(erro.stderr || erro.stdout || "");
+    }
+    console.log("WEBP GERADO:", informacoesWebp);
 
     const arquivos = [
-  { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
-  { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
-  { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
-  { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
-];
-
-
+      { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
+      { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
+      { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
+      { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
+    ];
 
     for (const a of arquivos) {
       const { error } = await supabase.storage.from(BUCKET).upload(a.caminho, a.arquivo, { contentType: a.tipo, upsert: false });
