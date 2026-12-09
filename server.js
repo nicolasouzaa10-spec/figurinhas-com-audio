@@ -11,7 +11,6 @@ const { promisify } = require("util");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { createClient } = require("@supabase/supabase-js");
-const { Sticker, StickerTypes } = require("wa-sticker-formatter");
 
 const app = express();
 const execFileAsync = promisify(execFile);
@@ -308,7 +307,6 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "fig-"));
     const entrada = path.join(pasta, "video");
     const videoCortado = path.join(pasta, "video-cortado.mp4");
-    const videoSticker = path.join(pasta, "video-sticker.mp4");
     const imagem = path.join(pasta, "imagem.webp");
     const audio = path.join(pasta, "audio.mp3");
 
@@ -330,13 +328,9 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       filtro = "scale=512:512:force_original_aspect_ratio=increase," + `scale=iw*${f}:ih*${f},` + `crop=512:512:(iw-512)*${x / 100}:(ih-512)*${y / 100}`;
     }
 
-    // 1) Gera o MP4 normal para o site
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", videoCortado]);
-    
-    // 2) Gera a imagem estática
     await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-vf", `fps=12,${filtro}`, "-an", "-c:v", "libwebp", "-quality", "60", "-loop", "0", imagem]);
-    
-    // 3) Extrai o MP3
+
     try {
       await execFileAsync(ffmpeg, ["-y", "-ss", String(inicio), "-i", entrada, "-t", String(duracao), "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-q:a", "4", audio]);
     } catch { throw new Error("Vídeo sem áudio."); }
@@ -345,27 +339,29 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const base = `${req.usuario.id}/${id}`;
 
     // =============================================================
-    // REDUÇÃO PARA O STICKER (RESOLVE O ERRO DE TAMANHO)
-    // FPS 10, 400x400 e CRF 30 para garantir que fique leve.
+    // GERAÇÃO DO WEBP ANIMADO (GIF + PALETA)
     // =============================================================
-    await execFileAsync(ffmpeg, [
-      "-y", "-i", videoCortado,
-      "-vf", "fps=10,scale=400:400:force_original_aspect_ratio=increase,crop=400:400",
-      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30",
-      "-c:a", "aac", "-b:a", "64k",
-      videoSticker
-    ]);
-
+    const gifTemporario = path.join(pasta, "temp.gif");
     const webpAnimado = path.join(pasta, "sticker.webp");
 
-    const sticker = new Sticker(fs.readFileSync(videoSticker), {
-      pack: 'Figurinhas com áudio',
-      author: 'Nicolas',
-      type: StickerTypes.FULL,
-      quality: 40, // Qualidade mais baixa para reduzir o tamanho
-    });
+    await execFileAsync(ffmpeg, [
+      "-y", "-i", videoCortado,
+      "-t", String(duracao),
+      "-vf", `fps=10,scale=400:400:force_original_aspect_ratio=increase,crop=400:400,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer`,
+      "-gifflags", "-transdiff",
+      "-an",
+      gifTemporario
+    ]);
 
-    await sticker.toFile(webpAnimado);
+    await execFileAsync(ffmpeg, [
+      "-y", "-i", gifTemporario,
+      "-vcodec", "libwebp",
+      "-lossless", "0",
+      "-compression_level", "4",
+      "-quality", "50",
+      "-loop", "0",
+      webpAnimado
+    ]);
 
     const arquivos = [
       { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
@@ -400,11 +396,6 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
   }
 }
 
-// ... (o restante das rotas de login, moderação, whatsapp, etc permanece exatamente igual) ...
-
-// Cole aqui as rotas de cadastro, login, perfil, moderação, whatsapp e segurança que já estavam no seu código anterior.
-// Elas não sofreram alteração.
-
 // ---------- CADASTRO ----------
 
 app.post("/api/cadastro", async (req, res) => {
@@ -422,6 +413,8 @@ app.post("/api/cadastro", async (req, res) => {
   } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro no cadastro." }); }
 });
 
+// ---------- LOGIN ----------
+
 app.post("/api/login", async (req, res) => {
   try {
     const u = "@" + String(req.body?.username || "").trim().replace(/^@/, "").toLowerCase();
@@ -433,6 +426,8 @@ app.post("/api/login", async (req, res) => {
     res.json({ mensagem: "Login OK!", usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil } });
   } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro no login." }); }
 });
+
+// ---------- LOGIN MODERADOR ----------
 
 app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
   const s = String(req.body?.password || "");
@@ -450,7 +445,11 @@ app.post("/api/moderador/login", limitarLoginModerador, (req, res) => {
   res.json({ mensagem: "Moderador logado!" });
 });
 
+// ---------- SAIR ----------
+
 app.post("/api/logout", (req, res) => { limparCookie(res); res.json({ mensagem: "Saiu." }); });
+
+// ---------- USUÁRIO LOGADO ----------
 
 app.get("/api/eu", autenticar, async (req, res) => {
   if (req.usuario.tipo !== "usuario") return res.json({ usuario: req.usuario });
@@ -460,6 +459,8 @@ app.get("/api/eu", autenticar, async (req, res) => {
     res.json({ usuario: { id: req.usuario.id, username: req.usuario.username, tipo: req.usuario.tipo, nome_exibicao: data?.nome_exibicao || null, foto_perfil: data?.foto_perfil || null } });
   } catch { res.json({ usuario: req.usuario }); }
 });
+
+// ---------- EDITAR PERFIL ----------
 
 app.post("/api/perfil/editar", usuarioComum, async (req, res) => {
   try {
@@ -478,6 +479,8 @@ app.post("/api/perfil/editar", usuarioComum, async (req, res) => {
   } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro ao salvar." }); }
 });
 
+// ---------- PERFIL PÚBLICO ----------
+
 app.get("/api/perfil/:username", async (req, res) => {
   try {
     const u = "@" + String(req.params.username).replace(/^@/, "").toLowerCase();
@@ -488,6 +491,8 @@ app.get("/api/perfil/:username", async (req, res) => {
     res.json({ perfil: p, figurinhas: [] });
   } catch (erro) { res.status(500).json({ erro: "Erro." }); }
 });
+
+// ---------- MINHAS FIGURINHAS ----------
 
 app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   try {
@@ -508,6 +513,8 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   } catch (erro) { res.status(500).json({ erro: "Erro." }); }
 });
 
+// ---------- USUÁRIO EXCLUI FIGURINHA (COM LOG) ----------
+
 app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
   try {
     const { data: f, error: bE } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url").eq("id", req.params.id).eq("user_id", req.usuario.id).in("status", ["approved", "rejected"]).maybeSingle();
@@ -524,6 +531,8 @@ app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
   } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro ao excluir." }); }
 });
 
+// ---------- MODERADOR EXCLUI FIGURINHA ----------
+
 app.delete("/api/moderador/figurinhas/:id", moderador, async (req, res) => {
   try {
     const { data: f, error: bE } = await supabase.from("stickers").select("id, title, status, video_url, image_url, audio_url").eq("id", req.params.id).in("status", ["approved", "rejected"]).maybeSingle();
@@ -538,6 +547,8 @@ app.delete("/api/moderador/figurinhas/:id", moderador, async (req, res) => {
     res.json({ mensagem: "Figurinha apagada pelo moderador!" });
   } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro ao excluir." }); }
 });
+
+// ---------- NOTIFICAÇÕES ----------
 
 app.get("/api/notificacoes", usuarioComum, async (req, res) => {
   try {
@@ -554,6 +565,8 @@ app.post("/api/notificacoes/visualizadas", usuarioComum, async (req, res) => {
     res.json({ mensagem: "OK." });
   } catch { res.status(500).json({ erro: "Erro." }); }
 });
+
+// ---------- PREPARAR VÍDEO ----------
 
 app.post("/api/preparar-video", usuarioComum, async (req, res) => {
   let caminho = null, rCriado = false, token = null;
@@ -584,6 +597,8 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
     res.status(400).json({ erro: erro.message || "Erro." });
   }
 });
+
+// ---------- ENVIAR PARA FILA ----------
 
 app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
   let rascunho = null;
@@ -623,7 +638,11 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
   }
 });
 
+// ---------- FIGURINHAS ----------
+
 app.get("/api/figurinhas", (req, res) => res.json([]));
+
+// ---------- MODERAÇÃO ----------
 
 app.get("/api/moderador/pendentes", moderador, async (req, res) => {
   try {
@@ -678,6 +697,8 @@ app.post("/api/moderador/figurinhas/:id/rejeitar", moderador, async (req, res) =
     res.json({ mensagem: "Rejeitada." });
   } catch { res.status(500).json({ erro: "Erro." }); }
 });
+
+// ---------- WHATSAPP ----------
 
 function autenticarBotWhatsApp(req, res, next) {
   const e = process.env.WHATSAPP_BOT_TOKEN;
@@ -736,6 +757,8 @@ app.post("/api/bot/whatsapp-fila/:id/concluir", autenticarBotWhatsApp, async (re
   } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
+// ---------- SEGURANÇA ----------
+
 app.get("/api/moderador/seguranca/logs", moderador, async (req, res) => {
   try {
     const { data, error } = await supabase.from("logs_seguranca").select("*").order("criado_em", { ascending: false }).limit(100);
@@ -767,11 +790,15 @@ app.post("/api/moderador/seguranca/banir", moderador, async (req, res) => {
   } catch { res.status(500).json({ erro: "Erro." }); }
 });
 
+// ---------- ERROS ----------
+
 app.use((erro, req, res, next) => {
   console.error(erro.message);
   if (res.headersSent) return next(erro);
   res.status(400).json({ erro: erro.message || "Erro." });
 });
+
+// ---------- INICIAR ----------
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Rodando na porta ${PORT}`);
