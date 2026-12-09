@@ -338,31 +338,35 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
-        // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO DIRETO DO MP4
+            // =============================================================
+    // GERAÇÃO DO WEBP ANIMADO COM QUADROS COMPLETOS
     // =============================================================
     const webpAnimado = path.join(pasta, "sticker.webp");
 
     await execFileAsync(ffmpeg, [
       "-y",
       "-i", videoCortado,
+      "-t", String(duracao),
       "-an",
-      "-vf", `fps=12,${filtro},format=yuv420p`,
+      "-vf", `fps=10,${filtro},format=rgba`,
       "-c:v", "libwebp",
       "-lossless", "0",
-      "-q:v", "70",
+      "-q:v", "60",
       "-compression_level", "4",
       "-loop", "0",
+      "-vsync", "0",
+      "-f", "webp",
       webpAnimado
     ]);
 
-    const arquivos = [
 
-            { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
-      { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
-      { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
-      { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
-    ];
+    const arquivos = [
+  { caminho: `${base}.mp4`, arquivo: await fs.promises.readFile(videoCortado), tipo: "video/mp4" },
+  { caminho: `${base}.webp`, arquivo: await fs.promises.readFile(imagem), tipo: "image/webp" },
+  { caminho: `${base}.mp3`, arquivo: await fs.promises.readFile(audio), tipo: "audio/mpeg" },
+  { caminho: `${base}-animado.webp`, arquivo: await fs.promises.readFile(webpAnimado), tipo: "image/webp" }
+];
+
 
 
     for (const a of arquivos) {
