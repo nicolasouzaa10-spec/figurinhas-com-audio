@@ -139,6 +139,30 @@ $("btnVerificarManutencao")?.addEventListener("click", async () => {
   }
 });
 
+// Botão "Sou moderador" na tela de manutenção (saída de emergência)
+$("btnSouModerador")?.addEventListener("click", async () => {
+  const senha = prompt("Digite a senha do moderador:");
+  if (!senha) return;
+
+  try {
+    await api("/api/moderador/login", {
+      method: "POST",
+      body: { password: senha }
+    });
+
+    const d = await api("/api/eu");
+    if (d.usuario?.tipo === "moderador") {
+      usuarioAtual = d.usuario;
+      await verificarManutencao();
+      location.reload();
+    } else {
+      alert("Senha incorreta.");
+    }
+  } catch (e) {
+    alert("Senha incorreta.");
+  }
+});
+
 // ---------- PERFIL ----------
 
 function formatarNomeUsuario(u) {
@@ -1430,14 +1454,14 @@ function inicializarSite() {
   const p = new URLSearchParams(window.location.search).get("perfil");
   if (p) abrirPerfilPublico(p);
 
-  verificarManutencao();
-  setInterval(verificarManutencao, 30000);
-
+  // PRIMEIRO: descobre se é moderador. DEPOIS: verifica manutenção.
   carregarUsuario().then(async () => {
     await verificarManutencao();
     await carregarStatusManutencaoModerador();
   });
   carregarFigurinhas();
+
+  setInterval(verificarManutencao, 30000);
 }
 
 // ---------- INICIAR ----------
@@ -1446,4 +1470,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-                        }
+      }
