@@ -1010,7 +1010,7 @@ function finalizarArrasto(e) {
   arrastando = false; ponteiroId = null; inicioArrasto = null;
 }
 
-// ---------- ENVIAR PARA FILA (COM MENSAGEM HONESTA) ----------
+// ---------- ENVIAR PARA FILA ----------
 
 async function enviarParaFila() {
   if (!tokenVideo) { mensagem("mensagemEditor", "Busque um vídeo.", true); return; }
@@ -1134,20 +1134,113 @@ async function marcarComoPublicada(id, b) {
   } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = "Marcar como publicada"; } }
 }
 
-// ---------- MODERAR ----------
+// ---------- MODERAR (APROVAR / REJEITAR COM MOTIVO PRONTO) ----------
+
+let figurinhaParaRejeitar = null;
+let motivoSelecionado = "";
+
+function abrirPainelMotivoRecusa(id) {
+  figurinhaParaRejeitar = id;
+  motivoSelecionado = "";
+  
+  if ($("detalheMotivo")) $("detalheMotivo").value = "";
+  if ($("motivoSelecionado")) $("motivoSelecionado").textContent = "";
+  
+  document.querySelectorAll(".motivo-opcao").forEach(btn => {
+    btn.style.background = "";
+    btn.style.borderColor = "";
+    btn.style.color = "";
+  });
+  
+  abrirPainel("painelMotivoRecusa");
+}
+
+document.querySelectorAll(".motivo-opcao").forEach(btn => {
+  btn.addEventListener("click", () => {
+    motivoSelecionado = btn.getAttribute("data-motivo");
+    
+    document.querySelectorAll(".motivo-opcao").forEach(b => {
+      b.style.background = "";
+      b.style.borderColor = "";
+      b.style.color = "";
+    });
+    
+    btn.style.background = "rgba(124, 92, 255, 0.2)";
+    btn.style.borderColor = "var(--primary)";
+    btn.style.color = "#fff";
+    
+    if ($("motivoSelecionado")) {
+      $("motivoSelecionado").textContent = `✅ Motivo selecionado: ${motivoSelecionado}`;
+      $("motivoSelecionado").style.color = "var(--primary-2)";
+    }
+  });
+});
+
+$("fecharMotivoRecusa")?.addEventListener("click", () => {
+  fecharPainel("painelMotivoRecusa");
+});
+
+$("cancelarRecusa")?.addEventListener("click", () => {
+  fecharPainel("painelMotivoRecusa");
+});
+
+$("confirmarRecusa")?.addEventListener("click", async () => {
+  if (!motivoSelecionado) {
+    alert("Escolha um motivo antes de confirmar.");
+    return;
+  }
+  
+  if (!figurinhaParaRejeitar) return;
+  
+  const detalhe = $("detalheMotivo")?.value.trim() || "";
+  const motivoFinal = detalhe ? `${motivoSelecionado} — ${detalhe}` : motivoSelecionado;
+  
+  const botao = $("confirmarRecusa");
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Recusando...";
+  }
+  
+  try {
+    await api(`/api/moderador/figurinhas/${encodeURIComponent(figurinhaParaRejeitar)}/rejeitar`, {
+      method: "POST",
+      body: { reason: motivoFinal }
+    });
+    
+    fecharPainel("painelMotivoRecusa");
+    
+    await carregarPendentes();
+    await carregarFigurinhas();
+    await carregarHistoricoModeracao();
+    
+  } catch (erro) {
+    alert(erro.message);
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "Confirmar Recusa";
+    }
+  }
+});
 
 async function moderar(id, acao) {
-  let body;
   if (acao === "rejeitar") {
-    const m = prompt("Motivo da recusa:");
-    if (m === null) return;
-    if (!m.trim()) { alert("Informe o motivo."); return; }
-    body = { reason: m.trim() };
+    abrirPainelMotivoRecusa(id);
+    return;
   }
+  
   try {
-    await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/${acao}`, { method: "POST", body });
-    await carregarPendentes(); await carregarFigurinhas(); await carregarHistoricoModeracao();
-  } catch (e) { alert(e.message); }
+    await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/aprovar`, {
+      method: "POST"
+    });
+    
+    await carregarPendentes();
+    await carregarFigurinhas();
+    await carregarHistoricoModeracao();
+    
+  } catch (erro) {
+    alert(erro.message);
+  }
 }
 
 // ---------- PESQUISA ----------
@@ -1247,4 +1340,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-  }
+                     }
