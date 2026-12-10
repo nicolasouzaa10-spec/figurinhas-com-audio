@@ -75,6 +75,50 @@ async function verificarBanimento(req, res, next) {
 
 app.use(verificarBanimento);
 
+// ---------- MODO MANUTENÇÃO ----------
+
+app.get("/api/manutencao", async (req, res) => {
+  try {
+    const { data, error } = await supabase.from("configuracoes").select("valor").eq("chave", "modo_manutencao").maybeSingle();
+    if (error) throw error;
+    res.json({ ativo: data?.valor === "on" });
+  } catch (erro) {
+    console.error("Erro ao buscar manutenção:", erro);
+    res.json({ ativo: false });
+  }
+});
+
+app.get("/api/moderador/manutencao", moderador, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from("configuracoes").select("valor, atualizado_em").eq("chave", "modo_manutencao").maybeSingle();
+    if (error) throw error;
+    res.json({ ativo: data?.valor === "on", atualizado_em: data?.atualizado_em || null });
+  } catch (erro) {
+    console.error("Erro ao buscar manutenção:", erro);
+    res.status(500).json({ erro: "Erro ao consultar estado." });
+  }
+});
+
+app.post("/api/moderador/manutencao", moderador, async (req, res) => {
+  try {
+    const ativo = req.body?.ativo === true;
+    const valor = ativo ? "on" : "off";
+    const { error } = await supabase.from("configuracoes").upsert({
+      chave: "modo_manutencao",
+      valor: valor,
+      atualizado_em: new Date().toISOString()
+    }, { onConflict: "chave" });
+    if (error) throw error;
+    await registrarLog(req, "Ação Administrativa", ativo ? "Modo manutenção ATIVADO" : "Modo manutenção DESATIVADO");
+    res.json({ mensagem: ativo ? "Modo manutenção ativado!" : "Modo manutenção desativado!", ativo });
+  } catch (erro) {
+    console.error("Erro ao alterar manutenção:", erro);
+    res.status(500).json({ erro: "Erro ao alterar manutenção." });
+  }
+});
+
+// ---------- TERMOS ----------
+
 app.get("/termos-de-uso", (req, res) => { res.sendFile(path.join(__dirname, "public", "termos-de-uso.html")); });
 
 // ---------- SESSÃO ----------
@@ -338,13 +382,9 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
     const id = crypto.randomUUID();
     const base = `${req.usuario.id}/${id}`;
 
-    // =============================================================
-    // GERAÇÃO DO WEBP ANIMADO (GIF -> WEBP) + DEBUG
-    // =============================================================
     const gifTemporario = path.join(pasta, "temp.gif");
     const webpAnimado = path.join(pasta, "sticker.webp");
 
-    // 1) Gera GIF com paleta correta
     await execFileAsync(ffmpeg, [
       "-y", "-i", videoCortado,
       "-t", String(duracao),
@@ -354,7 +394,6 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       gifTemporario
     ]);
 
-    // 2) Converte GIF para WebP animado
     await execFileAsync(ffmpeg, [
       "-y", "-i", gifTemporario,
       "-vcodec", "libwebp",
@@ -365,7 +404,6 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       webpAnimado
     ]);
 
-    // 3) DEBUG: Verifica o que foi gerado
     try {
       const stats = await fs.promises.stat(webpAnimado);
       console.log(`[DEBUG] WebP gerado: ${(stats.size / 1024).toFixed(2)} KB`);
@@ -529,7 +567,7 @@ app.get("/api/minhas-figurinhas", usuarioComum, async (req, res) => {
   } catch (erro) { res.status(500).json({ erro: "Erro." }); }
 });
 
-// ---------- USUÁRIO EXCLUI FIGURINHA (COM LOG) ----------
+// ---------- USUÁRIO EXCLUI FIGURINHA ----------
 
 app.delete("/api/minhas-figurinhas/:id", usuarioComum, async (req, res) => {
   try {
@@ -751,13 +789,13 @@ app.get("/api/bot/whatsapp-fila", autenticarBotWhatsApp, async (req, res) => {
     const p = Array.isArray(ps) ? ps[0] : null;
     if (!p) return res.json({ job: null });
     pid = p.id;
-    const { data: f, error: fgE } = await supabase.from("stickers").select("id, title, video_url, webp_url, image_url, audio_url, status").eq("id", p.sticker_id).maybeSingle();
+    const { data: f, error: fgE } = await supabase.from("stickers").select("id, title, webp_url, image_url, audio_url, status").eq("id", p.sticker_id).maybeSingle();
     if (fgE) throw fgE;
     if (!f || f.status !== "approved") {
       await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Não aprovada." }).eq("id", p.id);
       return res.json({ job: null });
     }
-    res.json({ job: { id: p.id, sticker_id: f.id, title: f.title, video_url: await criarUrlAssinada(f.video_url, 900), webp_url: await criarUrlAssinada(f.webp_url, 900), image_url: await criarUrlAssinada(f.image_url, 900), audio_url: f.audio_url ? await criarUrlAssinada(f.audio_url, 900) : null } });
+    res.json({ job: { id: p.id, sticker_id: f.id, title: f.title, webp_url: await criarUrlAssinada(f.webp_url, 900), image_url: await criarUrlAssinada(f.image_url, 900), audio_url: f.audio_url ? await criarUrlAssinada(f.audio_url, 900) : null } });
   } catch (erro) {
     console.error(erro);
     if (pid) await supabase.from("whatsapp_delivery_jobs").update({ status: "failed", processed_at: new Date().toISOString(), locked_at: null, error: "Falha." }).eq("id", pid).catch(() => {});
