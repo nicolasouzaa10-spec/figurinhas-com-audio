@@ -365,6 +365,15 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       webpAnimado
     ]);
 
+    // METADADOS FIGURINHAS COM ÁUDIO
+    const Exif = require('wa-sticker-formatter/dist/internal/Metadata/Exif').default;
+    const webpOriginal = await fs.promises.readFile(webpAnimado);
+    const webpComMetadados = await new Exif({
+      pack: 'Figurinhas com áudio',
+      author: 'Nicolas'
+    }).add(webpOriginal);
+    await fs.promises.writeFile(webpAnimado, webpComMetadados);
+
     // 3) DEBUG: Verifica o que foi gerado
     try {
       const stats = await fs.promises.stat(webpAnimado);
