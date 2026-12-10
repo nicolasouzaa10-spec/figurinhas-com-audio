@@ -365,48 +365,6 @@ async function processarVideo(req, buffer, titulo, enquadramento, tipoVideo = "a
       webpAnimado
     ]);
 
-    // METADADOS EXIF VALIDADO
-    {
-      const { Image } = require("node-webpmux");
-      const Exif = require("wa-sticker-formatter/dist/internal/Metadata/Exif").default;
-      const temporarioExif = webpAnimado + ".metadados.webp";
-      const imagemExif = new Image();
-
-      await imagemExif.load(webpAnimado);
-
-      if (!imagemExif.hasAnim || imagemExif.frames.length === 0) {
-        throw new Error("WebP original não contém animação válida.");
-      }
-
-      const quantidadeQuadros = imagemExif.frames.length;
-
-      imagemExif.exif = new Exif({
-        pack: "Figurinhas com áudio",
-        author: "Nicolas"
-      }).build();
-
-      try {
-        await imagemExif.save(temporarioExif);
-
-        const verificacao = new Image();
-        await verificacao.load(temporarioExif);
-
-        if (
-          !verificacao.hasAnim ||
-          verificacao.frames.length !== quantidadeQuadros ||
-          !verificacao.exif
-        ) {
-          throw new Error("A validação dos metadados falhou.");
-        }
-
-        await fs.promises.rename(temporarioExif, webpAnimado);
-        console.log("[EXIF] Pacote e autor adicionados. Animação preservada:", quantidadeQuadros, "quadros.");
-      } catch (erro) {
-        await fs.promises.unlink(temporarioExif).catch(() => {});
-        throw erro;
-      }
-    }
-
     // 3) DEBUG: Verifica o que foi gerado
     try {
       const stats = await fs.promises.stat(webpAnimado);
