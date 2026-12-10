@@ -21,6 +21,7 @@ window.obterSomPreviaAtivado = () => somPreviaAtivado;
 
 let notificacoesCarregadas = [];
 let fotoBase64Temp = null;
+let modoManutencaoAtivo = false;
 
 // ---------- TERMOS ----------
 
@@ -40,6 +41,103 @@ function adicionarLinkTermosUso() {
   r.appendChild(l);
   document.body.appendChild(r);
 }
+
+// ---------- MODO MANUTENÇÃO ----------
+
+async function verificarManutencao() {
+  try {
+    const r = await api("/api/manutencao");
+    modoManutencaoAtivo = r.ativo;
+
+    const tela = $("telaManutencao");
+    if (!tela) return;
+
+    if (modoManutencaoAtivo && usuarioAtual?.tipo !== "moderador") {
+      tela.hidden = false;
+      document.body.style.overflow = "hidden";
+      if ($("tempoManutencao")) {
+        $("tempoManutencao").textContent = "Verificando a cada 30 segundos...";
+      }
+    } else {
+      tela.hidden = true;
+      document.body.style.overflow = "";
+    }
+  } catch (e) {
+    console.error("Erro ao verificar manutenção:", e);
+  }
+}
+
+async function carregarStatusManutencaoModerador() {
+  if (usuarioAtual?.tipo !== "moderador") return;
+  try {
+    const r = await api("/api/moderador/manutencao");
+    const status = $("statusManutencao");
+    const botao = $("btnAlternarManutencao");
+    if (!status || !botao) return;
+
+    if (r.ativo) {
+      status.textContent = "🔧 Ativado";
+      status.style.color = "#ff9da8";
+      botao.textContent = "🛑 Desativar";
+    } else {
+      status.textContent = "✅ Desativado";
+      status.style.color = "#65d69a";
+      botao.textContent = "🚀 Ativar";
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+$("btnAlternarManutencao")?.addEventListener("click", async () => {
+  const botao = $("btnAlternarManutencao");
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Alterando...";
+  }
+
+  try {
+    const r = await api("/api/moderador/manutencao");
+    const novoEstado = !r.ativo;
+
+    if (novoEstado) {
+      const confirmar = confirm("⚠️ Tem certeza que deseja ativar o modo manutenção?\n\nO site inteiro ficará bloqueado para todos os usuários.");
+      if (!confirmar) {
+        if (botao) { botao.disabled = false; botao.textContent = "🚀 Ativar"; }
+        return;
+      }
+    }
+
+    await api("/api/moderador/manutencao", {
+      method: "POST",
+      body: { ativo: novoEstado }
+    });
+
+    await carregarStatusManutencaoModerador();
+    await verificarManutencao();
+
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    if (botao) botao.disabled = false;
+  }
+});
+
+$("btnVerificarManutencao")?.addEventListener("click", async () => {
+  const botao = $("btnVerificarManutencao");
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Verificando...";
+  }
+  await verificarManutencao();
+  if (botao) {
+    botao.disabled = false;
+    botao.textContent = "🔄 Verificar novamente";
+  }
+  if (!modoManutencaoAtivo) {
+    location.reload();
+  }
+});
 
 // ---------- PERFIL ----------
 
@@ -483,6 +581,7 @@ async function loginModerador(e) {
     mensagem("mensagemModerador", "Logado!");
     await carregarPendentes();
     await carregarHistoricoModeracao();
+    await carregarStatusManutencaoModerador();
   } catch (err) { mensagem("mensagemModerador", err.message, true); }
   finally { if (b) { b.disabled = false; b.textContent = "Entrar na moderação"; } }
 }
@@ -1280,6 +1379,7 @@ function inicializarSite() {
     fecharPainel("areaConta"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil");
     abrirPainel("moderacao");
     carregarHistoricoModeracao();
+    carregarStatusManutencaoModerador();
   });
 
   $("linkPerfil")?.addEventListener("click", (e) => {
@@ -1330,7 +1430,13 @@ function inicializarSite() {
   const p = new URLSearchParams(window.location.search).get("perfil");
   if (p) abrirPerfilPublico(p);
 
-  carregarUsuario();
+  verificarManutencao();
+  setInterval(verificarManutencao, 30000);
+
+  carregarUsuario().then(async () => {
+    await verificarManutencao();
+    await carregarStatusManutencaoModerador();
+  });
   carregarFigurinhas();
 }
 
@@ -1340,4 +1446,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-                     }
+                        }
