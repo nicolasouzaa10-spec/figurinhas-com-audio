@@ -100,6 +100,12 @@
       gap: 10px;
       margin-top: 12px;
     }
+
+    .motivo-opcao {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 14px;
+    }
   </style>
 </head>
 
@@ -248,7 +254,6 @@
               <span id="duracaoPrevia" class="previa-duracao">0,0 s</span>
 
               <button id="botaoSomPrevia" class="previa-botao-som" type="button" aria-label="Reproduzir vídeo com som" aria-pressed="false">
-                <!-- NOVO ÍCONE ESTILO FLAT (SEGUNDA IMAGEM) -->
                 <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M14 18H7V30H14L25 39V9L14 18Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
                   <path d="M31 18C33.5 20 34.5 22.5 34.5 24C34.5 25.5 33.5 28 31 30" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/>
@@ -345,7 +350,6 @@
         <button id="sairModerador" class="botao-sair" type="button">Sair da moderação</button>
         <div id="listaPendentes"></div>
         
-        <!-- NOVO: Botão de Segurança e Painel de Logs -->
         <hr style="margin: 24px 0; border-color: var(--border);">
         <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;">🛡️ Ver Logs de Segurança</button>
         <div id="painelSeguranca" hidden style="margin-top: 16px; background: var(--bg-1); padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
@@ -353,10 +357,42 @@
           <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;">Tentativas de invasão ou acessos não autorizados.</p>
           <div id="listaLogs" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
         </div>
-
       </div>
     </div>
   </section>
+
+  <!-- MODAL DE MOTIVO DE RECUSA -->
+  <div id="painelMotivoRecusa" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharMotivoRecusa" type="button">✕</button>
+      <h2>Motivo da Recusa</h2>
+      <p style="color: var(--text-dim); margin-bottom: 16px;">Escolha um motivo ou escreva um personalizado.</p>
+
+      <div id="listaMotivos" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Áudio de baixa qualidade">🎵 Áudio de baixa qualidade</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo fora do formato">📐 Vídeo fora do formato</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Conteúdo impróprio">🚫 Conteúdo impróprio</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo muito longo">⏱️ Vídeo muito longo</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Qualidade de imagem baixa">📷 Qualidade de imagem baixa</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Figurinha duplicada">🔁 Figurinha duplicada</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Direitos autorais">©️ Direitos autorais</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Não é uma figurinha válida">❓ Não é uma figurinha válida</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Outro motivo">✏️ Outro motivo</button>
+      </div>
+
+      <label for="detalheMotivo" style="color: var(--text-dim); font-size: 13px; font-weight: 600;">Detalhe extra (opcional)</label>
+      <input id="detalheMotivo" type="text" placeholder="Ex: O áudio está cortado no final" maxlength="200" style="margin-bottom: 16px;">
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="botao-principal" id="confirmarRecusa" style="flex: 1; background: linear-gradient(135deg, #e65a68, #ff8b9a);">
+          Confirmar Recusa
+        </button>
+        <button type="button" class="botao-secundario" id="cancelarRecusa" style="flex: 1;">Cancelar</button>
+      </div>
+
+      <div id="motivoSelecionado" style="margin-top: 16px; font-size: 13px; color: var(--text-mute); text-align: center;"></div>
+    </div>
+  </div>
 
   <section id="figurinhas" class="container">
     <div class="topo">
