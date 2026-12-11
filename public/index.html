@@ -39,6 +39,7 @@
     .item-atualizacao small { color: var(--text-mute); }
     .item-atualizacao ul { padding-left: 22px; margin-top: 14px; color: var(--text-dim); line-height: 1.8; }
     .versao-atualizacao { display: inline-block; padding: 6px 10px; border-radius: 20px; background: rgba(80, 228, 220, .12); color: var(--text); font-size: 12px; font-weight: 700; }
+    .input-config { width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
   </style>
 </head>
 
@@ -87,12 +88,15 @@
   </nav>
 </header>
 
+<!-- AVISO GLOBAL -->
+<div id="avisoGlobal" style="display: none; background: #ff9da8; color: #000; padding: 10px; text-align: center; font-weight: bold; font-size: 14px;"></div>
+
 <main>
 
   <section class="hero" id="inicio">
     <span class="badge" data-i18n="badgeHero">🔊 FIGURINHAS COM ÁUDIO</span>
-    <h1 data-i18n="heroTitulo">Suas figurinhas favoritas em um só lugar</h1>
-    <p data-i18n="heroSubtitulo">Escute, crie e compartilhe figurinhas com áudio.</p>
+    <h1 id="tituloHero" data-i18n="heroTitulo">Suas figurinhas favoritas em um só lugar</h1>
+    <p id="subtituloHero" data-i18n="heroSubtitulo">Escute, crie e compartilhe figurinhas com áudio.</p>
     <div class="search">
       <input id="pesquisa" type="search" data-i18n-placeholder="pesquisaPlaceholder" placeholder="🔎 Pesquisar figurinha...">
     </div>
@@ -244,7 +248,11 @@
         <button class="botao-principal" type="submit" data-i18n="entrarModeracao">Entrar na moderação</button>
       </form>
       <p id="mensagemModerador" role="status"></p>
+      
       <div id="painelPendentes" hidden>
+        <hr style="margin: 24px 0; border-color: var(--border);">
+        <button id="btnAbrirPersonalizacao" class="botao-principal" style="width: 100%; background: #9f3441; margin-bottom: 16px;">🎨 Central de Personalização</button>
+
         <h3 data-i18n="aguardandoAprovacao">Figurinhas aguardando aprovação</h3>
         <button id="sairModerador" class="botao-sair" type="button" data-i18n="sairModeracao">Sair da moderação</button>
         <div id="listaPendentes"></div>
@@ -265,6 +273,32 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- NOVO PAINEL DE PERSONALIZAÇÃO -->
+  <section id="painelPersonalizacao" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharPersonalizacao" type="button">✕</button>
+      <h2>🎨 Central de Personalização</h2>
+      <p style="color: var(--text-mute); margin-bottom: 20px;">Altere as configurações do site. As mudanças são aplicadas para todos os usuários.</p>
+      
+      <label>Cor Principal (Botões e Destaques)</label>
+      <input type="color" id="configCorPrimaria" class="input-config" style="height: 45px; padding: 4px;">
+
+      <label>Cor de Fundo (Modo Escuro)</label>
+      <input type="color" id="configCorFundo" class="input-config" style="height: 45px; padding: 4px;">
+
+      <label>Título Principal (Home)</label>
+      <input type="text" id="configTituloHero" class="input-config" placeholder="Ex: Minhas Figurinhas Incríveis">
+
+      <label>Subtítulo (Home)</label>
+      <input type="text" id="configSubtituloHero" class="input-config" placeholder="Ex: Crie e compartilhe...">
+
+      <label>Aviso Global (Barra no topo)</label>
+      <input type="text" id="configAvisoTopo" class="input-config" placeholder="Deixe em branco para esconder">
+
+      <button type="button" id="btnSalvarPersonalizacao" class="botao-principal" style="margin-top: 10px; background: #25d366;">💾 Salvar Alterações</button>
     </div>
   </section>
 
@@ -370,6 +404,8 @@
   <p data-i18n="rodapeCopyright">© 2026 Figurinhas com áudio</p>
 </footer>
 
+<!-- SDK do Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
 <!-- Botão de alto-falante corrigido -->
@@ -451,4 +487,4 @@
 </script>
 
 </body>
-                </html>
+          </html>
