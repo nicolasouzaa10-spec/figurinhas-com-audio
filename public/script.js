@@ -580,6 +580,7 @@ async function carregarUsuario() {
         tipo: "usuario", 
         username: window.usuarioAtualLocal.username, 
         id: window.usuarioAtualLocal.id,
+        nome: window.usuarioAtualLocal.nome,
         nome_exibicao: window.usuarioAtualLocal.nome_exibicao,
         foto_perfil: window.usuarioAtualLocal.foto_perfil
       };
@@ -614,7 +615,7 @@ function atualizarInterfacePerfil() {
 
   const nomePerfil = $("nomePerfil");
   if (nomePerfil) {
-    const nomeFinal = user.nome_exibicao || user.username;
+    const nomeFinal = user.nome || user.nome_exibicao || user.username;
     if (nomeFinal) {
       const n = String(nomeFinal).replace(/^@/, "").trim();
       nomePerfil.textContent = "@" + n.charAt(0).toUpperCase() + n.slice(1);
@@ -632,7 +633,8 @@ function atualizarInterfacePerfil() {
       a.textContent = "";
     } else {
       a.style.backgroundImage = "none";
-      const n = String(user.username || "").replace(/^@/, "").trim();
+      const nomeAvatar = user.nome || user.username || "?";
+      const n = String(nomeAvatar).replace(/^@/, "").trim();
       a.textContent = n ? n.charAt(0).toUpperCase() : "?";
     }
   }
@@ -640,7 +642,7 @@ function atualizarInterfacePerfil() {
 
 $("btnEditarPerfil")?.addEventListener("click", () => {
   if (!usuarioAtual) return;
-  $("nomeExibicao").value = usuarioAtual.nome_exibicao || "";
+  $("nomeExibicao").value = usuarioAtual.nome_exibicao || usuarioAtual.nome || "";
   $("usernameExibicao").value = usuarioAtual.username || "";
   const ae = $("avatarEditar");
   const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
