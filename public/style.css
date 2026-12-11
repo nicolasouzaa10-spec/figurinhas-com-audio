@@ -2154,4 +2154,62 @@ html[data-tema="claro"] .aviso-autorizacao {
 html[data-tema="claro"] .botao-apagar-figurinha,
 html[data-tema="claro"] .perfil-lista .figurinha-card .botao-apagar-figurinha {
   color: #bd3547;
+}
+
+/* =========================================
+   CORREÇÃO DE ALINHAMENTO DO PERFIL
+========================================= */
+
+/* Força o container principal do perfil a ser uma coluna centralizada */
+section#perfil.perfil {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding-top: 20px !important;
+}
+
+/* Centraliza o bloco de cima (Avatar, Nome, Botões) */
+.perfil-topo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  max-width: 600px !important;
+  margin: 0 auto !important;
+  padding: 20px !important;
+}
+
+/* Centraliza o título e a lista de figurinhas */
+.perfil-lista {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 1100px !important;
+  margin: 0 auto !important;
+}
+
+.perfil-lista h2 {
+  text-align: center !important;
+  width: 100% !important;
+  margin-bottom: 20px !important;
+}
+
+/* Garante que a grade de figurinhas fique centralizada e alinhada */
+#minhasFigurinhas {
+  width: 100% !important;
+  justify-content: center !important;
+  align-content: center !important;
+}
+
+/* Ajuste fino para o avatar não sumir com a letra */
+#avatarUsuario {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 38px !important;
+  font-weight: 800 !important;
+  color: #fff !important;
    }
