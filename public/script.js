@@ -580,49 +580,62 @@ function criarBotaoMostrarSenhaConta() {
 }
 
 async function carregarUsuario() {
+  let d;
   try {
-    // Recupera a sessão do servidor enviando também os cookies de autenticação.
-    const d = await api("/api/eu", { cache: "no-store" });
-    const recebido = d?.usuario || null;
-
-    if (recebido) {
-      // O username salvo no login é apenas um fallback caso a API não o devolva.
-      const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
-      usuarioAtual = {
-        ...recebido,
-        username: recebido.username || usernameSalvo || null
-      };
-    } else {
-      usuarioAtual = null;
-    }
-
+    // A autenticação é verificada separadamente das demais chamadas.
+    d = await api("/api/eu", { cache: "no-store" });
+  } catch (e) {
+    console.error("Erro ao verificar a sessão (/api/eu):", e);
+    usuarioAtual = null;
     window.usuarioAtualLocal = null;
     atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
     atualizarBotoesConta();
-    atualizarInterfacePerfil();
+    return;
+  }
 
-    if (!usuarioAtual) return;
-
-    if (usuarioAtual.tipo === "moderador") {
-      if ($("formModerador")) $("formModerador").hidden = true;
-      if ($("painelPendentes")) $("painelPendentes").hidden = false;
-      abrirPainel("moderacao");
-      await carregarPendentes();
-      await carregarHistoricoModeracao();
-      return;
-    }
-
-    if ($("linkPerfil")) $("linkPerfil").hidden = false;
-    await carregarResumoMeuPerfil();
-    await carregarMinhasFigurinhas();
-    await carregarNotificacoes();
-  } catch (e) {
-    console.error("Erro ao carregar usuário (/api/eu):", e);
+  const recebido = d?.usuario || null;
+  if (recebido) {
+    const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
+    usuarioAtual = {
+      ...recebido,
+      username: recebido.username || usernameSalvo || null
+    };
+  } else {
     usuarioAtual = null;
-    atualizarBotaoModerador();
-    atualizarVisibilidadeNotificacoes();
-    atualizarBotoesConta();
+  }
+
+  window.usuarioAtualLocal = null;
+  atualizarBotaoModerador();
+  atualizarVisibilidadeNotificacoes();
+  atualizarBotoesConta();
+  atualizarInterfacePerfil();
+
+  if (!usuarioAtual) return;
+
+  // Falhas ao carregar conteúdo secundário não encerram a sessão.
+  if (usuarioAtual.tipo === "moderador") {
+    if ($("formModerador")) $("formModerador").hidden = true;
+    if ($("painelPendentes")) $("painelPendentes").hidden = false;
+    abrirPainel("moderacao");
+    try { await carregarPendentes(); } catch (e) {
+      console.error("Erro ao carregar pendências:", e);
+    }
+    try { await carregarHistoricoModeracao(); } catch (e) {
+      console.error("Erro ao carregar histórico:", e);
+    }
+    return;
+  }
+
+  if ($("linkPerfil")) $("linkPerfil").hidden = false;
+  try { await carregarResumoMeuPerfil(); } catch (e) {
+    console.error("Erro ao carregar resumo do perfil:", e);
+  }
+  try { await carregarMinhasFigurinhas(); } catch (e) {
+    console.error("Erro ao carregar figurinhas do usuário:", e);
+  }
+  try { await carregarNotificacoes(); } catch (e) {
+    console.error("Erro ao carregar notificações:", e);
   }
 }
 
@@ -656,19 +669,41 @@ function atualizarInterfacePerfil() {
   }
 }
 
-$("btnEditarPerfil")?.addEventListener("click", () => {
-  if (!usuarioAtual) return;
-  $("nomeExibicao").value = usuarioAtual.nome_exibicao || usuarioAtual.nome || "";
-  $("usernameExibicao").value = usuarioAtual.username || "";
+$("btnEditarPerfil")?.addEventListener("click", async () => {
+  // Se a sessão ainda não foi carregada, tenta consultá-la novamente.
+  if (!usuarioAtual) await carregarUsuario();
+
+  if (!usuarioAtual) {
+    alert("Não foi possível confirmar sua sessão. Atualize a página e tente novamente.");
+    return;
+  }
+
+  const campoNome = $("nomeExibicao");
+  const campoUsername = $("usernameExibicao");
   const ae = $("avatarEditar");
+  if (!campoNome || !campoUsername || !ae) {
+    console.error("Formulário de edição de perfil incompleto no HTML.");
+    alert("Não foi possível abrir a edição do perfil. Recarregue a página.");
+    return;
+  }
+
+  campoNome.value = usuarioAtual.nome_exibicao || usuarioAtual.nome || "";
+  campoUsername.value = usuarioAtual.username || "";
   const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+
   if (usuarioAtual.foto_perfil) {
     ae.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
-    ae.style.backgroundSize = "cover"; ae.style.backgroundPosition = "center"; ae.textContent = "";
+    ae.style.backgroundSize = "cover";
+    ae.style.backgroundPosition = "center";
+    ae.textContent = "";
   } else {
-    ae.style.backgroundImage = "none"; ae.textContent = n ? n.charAt(0).toUpperCase() : "?";
+    ae.style.backgroundImage = "none";
+    ae.textContent = n ? n.charAt(0).toUpperCase() : "?";
   }
-  fotoBase64Temp = null; fecharPainel("perfil"); abrirPainel("editarPerfil");
+
+  fotoBase64Temp = null;
+  fecharPainel("perfil");
+  abrirPainel("editarPerfil");
 });
 
 $("inputFoto")?.addEventListener("change", (e) => {
