@@ -1,6 +1,13 @@
 const $ = (id) => document.getElementById(id);
 
 // ============================================================
+// ---------- CONFIGURAÇÃO DO SUPABASE ----------
+// ============================================================
+const supabaseUrl = 'SUA_URL_DO_SUPABASE_AQUI';
+const supabaseKey = 'SUA_CHAVE_ANON_AQUI';
+const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+// ============================================================
 // ---------- TRADUÇÕES (I18N) ----------
 // ============================================================
 const translations = {
@@ -135,6 +142,80 @@ window.obterSomPreviaAtivado = () => somPreviaAtivado;
 let notificacoesCarregadas = [];
 let fotoBase64Temp = null;
 let modoManutencaoAtivo = false;
+
+// ============================================================
+// ---------- SISTEMA DE PERSONALIZAÇÃO (SUPABASE) ----------
+// ============================================================
+
+async function carregarConfiguracoes() {
+  try {
+    const { data, error } = await supabase.from('configuracoes').select('*');
+    if (error) throw error;
+    if (!data) return;
+
+    const cfg = {};
+    data.forEach(item => { cfg[item.chave] = item.valor; });
+
+    // Aplica as cores
+    if (cfg.cor_primaria) {
+      document.documentElement.style.setProperty('--primary', cfg.cor_primaria);
+      document.documentElement.style.setProperty('--primary-2', cfg.cor_primaria);
+    }
+    if (cfg.cor_fundo) {
+      document.documentElement.style.setProperty('--bg', cfg.cor_fundo);
+    }
+
+    // Aplica os textos
+    if (cfg.texto_hero_titulo && $("tituloHero")) $("tituloHero").textContent = cfg.texto_hero_titulo;
+    if (cfg.texto_hero_subtitulo && $("subtituloHero")) $("subtituloHero").textContent = cfg.texto_hero_subtitulo;
+
+    // Aviso topo
+    if (cfg.aviso_topo && $("avisoGlobal")) {
+      $("avisoGlobal").textContent = cfg.aviso_topo;
+      $("avisoGlobal").style.display = "block";
+    } else if ($("avisoGlobal")) {
+      $("avisoGlobal").style.display = "none";
+    }
+
+    // Preenche o formulário do admin se ele estiver na tela
+    if ($("configCorPrimaria")) $("configCorPrimaria").value = cfg.cor_primaria || "#19a85b";
+    if ($("configCorFundo")) $("configCorFundo").value = cfg.cor_fundo || "#080b12";
+    if ($("configTituloHero")) $("configTituloHero").value = cfg.texto_hero_titulo || "";
+    if ($("configSubtituloHero")) $("configSubtituloHero").value = cfg.texto_hero_subtitulo || "";
+    if ($("configAvisoTopo")) $("configAvisoTopo").value = cfg.aviso_topo || "";
+
+  } catch (e) {
+    console.error("Erro ao carregar configurações:", e.message);
+  }
+}
+
+async function salvarConfiguracoes() {
+  const btn = $("btnSalvarPersonalizacao");
+  if (btn) { btn.disabled = true; btn.textContent = "Salvando..."; }
+  
+  const novasCfg = [
+    { chave: 'cor_primaria', valor: $("configCorPrimaria")?.value },
+    { chave: 'cor_fundo', valor: $("configCorFundo")?.value },
+    { chave: 'texto_hero_titulo', valor: $("configTituloHero")?.value },
+    { chave: 'texto_hero_subtitulo', valor: $("configSubtituloHero")?.value },
+    { chave: 'aviso_topo', valor: $("configAvisoTopo")?.value }
+  ];
+
+  try {
+    for (const item of novasCfg) {
+      if (!item.valor) continue;
+      await supabase.from('configuracoes').upsert(item, { onConflict: 'chave' });
+    }
+    alert("Configurações salvas com sucesso!");
+    await carregarConfiguracoes(); // Recarrega para aplicar na hora
+    fecharPainel("painelPersonalizacao");
+    abrirPainel("moderacao");
+  } catch (e) {
+    alert("Erro ao salvar: " + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "💾 Salvar Alterações"; }
+  }
+}
 
 // ---------- TERMOS ----------
 
@@ -1290,6 +1371,9 @@ function inicializarSite() {
   adicionarEstiloBotaoSom(); adicionarLinkTermosUso(); adicionarEstiloPerfilPublico(); criarBotoesIdioma(); applyTranslations();
   atualizarBotaoModerador(); atualizarBotoesConta();
   
+  // Carrega as configurações do Supabase na inicialização
+  carregarConfiguracoes();
+
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
   $("formCriar")?.addEventListener("submit", buscarVideo);
   $("formModerador")?.addEventListener("submit", loginModerador);
@@ -1304,6 +1388,15 @@ function inicializarSite() {
     fecharPainel("areaConta"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); abrirPainel("moderacao");
     carregarHistoricoModeracao(); carregarStatusManutencaoModerador();
   });
+
+  // Eventos da Central de Personalização
+  $("btnAbrirPersonalizacao")?.addEventListener("click", () => {
+    fecharPainel("moderacao");
+    abrirPainel("painelPersonalizacao");
+    carregarConfiguracoes(); // Garante que os campos estejam atualizados
+  });
+  $("fecharPersonalizacao")?.addEventListener("click", () => { fecharPainel("painelPersonalizacao"); abrirPainel("moderacao"); });
+  $("btnSalvarPersonalizacao")?.addEventListener("click", salvarConfiguracoes);
   
   $("linkPerfil")?.addEventListener("click", (e) => { e.preventDefault(); abrirPainel("perfil"); carregarMinhasFigurinhas(); });
   $("criarFigurinha")?.addEventListener("click", () => { fecharPainel("perfil"); abrirPainel("criar"); });
