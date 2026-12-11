@@ -575,41 +575,44 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    // Sempre tenta primeiro buscar o perfil atualizado no servidor/Supabase.
-    // O objeto local só é usado como alternativa se a API não estiver disponível.
-    try {
-      const d = await api("/api/eu", { cache: "no-store" });
-      usuarioAtual = d.usuario || null;
-    } catch (erroApi) {
-      console.warn("Não foi possível carregar /api/eu; tentando dados locais:", erroApi);
-      const local = window.usuarioAtualLocal;
-      usuarioAtual = local ? {
-        tipo: "usuario",
-        username: local.username,
-        id: local.id,
-        nome: local.nome,
-        nome_exibicao: local.nome_exibicao,
-        foto_perfil: local.foto_perfil
-      } : null;
-    }
+    usuarioAtual = null;
 
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
+    // Busca sempre os dados atuais no servidor
+    const d = await api("/api/eu", {
+      cache: "no-store"
+    });
+
+    usuarioAtual = d.usuario || null;
+
+    // Atualiza o perfil com os dados recebidos
+    atualizarBotaoModerador();
+    atualizarVisibilidadeNotificacoes();
+    atualizarBotoesConta();
     atualizarInterfacePerfil();
 
     if (!usuarioAtual) return;
+
     if (usuarioAtual.tipo === "moderador") {
       if ($("formModerador")) $("formModerador").hidden = true;
       if ($("painelPendentes")) $("painelPendentes").hidden = false;
       abrirPainel("moderacao");
-      await carregarPendentes(); await carregarHistoricoModeracao();
+      await carregarPendentes();
+      await carregarHistoricoModeracao();
       return;
     }
+
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
-    await carregarResumoMeuPerfil(); await carregarMinhasFigurinhas(); await carregarNotificacoes();
+
+    await carregarResumoMeuPerfil();
+    await carregarMinhasFigurinhas();
+    await carregarNotificacoes();
+
   } catch (e) {
     console.error("Erro ao carregar usuário:", e);
     usuarioAtual = null;
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
+    atualizarBotaoModerador();
+    atualizarVisibilidadeNotificacoes();
+    atualizarBotoesConta();
   }
 }
 
