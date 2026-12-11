@@ -477,7 +477,10 @@ app.post("/api/login", async (req, res) => {
     if (error || !data) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
     if (!(await bcrypt.compare(p, data.password_hash))) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
-    res.json({ mensagem: "Login OK!", usuario: { id: data.id, username: data.username, nome_exibicao: data.nome_exibicao, foto_perfil: data.foto_perfil } });
+    const nomeSalvo = String(data.nome_exibicao || "").trim();
+    const nomeUsuario = String(data.username || "").replace(/^@/, "").trim();
+    const nomeFinal = nomeSalvo || (nomeUsuario ? nomeUsuario.charAt(0).toUpperCase() + nomeUsuario.slice(1) : "Usuário");
+    res.json({ mensagem: "Login OK!", usuario: { id: data.id, username: data.username, nome_exibicao: nomeFinal, foto_perfil: data.foto_perfil } });
   } catch (erro) { console.error(erro); res.status(500).json({ erro: "Erro no login." }); }
 });
 
@@ -518,14 +521,26 @@ app.get("/api/eu", autenticar, async (req, res) => {
       .single();
 
     if (error || !data) {
+      console.error("Erro ao buscar perfil em /api/eu:", error);
       return res.status(404).json({ erro: "Perfil não encontrado." });
     }
 
+    // Se nome_exibicao estiver vazio no Supabase, usa o username.
+    // Exemplo: @nicolas vira Nicolas.
+    const nomeSalvo = String(data.nome_exibicao || "").trim();
+    const nomeUsuario = String(data.username || "").replace(/^@/, "").trim();
+    const nomeFinal = nomeSalvo || (
+      nomeUsuario
+        ? nomeUsuario.charAt(0).toUpperCase() + nomeUsuario.slice(1)
+        : "Usuário"
+    );
+
+    res.set("Cache-Control", "no-store");
     res.json({
       usuario: {
         id: data.id,
         username: data.username,
-        nome_exibicao: data.nome_exibicao,
+        nome_exibicao: nomeFinal,
         foto_perfil: data.foto_perfil,
         created_at: data.created_at,
         tipo: req.usuario.tipo
