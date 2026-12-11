@@ -544,13 +544,27 @@
            if (error) throw error;
            
            if (data && data.length > 0) {
-             window.usuarioAtualLocal = data[0];
+             // SALVA OS DADOS DO USUÁRIO NA MEMÓRIA GLOBAL
+             window.usuarioAtualLocal = data[0]; 
+             
+             // ATUALIZA A VARIÁVEL DO SCRIPT.JS
+             usuarioAtual = { 
+               tipo: "usuario", 
+               username: data[0].username, 
+               id: data[0].id,
+               nome_exibicao: data[0].nome_exibicao || null,
+               foto_perfil: data[0].foto_perfil || null
+             };
+
+             // FORÇA A ATUALIZAÇÃO VISUAL NA TELA
              if (typeof atualizarBotoesConta === 'function') {
-               usuarioAtual = { tipo: "usuario", username: data[0].username, id: data[0].id };
-               atualizarBotoesConta(); atualizarInterfacePerfil();
+               atualizarBotoesConta(); 
+               atualizarInterfacePerfil(); // <--- ISSO FAZ O NOME E A LETRA APARECEREM
              }
+             
              esconderPainel('areaConta');
              mostrarPainel('perfil');
+             
              if (typeof carregarMinhasFigurinhas === 'function') carregarMinhasFigurinhas();
            } else {
              throw new Error("Usuário ou senha incorretos.");
