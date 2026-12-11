@@ -410,7 +410,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
-<!-- SCRIPT DE EMERGÊNCIA (Conserta os botões) -->
+<!-- SCRIPT DE EMERGÊNCIA (Conserta os botões de X, Mostrar Senha e Tema) -->
 <script>
 (() => {
   // 1. CONSERTA O BOTÃO X (FECHAR MODERAÇÃO)
@@ -442,15 +442,14 @@
     }
   });
 
-  // 3. CONSERTA O BOTÃO DE TEMA (CLARO/ESCURO)
+  // 3. CONSERTA O BOTÃO DE TEMA
   const btnTema = document.getElementById("btnTema");
   if (btnTema) {
     let tema = "escuro";
     try { tema = localStorage.getItem("tema-nicolas-figurinhas") || "escuro"; } catch (err) {}
     function aplicarTema(novoTema) {
-      const claro = novoTema === "claro";
       document.documentElement.dataset.tema = novoTema;
-      btnTema.textContent = claro ? "🌙" : "☀️";
+      btnTema.textContent = novoTema === "claro" ? "🌙" : "☀️";
       try { localStorage.setItem("tema-nicolas-figurinhas", novoTema); } catch (err) {}
     }
     aplicarTema(tema);
@@ -473,4 +472,4 @@
 })();
 </script>
 </body>
-        </html>
+            </html>
