@@ -421,18 +421,55 @@
 <!-- NOVO ARQUIVO DE IDIOMAS -->
 <script src="idiomas.js"></script>
 
-<!-- SCRIPT DE CONTROLE DO MODERADOR E PAINÉIS (VIA SUPABASE) -->
+<!-- SCRIPT DE CONTROLE (BOTÕES DO SITE) -->
 <script>
 (() => {
-  // 1. BOTÃO X (FECHAR MODERAÇÃO)
+  // Função para abrir painel
+  function mostrarPainel(id) {
+    const p = document.getElementById(id);
+    if (p) {
+      p.hidden = false;
+      p.style.display = 'flex';
+      p.style.visibility = 'visible';
+      p.style.opacity = '1';
+    }
+  }
+  
+  // Função para esconder painel
+  function esconderPainel(id) {
+    const p = document.getElementById(id);
+    if (p) {
+      p.hidden = true;
+      p.style.display = 'none';
+    }
+  }
+
+  // 1. BOTÃO "ENTRAR" (Abre a tela de login do usuário)
   document.addEventListener('click', function(e) {
-    if (e.target && (e.target.id === 'fecharModeracao' || e.target.closest('#fecharModeracao'))) {
-      const painel = document.getElementById('moderacao');
-      if (painel) { painel.hidden = true; painel.style.display = 'none'; }
+    if (e.target && (e.target.id === 'btnEntrar' || e.target.closest('#btnEntrar'))) {
+      mostrarPainel('areaConta');
+      esconderPainel('moderacao');
+      esconderPainel('criar');
+      esconderPainel('perfil');
+      esconderPainel('editarPerfil');
     }
   });
 
-  // 2. BOTÃO MOSTRAR SENHA
+  // 2. BOTÕES "X" (Fechar os painéis)
+  document.addEventListener('click', function(e) {
+    const id = e.target ? e.target.id : '';
+    if (!id) return;
+    
+    if (id === 'fecharConta') esconderPainel('areaConta');
+    if (id === 'fecharCriar') esconderPainel('criar');
+    if (id === 'fecharModeracao') esconderPainel('moderacao');
+    if (id === 'fecharEditarPerfil') esconderPainel('editarPerfil');
+    if (id === 'fecharPersonalizacao') esconderPainel('painelPersonalizacao');
+    if (id === 'fecharMotivoRecusa') esconderPainel('painelMotivoRecusa');
+    if (id === 'fecharNotificacoes') esconderPainel('painelNotificacoes');
+  });
+
+  // 3. BOTÃO MOSTRAR SENHA MODERADOR
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'mostrarSenhaModerador' || e.target.closest('#mostrarSenhaModerador'))) {
       const input = document.getElementById('senhaModerador');
@@ -444,7 +481,7 @@
     }
   });
 
-  // 3. BOTÃO DE TEMA
+  // 4. BOTÃO DE TEMA
   const btnTema = document.getElementById("btnTema");
   if (btnTema) {
     let tema = "escuro";
@@ -461,14 +498,13 @@
     });
   }
 
-  // 4. ACESSO VIA URL (?acesso=moderador)
+  // 5. ACESSO VIA URL (?acesso=moderador)
   const params = new URLSearchParams(window.location.search);
   if (params.get("acesso") === "moderador") {
-    const areaMod = document.getElementById("moderacao");
-    if (areaMod) { areaMod.hidden = false; areaMod.style.display = "flex"; }
+    mostrarPainel("moderacao");
   }
 
-  // 5. LOGIN DO MODERADOR VIA SUPABASE
+  // 6. LOGIN DO MODERADOR VIA SUPABASE
   const supabaseUrl = 'https://uornduywsaxzmeqkwndd.supabase.co';
   const supabaseKey = 'sb_publishable_3plM0Ts2VoxSSN_UgsX3gQ_-WWe3Jk4';
   const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
@@ -504,20 +540,15 @@
     }
   }, true);
 
-  // 6. ABRIR CENTRAL DE PERSONALIZAÇÃO
+  // 7. ABRIR CENTRAL DE PERSONALIZAÇÃO
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'btnAbrirPersonalizacao' || e.target.closest('#btnAbrirPersonalizacao'))) {
-      const painel = document.getElementById('painelPersonalizacao');
-      if (painel) {
-        painel.hidden = false;
-        painel.style.display = 'flex';
-        painel.style.visibility = 'visible';
-        painel.style.opacity = '1';
-      }
+      mostrarPainel('painelPersonalizacao');
+      esconderPainel('moderacao');
     }
   });
 
-  // 7. ABRIR LOGS DE SEGURANÇA
+  // 8. ABRIR LOGS DE SEGURANÇA
   document.addEventListener('click', async function(e) {
     if (e.target && (e.target.id === 'btnVerSeguranca' || e.target.closest('#btnVerSeguranca'))) {
       const painel = document.getElementById('painelSeguranca');
@@ -546,4 +577,4 @@
 </script>
 
 </body>
-  </html>
+            </html>
