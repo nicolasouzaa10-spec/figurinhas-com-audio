@@ -575,19 +575,10 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    if (window.usuarioAtualLocal) {
-      usuarioAtual = { 
-        tipo: "usuario", 
-        username: window.usuarioAtualLocal.username, 
-        id: window.usuarioAtualLocal.id,
-        nome: window.usuarioAtualLocal.nome,
-        nome_exibicao: window.usuarioAtualLocal.nome_exibicao,
-        foto_perfil: window.usuarioAtualLocal.foto_perfil
-      };
-    } else {
-      const d = await api("/api/eu");
-      usuarioAtual = d.usuario || null;
-    }
+    // O servidor consulta o perfil atualizado no Supabase. Não usar cache local antigo.
+    const d = await api("/api/eu");
+    usuarioAtual = d.usuario || null;
+    window.usuarioAtualLocal = usuarioAtual;
 
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); 
     atualizarInterfacePerfil();
@@ -615,13 +606,10 @@ function atualizarInterfacePerfil() {
 
   const nomePerfil = $("nomePerfil");
   if (nomePerfil) {
-    const nomeFinal = user.nome_exibicao || user.nome || user.username;
-    if (nomeFinal) {
-      const n = String(nomeFinal).replace(/^@/, "").trim();
-      nomePerfil.textContent = "@" + n.charAt(0).toUpperCase() + n.slice(1);
-    } else {
-      nomePerfil.textContent = "@usuario";
-    }
+    // O username da conta é a identificação principal do perfil.
+    const nomeFinal = user.username || user.nome_exibicao || user.nome || "";
+    const n = String(nomeFinal).replace(/^@/, "").trim();
+    nomePerfil.textContent = n ? "@" + n.charAt(0).toUpperCase() + n.slice(1) : "@usuario";
   }
 
   const a = $("avatarUsuario");
@@ -633,7 +621,7 @@ function atualizarInterfacePerfil() {
       a.textContent = "";
     } else {
       a.style.backgroundImage = "none";
-      const nomeAvatar = user.nome_exibicao || user.nome || user.username || "?";
+      const nomeAvatar = user.username || user.nome_exibicao || user.nome || "?";
       const n = String(nomeAvatar).replace(/^@/, "").trim();
       a.textContent = n ? n.charAt(0).toUpperCase() : "?";
     }
@@ -645,8 +633,7 @@ $("btnEditarPerfil")?.addEventListener("click", () => {
   $("nomeExibicao").value = usuarioAtual.nome_exibicao || usuarioAtual.nome || "";
   $("usernameExibicao").value = usuarioAtual.username || "";
   const ae = $("avatarEditar");
-  const nomeAvatarEditar = usuarioAtual.nome_exibicao || usuarioAtual.nome || usuarioAtual.username || "?";
-  const n = String(nomeAvatarEditar).replace(/^@/, "").trim();
+  const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
   if (usuarioAtual.foto_perfil) {
     ae.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
     ae.style.backgroundSize = "cover"; ae.style.backgroundPosition = "center"; ae.textContent = "";
@@ -1419,4 +1406,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-  }
+      }
