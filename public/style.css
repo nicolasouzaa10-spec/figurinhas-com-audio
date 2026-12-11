@@ -201,6 +201,29 @@ button:disabled {
   transform: translateY(-1px);
 }
 
+/* BOTÃO DE TEMA */
+
+.header nav .botao-tema {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: 20px;
+  box-shadow: none;
+}
+
+.header nav .botao-tema:hover {
+  background: var(--bg-3);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
 /* =========================================
    NOTIFICAÇÕES
 ========================================= */
@@ -1879,6 +1902,14 @@ footer {
     font-size: 12px;
   }
 
+  .header nav .botao-tema {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    font-size: 18px;
+  }
+
   .hero {
     padding: 70px 18px 50px;
   }
@@ -2046,4 +2077,81 @@ footer {
   .resumo-perfil-valor {
     font-size: 19px;
   }
+}
+
+/* =========================================
+   MODO CLARO
+========================================= */
+
+html[data-tema="claro"] {
+  --bg-0: #f4f6fb;
+  --bg-1: #ffffff;
+  --bg-2: #eef1f8;
+  --bg-3: #e2e7f1;
+  --surface: #ffffff;
+  --surface-2: #f1f3f9;
+  --border: #dce1eb;
+  --border-strong: #c5ccda;
+
+  --text: #202638;
+  --text-dim: #596176;
+  --text-mute: #7b8498;
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, .06);
+  --shadow: 0 8px 24px rgba(0, 0, 0, .09);
+  --shadow-lg: 0 18px 45px rgba(0, 0, 0, .15);
+}
+
+html[data-tema="claro"] body {
+  background: var(--bg-0);
+  color: var(--text);
+}
+
+html[data-tema="claro"] .header {
+  background: rgba(255, 255, 255, .9);
+}
+
+html[data-tema="claro"] .hero h1 {
+  background: linear-gradient(180deg, #4932a8 0%, #8068d9 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+html[data-tema="claro"] .search input,
+html[data-tema="claro"] .search input:focus {
+  background: #fff;
+}
+
+html[data-tema="claro"] .perfil {
+  background: linear-gradient(180deg, #e9f8ef 0%, var(--bg-0) 60%);
+}
+
+html[data-tema="claro"] .painel {
+  background: rgba(25, 31, 45, .45);
+}
+
+html[data-tema="claro"] .painel-conteudo {
+  background: linear-gradient(180deg, #fff 0%, #f0f2f8 100%);
+}
+
+html[data-tema="claro"] .sobre {
+  background: linear-gradient(180deg, transparent 0%, var(--bg-1) 100%);
+}
+
+html[data-tema="claro"] #rodapeTermosUso {
+  border-top-color: var(--border);
+}
+
+html[data-tema="claro"] .botao-sair {
+  color: var(--text);
+}
+
+html[data-tema="claro"] .aviso,
+html[data-tema="claro"] .aviso-autorizacao {
+  background: rgba(0, 0, 0, .025);
+}
+
+html[data-tema="claro"] .botao-apagar-figurinha,
+html[data-tema="claro"] .perfil-lista .figurinha-card .botao-apagar-figurinha {
+  color: #bd3547;
    }
