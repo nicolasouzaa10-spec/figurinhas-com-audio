@@ -120,35 +120,12 @@
       <h2 id="nomePerfil">@usuario</h2>
       <p data-i18n="meuPerfil">Meu perfil</p>
       <button id="criarFigurinha" class="botao-criar" type="button" data-i18n="criarFigurinhaBotao">+ Criar Figurinha</button>
-      <button id="btnConvites" class="botao-criar" type="button" style="background: #25d366; margin-top: 8px;" data-i18n="btnConvites">🎟️ Convites</button>
       <button id="btnEditarPerfil" class="botao-sair" type="button" style="margin-bottom: 8px;" data-i18n="editarPerfilBotao">✏️ Editar perfil</button>
       <button id="sairConta" class="botao-sair" type="button" data-i18n="sairContaBotao">Sair da conta</button>
     </div>
     <div class="perfil-lista">
       <h2 data-i18n="minhasFigurinhas">Minhas figurinhas</h2>
       <div id="minhasFigurinhas" class="grid"></div>
-    </div>
-  </section>
-
-  <!-- NOVO PAINEL DE CONVITES -->
-  <section id="painelConvites" class="painel" hidden>
-    <div class="painel-conteudo">
-      <button class="fechar" id="fecharConvites" type="button">✕</button>
-      <h2 data-i18n="convitesTitulo">🎟️ Convites</h2>
-      <p data-i18n="convitesSubtitulo">Gere um link exclusivo para convidar seus amigos para o site!</p>
-      
-      <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; margin-top: 20px; text-align: center;">
-        <p style="margin-bottom: 10px; font-weight: 600;" data-i18n="seuLinkConvite">Seu link de convite:</p>
-        <input type="text" id="inputLinkConvite" readonly style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 12px; font-size: 14px;">
-        <div style="display: flex; gap: 10px;">
-          <button type="button" id="btnCopiarConvite" class="botao-principal" style="flex: 1; background: #25d366;" data-i18n="copiarLink">📋 Copiar Link</button>
-          <button type="button" id="btnGerarNovoConvite" class="botao-secundario" style="flex: 1;" data-i18n="gerarNovoConvite">🔄 Gerar Novo</button>
-        </div>
-      </div>
-      
-      <p style="font-size: 12px; color: var(--text-mute); margin-top: 20px; text-align: center;" data-i18n="conviteAviso">
-        Cada link pode ser usado apenas 1 vez. Compartilhe com sabedoria!
-      </p>
     </div>
   </section>
 
@@ -342,18 +319,6 @@
 
     <div class="lista-atualizacoes">
 
-      <!-- NOVA VERSÃO 1.4.0 -->
-      <article class="item-atualizacao">
-        <span class="versao-atualizacao">VERSÃO 1.4.0</span>
-        <h3 data-i18n="v140Titulo">🎟️ Sistema de Convites</h3>
-        <small>10/12/2026</small>
-        <ul>
-          <li data-i18n="v140Item1">Adicionado sistema de convites exclusivos.</li>
-          <li data-i18n="v140Item2">Gere um link para convidar seus amigos para o site.</li>
-          <li data-i18n="v140Item3">Cada link de convite pode ser usado apenas 1 vez.</li>
-        </ul>
-      </article>
-
       <article class="item-atualizacao">
         <span class="versao-atualizacao">VERSÃO 1.3.0</span>
         <h3 data-i18n="v130Titulo">🌎 Suporte a vários idiomas</h3>
@@ -405,8 +370,6 @@
   <p data-i18n="rodapeCopyright">© 2026 Figurinhas com áudio</p>
 </footer>
 
-<!-- SDK do Supabase -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
 <!-- Botão de alto-falante corrigido -->
@@ -488,4 +451,4 @@
 </script>
 
 </body>
-          </html>
+                </html>
