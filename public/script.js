@@ -1,5 +1,517 @@
 const $ = (id) => document.getElementById(id);
 
+// ============================================================
+// ---------- I18N (INTERNACIONALIZAÇÃO) ----------
+// ============================================================
+
+const translations = {
+  pt: {
+    // Conta
+    "tituloConta_login": "Entrar",
+    "tituloConta_cadastro": "Criar conta",
+    "botaoConta_login": "Entrar",
+    "botaoConta_cadastro": "Criar conta",
+    "trocarConta_naoTem": "Não tem conta? ",
+    "trocarConta_tem": "Já tem conta? ",
+    "trocarConta_criar": "Criar conta",
+    "trocarConta_entrar": "Entrar",
+    "mostrarSenha": "Mostrar senha",
+    "pararMostrarSenha": "Parar de mostrar",
+    "preenchaTudo": "Preencha tudo.",
+    "aguarde": "Aguarde...",
+    "contaCriada": "Criada! Faça login.",
+    "senhaIncorreta": "Senha incorreta.",
+    "digiteSenha": "Digite a senha.",
+    "digiteSenhaModerador": "Digite a senha do moderador:",
+    "sessaoInvalida": "Sessão inválida.",
+    "logado": "Logado!",
+    "entrarModeracao": "Entrar na moderação",
+    "verificando": "Verificando...",
+
+    // Manutenção
+    "verificandoTrintaSeg": "Verificando a cada 30 segundos...",
+    "manutAtivado": "🔧 Ativado",
+    "manutDesativado": "✅ Desativado",
+    "manutDesativar": "🛑 Desativar",
+    "manutAtivar": "🚀 Ativar",
+    "manutAlterando": "Alterando...",
+    "manutConfirmar": "⚠️ Tem certeza que deseja ativar o modo manutenção?\n\nO site inteiro ficará bloqueado para todos os usuários.",
+    "manutVerificarNovamente": "🔄 Verificar novamente",
+
+    // Perfil
+    "figurinhasAprovadas": "Figurinhas aprovadas",
+    "contaCriadaEm": "Conta criada em",
+    "indisponivel": "Indisponível",
+    "carregandoPerfil": "Carregando perfil...",
+    "perfilNaoEncontrado": "Perfil não encontrado.",
+    "privacidade": "Privacidade",
+    "figurinhasPrivadas": "As figurinhas são privadas.",
+    "voltar": "Voltar",
+    "salvar": "Salvar",
+    "salvando": "Salvando...",
+    "usernameVazio": "Username vazio.",
+    "max2mb": "Máx 2MB.",
+
+    // Criar
+    "entreComoUsuario": "Entre como usuário.",
+    "coleLink": "Cole o link.",
+    "confirmeAutorizacao": "Confirme autorização.",
+    "buscando": "Buscando...",
+    "buscarVideo": "Buscar vídeo",
+    "carregado": "Carregado!",
+    "servidorNaoRetornou": "Servidor não retornou dados.",
+    "aguardeVideo": "Aguarde o vídeo.",
+    "analisando": "Analisando...",
+    "focoAplicado": "Foco aplicado!",
+    "falhaUsandoCentro": "Falha. Usando centro.",
+    "videoInteiro": "Vídeo inteiro.",
+    "ajusteZoom": "Ajuste o zoom.",
+    "preenchidoAjuste": "Preenchido. Ajuste a posição.",
+    "preenchido": "Preenchido.",
+    "soEmPreencherZoom": "Só em Preencher/Zoom.",
+    "arraste": "Arraste.",
+    "concluido": "Concluído.",
+    "moverVideo": "Mover vídeo",
+    "concluir": "Concluir",
+    "tirarSom": "Tirar som",
+    "ouvirSom": "Ouvir Som",
+    "tocar": "Tocar",
+    "pausar": "Pausar",
+    "naoFoiPossivel": "Não foi possível.",
+    "confiraTrecho": "Confira o trecho.",
+    "processando": "Processando...",
+    "criandoFigurinha": "Criando sua figurinha. Isso pode levar até 7 minutos. Não feche a página!",
+    "enviadaSucesso": "Figurinha enviada com sucesso!",
+    "enviarParaFila": "Enviar para Fila",
+    "busqueUmVideo": "Busque um vídeo.",
+
+    // Textos gerais
+    "figurinha": "Figurinha",
+    "carregando": "Carregando...",
+    "nenhumaFigurinha": "Nenhuma figurinha.",
+    "erro": "Erro",
+    "figurinhasCount": "figurinha(s)",
+
+    // Status
+    "aprovada": "aprovada",
+    "recusada": "recusada",
+    "pendente": "pendente",
+    "publicadaNoCanal": "Publicada no canal",
+    "motivo": "Motivo",
+    "apagar": "Apagar",
+    "apagando": "Apagando...",
+    "apagarFigurinha": "Apagar esta figurinha?",
+    "apagarFigurinhaMod": "Apagar Figurinha",
+    "decididoEm": "Decisão",
+
+    // Moderação
+    "aprovadasPorMim": "Aprovadas por mim",
+    "recusadasPorMim": "Recusadas por mim",
+    "meuHistorico": "Meu histórico de moderação",
+    "nenhumaAguardando": "Nenhuma figurinha aguardando.",
+    "aprovar": "Aprovar",
+    "rejeitar": "Rejeitar",
+    "marcarPublicada": "Marcar como publicada",
+    "enviarWhats": "Enviar para meu WhatsApp 🔊",
+    "aprovadaAguardando": "Aprovada — aguardando publicação.",
+    "adicionando": "Adicionando...",
+    "enviado": "Enviado ✓",
+    "registrando": "Registrando...",
+    "publicada": "Publicada!",
+    "adicionei": "Adicionado!",
+    "coleLinkPublicacao": "Cole o link da publicação:",
+    "linkInvalido": "Link inválido.",
+    "escolhaMotivo": "Escolha um motivo antes de confirmar.",
+    "recusando": "Recusando...",
+    "confirmarRecusa": "Confirmar Recusa",
+    "motivoSelecionadoPrefix": "✅ Motivo selecionado: ",
+
+    // Notificações
+    "nenhumaNotificacao": "Nenhuma notificação.",
+    "figPublicada": "Figurinha publicada! 🎉",
+    "figAprovada": "Figurinha aprovada!",
+    "figRecusada": "Figurinha recusada",
+    "suaFigurinha": "Sua figurinha",
+    "publicadaNoCanalWA": "Publicada no canal do WhatsApp.",
+    "verNoCanal": "Ver no canal",
+    "publicadaEm": "Publicada",
+
+    // Segurança
+    "carregandoLogs": "Carregando...",
+    "nenhumaSuspeita": "Nenhuma tentativa suspeita.",
+    "banirIP": "Banir IP",
+    "banirConta": "Banir Conta",
+    "banirPor10Anos": "Banir por 10 anos. Motivo:",
+    "banido": "Banido!",
+
+    // Idioma
+    "idioma": "Idioma"
+  },
+
+  en: {
+    // Account
+    "tituloConta_login": "Sign in",
+    "tituloConta_cadastro": "Create account",
+    "botaoConta_login": "Sign in",
+    "botaoConta_cadastro": "Create account",
+    "trocarConta_naoTem": "Don't have an account? ",
+    "trocarConta_tem": "Already have an account? ",
+    "trocarConta_criar": "Create account",
+    "trocarConta_entrar": "Sign in",
+    "mostrarSenha": "Show password",
+    "pararMostrarSenha": "Stop showing",
+    "preenchaTudo": "Fill in everything.",
+    "aguarde": "Please wait...",
+    "contaCriada": "Created! Please sign in.",
+    "senhaIncorreta": "Incorrect password.",
+    "digiteSenha": "Enter the password.",
+    "digiteSenhaModerador": "Enter the moderator password:",
+    "sessaoInvalida": "Invalid session.",
+    "logado": "Logged in!",
+    "entrarModeracao": "Enter moderation",
+    "verificando": "Checking...",
+
+    // Maintenance
+    "verificandoTrintaSeg": "Checking every 30 seconds...",
+    "manutAtivado": "🔧 Enabled",
+    "manutDesativado": "✅ Disabled",
+    "manutDesativar": "🛑 Disable",
+    "manutAtivar": "🚀 Enable",
+    "manutAlterando": "Changing...",
+    "manutConfirmar": "⚠️ Are you sure you want to enable maintenance mode?\n\nThe entire site will be blocked for all users.",
+    "manutVerificarNovamente": "🔄 Check again",
+
+    // Profile
+    "figurinhasAprovadas": "Approved stickers",
+    "contaCriadaEm": "Account created on",
+    "indisponivel": "Unavailable",
+    "carregandoPerfil": "Loading profile...",
+    "perfilNaoEncontrado": "Profile not found.",
+    "privacidade": "Privacy",
+    "figurinhasPrivadas": "Stickers are private.",
+    "voltar": "Back",
+    "salvar": "Save",
+    "salvando": "Saving...",
+    "usernameVazio": "Empty username.",
+    "max2mb": "Max 2MB.",
+
+    // Create
+    "entreComoUsuario": "Sign in as user.",
+    "coleLink": "Paste the link.",
+    "confirmeAutorizacao": "Confirm authorization.",
+    "buscando": "Searching...",
+    "buscarVideo": "Search video",
+    "carregado": "Loaded!",
+    "servidorNaoRetornou": "Server returned no data.",
+    "aguardeVideo": "Wait for the video.",
+    "analisando": "Analyzing...",
+    "focoAplicado": "Focus applied!",
+    "falhaUsandoCentro": "Failed. Using center.",
+    "videoInteiro": "Full video.",
+    "ajusteZoom": "Adjust zoom.",
+    "preenchidoAjuste": "Filled. Adjust position.",
+    "preenchido": "Filled.",
+    "soEmPreencherZoom": "Only in Fill/Zoom.",
+    "arraste": "Drag.",
+    "concluido": "Done.",
+    "moverVideo": "Move video",
+    "concluir": "Done",
+    "tirarSom": "Mute",
+    "ouvirSom": "Unmute",
+    "tocar": "Play",
+    "pausar": "Pause",
+    "naoFoiPossivel": "Could not.",
+    "confiraTrecho": "Check the clip.",
+    "processando": "Processing...",
+    "criandoFigurinha": "Creating your sticker. This can take up to 7 minutes. Don't close the page!",
+    "enviadaSucesso": "Sticker sent successfully!",
+    "enviarParaFila": "Send to Queue",
+    "busqueUmVideo": "Search a video.",
+
+    // General
+    "figurinha": "Sticker",
+    "carregando": "Loading...",
+    "nenhumaFigurinha": "No stickers.",
+    "erro": "Error",
+    "figurinhasCount": "sticker(s)",
+
+    // Status
+    "aprovada": "approved",
+    "recusada": "rejected",
+    "pendente": "pending",
+    "publicadaNoCanal": "Posted on channel",
+    "motivo": "Reason",
+    "apagar": "Delete",
+    "apagando": "Deleting...",
+    "apagarFigurinha": "Delete this sticker?",
+    "apagarFigurinhaMod": "Delete Sticker",
+    "decididoEm": "Decision",
+
+    // Moderation
+    "aprovadasPorMim": "Approved by me",
+    "recusadasPorMim": "Rejected by me",
+    "meuHistorico": "My moderation history",
+    "nenhumaAguardando": "No stickers waiting.",
+    "aprovar": "Approve",
+    "rejeitar": "Reject",
+    "marcarPublicada": "Mark as posted",
+    "enviarWhats": "Send to my WhatsApp 🔊",
+    "aprovadaAguardando": "Approved — waiting for posting.",
+    "adicionando": "Adding...",
+    "enviado": "Sent ✓",
+    "registrando": "Registering...",
+    "publicada": "Posted!",
+    "adicionei": "Added!",
+    "coleLinkPublicacao": "Paste the post link:",
+    "linkInvalido": "Invalid link.",
+    "escolhaMotivo": "Choose a reason before confirming.",
+    "recusando": "Rejecting...",
+    "confirmarRecusa": "Confirm Rejection",
+    "motivoSelecionadoPrefix": "✅ Selected reason: ",
+
+    // Notifications
+    "nenhumaNotificacao": "No notifications.",
+    "figPublicada": "Sticker posted! 🎉",
+    "figAprovada": "Sticker approved!",
+    "figRecusada": "Sticker rejected",
+    "suaFigurinha": "Your sticker",
+    "publicadaNoCanalWA": "Posted on the WhatsApp channel.",
+    "verNoCanal": "View on channel",
+    "publicadaEm": "Posted",
+
+    // Security
+    "carregandoLogs": "Loading...",
+    "nenhumaSuspeita": "No suspicious attempts.",
+    "banirIP": "Ban IP",
+    "banirConta": "Ban Account",
+    "banirPor10Anos": "Ban for 10 years. Reason:",
+    "banido": "Banned!",
+
+    // Language
+    "idioma": "Language"
+  },
+
+  es: {
+    // Cuenta
+    "tituloConta_login": "Iniciar sesión",
+    "tituloConta_cadastro": "Crear cuenta",
+    "botaoConta_login": "Iniciar sesión",
+    "botaoConta_cadastro": "Crear cuenta",
+    "trocarConta_naoTem": "¿No tienes cuenta? ",
+    "trocarConta_tem": "¿Ya tienes cuenta? ",
+    "trocarConta_criar": "Crear cuenta",
+    "trocarConta_entrar": "Iniciar sesión",
+    "mostrarSenha": "Mostrar contraseña",
+    "pararMostrarSenha": "Dejar de mostrar",
+    "preenchaTudo": "Completa todo.",
+    "aguarde": "Espera...",
+    "contaCriada": "¡Creada! Inicia sesión.",
+    "senhaIncorreta": "Contraseña incorrecta.",
+    "digiteSenha": "Ingresa la contraseña.",
+    "digiteSenhaModerador": "Ingresa la contraseña del moderador:",
+    "sessaoInvalida": "Sesión inválida.",
+    "logado": "¡Conectado!",
+    "entrarModeracao": "Entrar a moderación",
+    "verificando": "Verificando...",
+
+    // Mantenimiento
+    "verificandoTrintaSeg": "Verificando cada 30 segundos...",
+    "manutAtivado": "🔧 Activado",
+    "manutDesativado": "✅ Desactivado",
+    "manutDesativar": "🛑 Desactivar",
+    "manutAtivar": "🚀 Activar",
+    "manutAlterando": "Cambiando...",
+    "manutConfirmar": "⚠️ ¿Seguro que quieres activar el modo mantenimiento?\n\nTodo el sitio quedará bloqueado para todos los usuarios.",
+    "manutVerificarNovamente": "🔄 Verificar de nuevo",
+
+    // Perfil
+    "figurinhasAprovadas": "Figuritas aprobadas",
+    "contaCriadaEm": "Cuenta creada el",
+    "indisponivel": "No disponible",
+    "carregandoPerfil": "Cargando perfil...",
+    "perfilNaoEncontrado": "Perfil no encontrado.",
+    "privacidade": "Privacidad",
+    "figurinhasPrivadas": "Las figuritas son privadas.",
+    "voltar": "Volver",
+    "salvar": "Guardar",
+    "salvando": "Guardando...",
+    "usernameVazio": "Usuario vacío.",
+    "max2mb": "Máx 2MB.",
+
+    // Crear
+    "entreComoUsuario": "Inicia sesión como usuario.",
+    "coleLink": "Pega el enlace.",
+    "confirmeAutorizacao": "Confirma la autorización.",
+    "buscando": "Buscando...",
+    "buscarVideo": "Buscar video",
+    "carregado": "¡Cargado!",
+    "servidorNaoRetornou": "El servidor no devolvió datos.",
+    "aguardeVideo": "Espera el video.",
+    "analisando": "Analizando...",
+    "focoAplicado": "¡Foco aplicado!",
+    "falhaUsandoCentro": "Fallo. Usando centro.",
+    "videoInteiro": "Video completo.",
+    "ajusteZoom": "Ajusta el zoom.",
+    "preenchidoAjuste": "Relleno. Ajusta la posición.",
+    "preenchido": "Relleno.",
+    "soEmPreencherZoom": "Solo en Rellenar/Zoom.",
+    "arraste": "Arrastra.",
+    "concluido": "Listo.",
+    "moverVideo": "Mover video",
+    "concluir": "Listo",
+    "tirarSom": "Silenciar",
+    "ouvirSom": "Activar sonido",
+    "tocar": "Reproducir",
+    "pausar": "Pausar",
+    "naoFoiPossivel": "No fue posible.",
+    "confiraTrecho": "Revisa el fragmento.",
+    "processando": "Procesando...",
+    "criandoFigurinha": "Creando tu figurita. Esto puede tardar hasta 7 minutos. ¡No cierres la página!",
+    "enviadaSucesso": "¡Figurita enviada con éxito!",
+    "enviarParaFila": "Enviar a la fila",
+    "busqueUmVideo": "Busca un video.",
+
+    // General
+    "figurinha": "Figurita",
+    "carregando": "Cargando...",
+    "nenhumaFigurinha": "Ninguna figurita.",
+    "erro": "Error",
+    "figurinhasCount": "figurita(s)",
+
+    // Status
+    "aprovada": "aprobada",
+    "recusada": "rechazada",
+    "pendente": "pendiente",
+    "publicadaNoCanal": "Publicada en el canal",
+    "motivo": "Motivo",
+    "apagar": "Borrar",
+    "apagando": "Borrando...",
+    "apagarFigurinha": "¿Borrar esta figurita?",
+    "apagarFigurinhaMod": "Borrar Figurita",
+    "decididoEm": "Decisión",
+
+    // Moderación
+    "aprovadasPorMim": "Aprobadas por mí",
+    "recusadasPorMim": "Rechazadas por mí",
+    "meuHistorico": "Mi historial de moderación",
+    "nenhumaAguardando": "Ninguna figurita esperando.",
+    "aprovar": "Aprobar",
+    "rejeitar": "Rechazar",
+    "marcarPublicada": "Marcar como publicada",
+    "enviarWhats": "Enviar a mi WhatsApp 🔊",
+    "aprovadaAguardando": "Aprobada — esperando publicación.",
+    "adicionando": "Añadiendo...",
+    "enviado": "Enviado ✓",
+    "registrando": "Registrando...",
+    "publicada": "¡Publicada!",
+    "adicionei": "¡Añadido!",
+    "coleLinkPublicacao": "Pega el enlace de la publicación:",
+    "linkInvalido": "Enlace inválido.",
+    "escolhaMotivo": "Elige un motivo antes de confirmar.",
+    "recusando": "Rechazando...",
+    "confirmarRecusa": "Confirmar Rechazo",
+    "motivoSelecionadoPrefix": "✅ Motivo seleccionado: ",
+
+    // Notificaciones
+    "nenhumaNotificacao": "Ninguna notificación.",
+    "figPublicada": "¡Figurita publicada! 🎉",
+    "figAprovada": "¡Figurita aprobada!",
+    "figRecusada": "Figurita rechazada",
+    "suaFigurinha": "Tu figurita",
+    "publicadaNoCanalWA": "Publicada en el canal de WhatsApp.",
+    "verNoCanal": "Ver en el canal",
+    "publicadaEm": "Publicada",
+
+    // Seguridad
+    "carregandoLogs": "Cargando...",
+    "nenhumaSuspeita": "Ningún intento sospechoso.",
+    "banirIP": "Banear IP",
+    "banirConta": "Banear Cuenta",
+    "banirPor10Anos": "Banear por 10 años. Motivo:",
+    "banido": "¡Baneado!",
+
+    // Idioma
+    "idioma": "Idioma"
+  }
+};
+
+let currentLang = localStorage.getItem("lang") || "pt";
+if (!translations[currentLang]) currentLang = "pt";
+
+function t(key) {
+  return (translations[currentLang] && translations[currentLang][key]) || key;
+}
+
+function applyTranslations() {
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    const txt = t(key);
+    if (el.hasAttribute("data-i18n-placeholder") || el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
+      el.placeholder = txt;
+    } else {
+      el.textContent = txt;
+    }
+  });
+  document.documentElement.lang = currentLang === "pt" ? "pt-BR" : currentLang;
+}
+
+function setLanguage(lang) {
+  if (!translations[lang]) return;
+  currentLang = lang;
+  localStorage.setItem("lang", lang);
+  applyTranslations();
+  updateLangButtons();
+  // Re-renderiza conteúdo dinâmico
+  try { atualizarConta(); } catch {}
+  try { mostrarListaNotificacoes(); } catch {}
+  try { atualizarBotaoSomPrevia(); } catch {}
+  try { atualizarBotaoReproducaoPrevia(); } catch {}
+  try { atualizarModoMover(); } catch {}
+  try { if (usuarioAtual?.tipo === "moderador") { carregarPendentes(); carregarHistoricoModeracao(); } } catch {}
+  try { if (usuarioAtual?.tipo === "usuario") { carregarMinhasFigurinhas(); } } catch {}
+}
+
+function updateLangButtons() {
+  document.querySelectorAll("[data-lang]").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang") === currentLang));
+  });
+}
+
+function criarBotoesIdioma() {
+  if ($("langSwitcher")) return;
+  const div = document.createElement("div");
+  div.id = "langSwitcher";
+  div.className = "lang-switcher";
+  div.setAttribute("aria-label", t("idioma"));
+  const langs = [
+    { code: "pt", label: "🇧🇷 PT" },
+    { code: "en", label: "🇺🇸 EN" },
+    { code: "es", label: "🇪🇸 ES" }
+  ];
+  langs.forEach(l => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("data-lang", l.code);
+    b.textContent = l.label;
+    b.addEventListener("click", () => setLanguage(l.code));
+    div.appendChild(b);
+  });
+  document.body.appendChild(div);
+
+  if (!$("estiloLangSwitcher")) {
+    const s = document.createElement("style");
+    s.id = "estiloLangSwitcher";
+    s.textContent = `.lang-switcher{position:fixed;top:12px;right:12px;display:flex;gap:6px;z-index:9999}.lang-switcher button{background:rgba(0,0,0,.6);color:#fff;border:2px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;backdrop-filter:blur(5px)}.lang-switcher button:hover{border-color:#25d366}.lang-switcher button.active{background:#25d366;border-color:#25d366;color:#000}@media(max-width:480px){.lang-switcher{top:8px;right:8px;gap:4px}.lang-switcher button{padding:5px 8px;font-size:11px}}`;
+    document.head.appendChild(s);
+  }
+  updateLangButtons();
+}
+
+// ============================================================
+// ---------- ESTADO GLOBAL ----------
+// ============================================================
+
 let modoConta = "login";
 let usuarioAtual = null;
 
@@ -37,7 +549,8 @@ function adicionarLinkTermosUso() {
   const l = document.createElement("a");
   l.id = "linkTermosUso";
   l.href = "/termos-de-uso";
-  l.textContent = "Termos de uso";
+  l.textContent = currentLang === "en" ? "Terms of use" : currentLang === "es" ? "Términos de uso" : "Termos de uso";
+  l.setAttribute("data-i18n", "termosUso");
   r.appendChild(l);
   document.body.appendChild(r);
 }
@@ -56,7 +569,7 @@ async function verificarManutencao() {
       tela.hidden = false;
       document.body.style.overflow = "hidden";
       if ($("tempoManutencao")) {
-        $("tempoManutencao").textContent = "Verificando a cada 30 segundos...";
+        $("tempoManutencao").textContent = t("verificandoTrintaSeg");
       }
     } else {
       tela.hidden = true;
@@ -76,13 +589,13 @@ async function carregarStatusManutencaoModerador() {
     if (!status || !botao) return;
 
     if (r.ativo) {
-      status.textContent = "🔧 Ativado";
+      status.textContent = t("manutAtivado");
       status.style.color = "#ff9da8";
-      botao.textContent = "🛑 Desativar";
+      botao.textContent = t("manutDesativar");
     } else {
-      status.textContent = "✅ Desativado";
+      status.textContent = t("manutDesativado");
       status.style.color = "#65d69a";
-      botao.textContent = "🚀 Ativar";
+      botao.textContent = t("manutAtivar");
     }
   } catch (e) {
     console.error(e);
@@ -93,7 +606,7 @@ $("btnAlternarManutencao")?.addEventListener("click", async () => {
   const botao = $("btnAlternarManutencao");
   if (botao) {
     botao.disabled = true;
-    botao.textContent = "Alterando...";
+    botao.textContent = t("manutAlterando");
   }
 
   try {
@@ -101,9 +614,9 @@ $("btnAlternarManutencao")?.addEventListener("click", async () => {
     const novoEstado = !r.ativo;
 
     if (novoEstado) {
-      const confirmar = confirm("⚠️ Tem certeza que deseja ativar o modo manutenção?\n\nO site inteiro ficará bloqueado para todos os usuários.");
+      const confirmar = confirm(t("manutConfirmar"));
       if (!confirmar) {
-        if (botao) { botao.disabled = false; botao.textContent = "🚀 Ativar"; }
+        if (botao) { botao.disabled = false; botao.textContent = t("manutAtivar"); }
         return;
       }
     }
@@ -127,21 +640,20 @@ $("btnVerificarManutencao")?.addEventListener("click", async () => {
   const botao = $("btnVerificarManutencao");
   if (botao) {
     botao.disabled = true;
-    botao.textContent = "Verificando...";
+    botao.textContent = t("verificando");
   }
   await verificarManutencao();
   if (botao) {
     botao.disabled = false;
-    botao.textContent = "🔄 Verificar novamente";
+    botao.textContent = t("manutVerificarNovamente");
   }
   if (!modoManutencaoAtivo) {
     location.reload();
   }
 });
 
-// Botão "Sou moderador" na tela de manutenção (saída de emergência)
 $("btnSouModerador")?.addEventListener("click", async () => {
-  const senha = prompt("Digite a senha do moderador:");
+  const senha = prompt(t("digiteSenhaModerador"));
   if (!senha) return;
 
   try {
@@ -156,10 +668,10 @@ $("btnSouModerador")?.addEventListener("click", async () => {
       await verificarManutencao();
       location.reload();
     } else {
-      alert("Senha incorreta.");
+      alert(t("senhaIncorreta"));
     }
   } catch (e) {
-    alert("Senha incorreta.");
+    alert(t("senhaIncorreta"));
   }
 });
 
@@ -171,9 +683,11 @@ function formatarNomeUsuario(u) {
 }
 
 function formatarDataConta(d) {
-  if (!d) return "Indisponível";
+  if (!d) return t("indisponivel");
   const dd = new Date(d);
-  return Number.isNaN(dd.getTime()) ? "Indisponível" : dd.toLocaleDateString("pt-BR");
+  if (Number.isNaN(dd.getTime())) return t("indisponivel");
+  const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
+  return dd.toLocaleDateString(loc);
 }
 
 function adicionarEstiloPerfilPublico() {
@@ -192,14 +706,14 @@ function criarResumoPerfil(p, q) {
   const v1 = document.createElement("strong");
   v1.className = "resumo-perfil-valor"; v1.textContent = String(q);
   const l1 = document.createElement("span");
-  l1.className = "resumo-perfil-label"; l1.textContent = "Figurinhas aprovadas";
+  l1.className = "resumo-perfil-label"; l1.textContent = t("figurinhasAprovadas");
   i1.append(v1, l1);
   const i2 = document.createElement("div");
   i2.className = "resumo-perfil-item";
   const v2 = document.createElement("strong");
   v2.className = "resumo-perfil-valor"; v2.textContent = formatarDataConta(p.created_at);
   const l2 = document.createElement("span");
-  l2.className = "resumo-perfil-label"; l2.textContent = "Conta criada em";
+  l2.className = "resumo-perfil-label"; l2.textContent = t("contaCriadaEm");
   i2.append(v2, l2);
   r.append(i1, i2);
   return r;
@@ -213,7 +727,7 @@ function criarResumoPerfilPublico(p) {
   const v = document.createElement("strong");
   v.className = "resumo-perfil-valor"; v.textContent = formatarDataConta(p.created_at);
   const l = document.createElement("span");
-  l.className = "resumo-perfil-label"; l.textContent = "Conta criada em";
+  l.className = "resumo-perfil-label"; l.textContent = t("contaCriadaEm");
   i.append(v, l);
   r.appendChild(i);
   return r;
@@ -236,7 +750,7 @@ async function abrirPerfilPublico(username) {
 
   const topo = document.createElement("div"); topo.className = "perfil-publico-topo";
   const titulo = document.createElement("h2"); titulo.textContent = formatarNomeUsuario(username);
-  const voltar = document.createElement("button"); voltar.type = "button"; voltar.className = "perfil-publico-voltar"; voltar.textContent = "Voltar";
+  const voltar = document.createElement("button"); voltar.type = "button"; voltar.className = "perfil-publico-voltar"; voltar.textContent = t("voltar");
   voltar.addEventListener("click", () => {
     area.hidden = true; area.replaceChildren();
     const u = new URL(window.location.href); u.searchParams.delete("perfil"); window.history.pushState({}, "", u);
@@ -246,23 +760,23 @@ async function abrirPerfilPublico(username) {
   topo.append(titulo, voltar);
   area.appendChild(topo);
 
-  const c = criarTexto("Carregando perfil...");
+  const c = criarTexto(t("carregandoPerfil"));
   area.appendChild(c);
 
   try {
     const r = await api(`/api/perfil/${encodeURIComponent(username.replace(/^@/, "").trim())}`);
     const p = r.perfil;
-    if (!p) throw new Error("Perfil não encontrado.");
+    if (!p) throw new Error(t("perfilNaoEncontrado"));
     titulo.textContent = formatarNomeUsuario(p.username);
     c.remove();
     area.appendChild(criarResumoPerfilPublico(p));
-    const t = document.createElement("h3"); t.textContent = "Privacidade";
-    area.appendChild(t);
-    area.appendChild(criarTexto("As figurinhas são privadas.", "perfil-publico-vazio"));
+    const tit = document.createElement("h3"); tit.textContent = t("privacidade");
+    area.appendChild(tit);
+    area.appendChild(criarTexto(t("figurinhasPrivadas"), "perfil-publico-vazio"));
     const url = new URL(window.location.href); url.searchParams.set("perfil", username); window.history.pushState({}, "", url);
     area.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
-    c.textContent = e.message || "Erro.";
+    c.textContent = e.message || t("erro");
   }
 }
 
@@ -306,7 +820,7 @@ function formatarTempoTrecho(s) {
 
 function criarIndicadorDuracao(video) {
   const i = document.createElement("span");
-  i.className = "duracao-figurinha"; i.textContent = "Carregando...";
+  i.className = "duracao-figurinha"; i.textContent = t("carregando");
   const a = () => {
     if (Number.isFinite(video.duration) && video.duration > 0) i.textContent = formatarDuracaoVideo(video.duration);
     else i.textContent = "";
@@ -329,8 +843,20 @@ function atualizarControlesTrecho() {
   const mx = obterDuracaoMaximaTrecho();
   if (ini) { ini.min = "0"; ini.max = String(Math.max(0, duracaoOriginal - 1)); ini.step = "0.1"; ini.value = String(inicioTrecho); }
   if (dur) { dur.min = "1"; dur.max = String(mx); dur.step = "0.1"; dur.value = String(duracaoTrecho); dur.disabled = !duracaoOriginal || duracaoOriginal < 1; }
-  if (tI) tI.textContent = `Início de ${formatarTempoTrecho(inicioTrecho)} de ${formatarDuracaoVideo(duracaoOriginal)}`;
-  if (tD) tD.textContent = `Duração de ${formatarDuracaoVideo(duracaoTrecho)} (máx: ${formatarDuracaoVideo(mx)})`;
+  if (tI) {
+    const labelIni = currentLang === "en" ? "Start" : currentLang === "es" ? "Inicio" : "Início";
+    const labelDe = currentLang === "en" ? "of" : currentLang === "es" ? "de" : "de";
+    tI.textContent = `${labelIni} ${labelDe} ${formatarTempoTrecho(inicioTrecho)} ${labelDe} ${formatarDuracaoVideo(duracaoOriginal)}`;
+  }
+  if (tD) {
+    const labelDur = currentLang === "en" ? "Duration" : currentLang === "es" ? "Duración" : "Duração";
+    const labelMax = currentLang === "en" ? "max" : currentLang === "es" ? "máx" : "máx";
+    tD.textContent = `${labelDur} ${labelDe2()} ${formatarDuracaoVideo(duracaoTrecho)} (${labelMax}: ${formatarDuracaoVideo(mx)})`;
+  }
+}
+
+function labelDe2() {
+  return currentLang === "en" ? "of" : "de";
 }
 
 function alterarInicioTrecho(v) {
@@ -354,12 +880,12 @@ function alterarDuracaoTrecho(v) {
 function atualizarBotaoReproducaoPrevia() {
   const vd = $("videoPrevia"), b = $("btnPausarPrevia");
   if (!vd || !b) return;
-  b.textContent = vd.paused ? "Tocar" : "Pausar";
+  b.textContent = vd.paused ? t("tocar") : t("pausar");
 }
 
 function atualizarBotaoSomPrevia() {
   const b = $("btnSomPrevia"), vd = $("videoPrevia");
-  if (b) b.textContent = somPreviaAtivado ? "Tirar som" : "Ouvir Som";
+  if (b) b.textContent = somPreviaAtivado ? t("tirarSom") : t("ouvirSom");
   if (vd) { vd.muted = !somPreviaAtivado; vd.volume = 1; }
 }
 
@@ -375,7 +901,7 @@ async function alternarReproducaoPrevia() {
     const lim = inicioTrecho + duracaoTrecho;
     if (vd.currentTime < inicioTrecho || vd.currentTime >= lim - 0.05) vd.currentTime = inicioTrecho;
     vd.muted = !somPreviaAtivado; vd.volume = 1;
-    try { await vd.play(); } catch { mensagem("mensagemEditor", "Não foi possível.", true); }
+    try { await vd.play(); } catch { mensagem("mensagemEditor", t("naoFoiPossivel"), true); }
   } else vd.pause();
   atualizarBotaoReproducaoPrevia();
 }
@@ -409,7 +935,7 @@ async function api(url, opt = {}) {
   }
   const r = await fetch(url, c);
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.erro || d.error || "Erro.");
+  if (!r.ok) throw new Error(d.erro || d.error || t("erro"));
   return d;
 }
 
@@ -451,13 +977,13 @@ function fecharPainel(id) {
 // ---------- CONTA ----------
 
 function atualizarConta() {
-  const t = $("tituloConta"), b = $("enviarConta"), tr = $("trocarConta");
-  if (t) t.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
-  if (b) b.textContent = modoConta === "login" ? "Entrar" : "Criar conta";
+  const t1 = $("tituloConta"), b = $("enviarConta"), tr = $("trocarConta");
+  if (t1) t1.textContent = modoConta === "login" ? t("tituloConta_login") : t("tituloConta_cadastro");
+  if (b) b.textContent = modoConta === "login" ? t("botaoConta_login") : t("botaoConta_cadastro");
   if (tr) {
-    tr.replaceChildren(document.createTextNode(modoConta === "login" ? "Não tem conta? " : "Já tem conta? "));
+    tr.replaceChildren(document.createTextNode(modoConta === "login" ? t("trocarConta_naoTem") : t("trocarConta_tem")));
     const a = document.createElement("button");
-    a.type = "button"; a.textContent = modoConta === "login" ? "Criar conta" : "Entrar";
+    a.type = "button"; a.textContent = modoConta === "login" ? t("trocarConta_criar") : t("trocarConta_entrar");
     a.addEventListener("click", () => { modoConta = modoConta === "login" ? "cadastro" : "login"; mensagem("mensagemConta", ""); atualizarConta(); });
     tr.appendChild(a);
   }
@@ -466,11 +992,11 @@ function atualizarConta() {
 function criarBotaoMostrarSenhaConta() {
   const s = $("password"); if (!s || $("mostrarSenhaConta")) return;
   const b = document.createElement("button");
-  b.id = "mostrarSenhaConta"; b.type = "button"; b.textContent = "Mostrar senha"; b.setAttribute("aria-pressed", "false");
+  b.id = "mostrarSenhaConta"; b.type = "button"; b.textContent = t("mostrarSenha"); b.setAttribute("aria-pressed", "false");
   b.addEventListener("click", () => {
     const m = s.type === "password";
     s.type = m ? "text" : "password";
-    b.textContent = m ? "Parar de mostrar" : "Mostrar senha";
+    b.textContent = m ? t("pararMostrarSenha") : t("mostrarSenha");
     b.setAttribute("aria-pressed", String(m));
   });
   s.insertAdjacentElement("afterend", b);
@@ -538,7 +1064,7 @@ $("btnEditarPerfil")?.addEventListener("click", () => {
 
 $("inputFoto")?.addEventListener("change", (e) => {
   const a = e.target.files[0]; if (!a) return;
-  if (a.size > 2 * 1024 * 1024) { alert("Máx 2MB."); e.target.value = ""; return; }
+  if (a.size > 2 * 1024 * 1024) { alert(t("max2mb")); e.target.value = ""; return; }
   const l = new FileReader();
   l.onload = (ev) => {
     fotoBase64Temp = ev.target.result;
@@ -555,13 +1081,13 @@ $("fecharEditarPerfil")?.addEventListener("click", () => { fecharPainel("editarP
 $("formEditarPerfil")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("salvarPerfil"), ne = $("nomeExibicao").value.trim(), un = $("usernameExibicao").value.replace(/^@/, "").trim();
-  if (!un) { alert("Username vazio."); return; }
-  b.disabled = true; b.textContent = "Salvando...";
+  if (!un) { alert(t("usernameVazio")); return; }
+  b.disabled = true; b.textContent = t("salvando");
   try {
     const r = await api("/api/perfil/editar", { method: "POST", body: { nome_exibicao: ne, username: un, foto_perfil: fotoBase64Temp } });
     usuarioAtual = r.usuario; atualizarInterfacePerfil(); fecharPainel("editarPerfil"); abrirPainel("perfil");
   } catch (err) { alert(err.message); }
-  finally { b.disabled = false; b.textContent = "Salvar"; }
+  finally { b.disabled = false; b.textContent = t("salvar"); }
 });
 
 // ---------- LOGIN / CADASTRO ----------
@@ -569,9 +1095,9 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
 async function entrarOuCadastrar(e) {
   e.preventDefault();
   const u = $("username")?.value.trim(), p = $("password")?.value;
-  if (!u || !p) { mensagem("mensagemConta", "Preencha tudo.", true); return; }
+  if (!u || !p) { mensagem("mensagemConta", t("preenchaTudo"), true); return; }
   const b = $("enviarConta");
-  if (b) { b.disabled = true; b.textContent = "Aguarde..."; }
+  if (b) { b.disabled = true; b.textContent = t("aguarde"); }
   try {
     if (modoConta === "login") {
       await api("/api/login", { method: "POST", body: { username: u, password: p } });
@@ -579,11 +1105,11 @@ async function entrarOuCadastrar(e) {
       if (usuarioAtual?.tipo !== "moderador") { fecharPainel("areaConta"); abrirPainel("perfil"); }
     } else {
       await api("/api/cadastro", { method: "POST", body: { username: u, password: p } });
-      mensagem("mensagemConta", "Criada! Faça login.");
+      mensagem("mensagemConta", t("contaCriada"));
       modoConta = "login"; atualizarConta();
     }
   } catch (err) { mensagem("mensagemConta", err.message, true); }
-  finally { if (b) { b.disabled = false; b.textContent = modoConta === "login" ? "Entrar" : "Criar conta"; } }
+  finally { if (b) { b.disabled = false; b.textContent = modoConta === "login" ? t("botaoConta_login") : t("botaoConta_cadastro"); } }
 }
 
 // ---------- LOGIN MODERADOR ----------
@@ -591,23 +1117,23 @@ async function entrarOuCadastrar(e) {
 async function loginModerador(e) {
   e.preventDefault();
   const p = $("senhaModerador")?.value;
-  if (!p) { mensagem("mensagemModerador", "Digite a senha.", true); return; }
+  if (!p) { mensagem("mensagemModerador", t("digiteSenha"), true); return; }
   const b = $("formModerador")?.querySelector("button[type='submit']");
-  if (b) { b.disabled = true; b.textContent = "Verificando..."; }
+  if (b) { b.disabled = true; b.textContent = t("verificando"); }
   try {
     await api("/api/moderador/login", { method: "POST", body: { password: p } });
     const d = await api("/api/eu");
-    if (d.usuario?.tipo !== "moderador") throw new Error("Sessão inválida.");
+    if (d.usuario?.tipo !== "moderador") throw new Error(t("sessaoInvalida"));
     usuarioAtual = d.usuario;
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
     if ($("formModerador")) $("formModerador").hidden = true;
     if ($("painelPendentes")) $("painelPendentes").hidden = false;
-    mensagem("mensagemModerador", "Logado!");
+    mensagem("mensagemModerador", t("logado"));
     await carregarPendentes();
     await carregarHistoricoModeracao();
     await carregarStatusManutencaoModerador();
   } catch (err) { mensagem("mensagemModerador", err.message, true); }
-  finally { if (b) { b.disabled = false; b.textContent = "Entrar na moderação"; } }
+  finally { if (b) { b.disabled = false; b.textContent = t("entrarModeracao"); } }
 }
 
 // ---------- SAIR ----------
@@ -619,9 +1145,9 @@ async function sair() {
 
 // ---------- TEXTO ----------
 
-function criarTexto(t, c) {
+function criarTexto(txt, c) {
   const e = document.createElement("p");
-  e.textContent = t; if (c) e.className = c;
+  e.textContent = txt; if (c) e.className = c;
   return e;
 }
 
@@ -637,7 +1163,7 @@ function criarBotaoSom(video, titulo) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "botao-som-figurinha";
   b.setAttribute("aria-label", `Reproduzir: ${titulo}`);
-  b.setAttribute("aria-pressed", "false"); b.title = "Reproduzir";
+  b.setAttribute("aria-pressed", "false"); b.title = t("tocar");
   b.innerHTML = `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 18H7V30H14L25 39V9L14 18Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><path d="M31 18C33.5 20 34.5 22.5 34.5 24C34.5 25.5 33.5 28 31 30" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/><path d="M36 13C40.5 16 42.5 20.5 42.5 24C42.5 27.5 40.5 32 36 35" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/></svg>`;
   b.addEventListener("click", async () => {
     const ep = video === $("videoPrevia");
@@ -645,12 +1171,12 @@ function criarBotaoSom(video, titulo) {
       pararOutrosVideos(video);
       video.currentTime = 0; video.muted = false; video.volume = 1;
       if (ep) { somPreviaAtivado = true; atualizarBotaoSomPrevia(); }
-      try { await video.play(); b.classList.add("tocando"); b.setAttribute("aria-pressed", "true"); b.title = "Parar"; }
+      try { await video.play(); b.classList.add("tocando"); b.setAttribute("aria-pressed", "true"); b.title = t("pausar"); }
       catch (e) { console.error(e); }
     } else {
       video.pause(); video.currentTime = 0;
       if (ep) { somPreviaAtivado = false; video.muted = true; atualizarBotaoSomPrevia(); }
-      b.classList.remove("tocando"); b.setAttribute("aria-pressed", "false"); b.title = "Reproduzir";
+      b.classList.remove("tocando"); b.setAttribute("aria-pressed", "false"); b.title = t("tocar");
     }
   });
   return b;
@@ -663,14 +1189,14 @@ function criarCard(figurinha, tipo = "publica") {
   c.className = "figurinha-card card";
   if (tipo === "moderacao") c.classList.add("card-moderacao");
 
-  const t = document.createElement("h3");
-  t.textContent = figurinha.title || figurinha.nome || "Figurinha";
+  const tEl = document.createElement("h3");
+  tEl.textContent = figurinha.title || figurinha.nome || t("figurinha");
   const vU = figurinha.video_url || figurinha.video;
   const iU = figurinha.image_url || figurinha.imagem;
   const aU = figurinha.audio_url || figurinha.audio;
 
   if (tipo === "moderacao") {
-    c.appendChild(t);
+    c.appendChild(tEl);
     if (vU) {
       const am = document.createElement("div"); am.className = "figurinha-midia";
       const v = document.createElement("video");
@@ -678,51 +1204,51 @@ function criarCard(figurinha, tipo = "publica") {
       v.poster = iU || ""; v.className = "video-figurinha-publica";
       v.setAttribute("disablepictureinpicture", ""); v.setAttribute("controlslist", "nodownload noplaybackrate");
       am.appendChild(v);
-      am.appendChild(criarBotaoSom(v, t.textContent));
+      am.appendChild(criarBotaoSom(v, tEl.textContent));
       c.appendChild(am);
       c.appendChild(criarIndicadorDuracao(v));
     } else if (aU) {
-      if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = t.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
+      if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = tEl.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
       const a = document.createElement("audio"); a.src = aU; a.controls = true; c.appendChild(a);
-    } else if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = t.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
+    } else if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = tEl.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
   } else if (vU) {
-    c.appendChild(t);
+    c.appendChild(tEl);
     const am = document.createElement("div"); am.className = "figurinha-midia";
     const v = document.createElement("video");
     v.src = vU; v.playsInline = true; v.preload = "metadata"; v.controls = false; v.muted = false; v.volume = 1;
     v.poster = iU || ""; v.className = "video-figurinha-publica";
     v.setAttribute("disablepictureinpicture", ""); v.setAttribute("controlslist", "nodownload noplaybackrate");
     am.appendChild(v);
-    am.appendChild(criarBotaoSom(v, t.textContent));
+    am.appendChild(criarBotaoSom(v, tEl.textContent));
     c.appendChild(am);
     c.appendChild(criarIndicadorDuracao(v));
   } else {
-    c.appendChild(t);
-    if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = t.textContent; c.appendChild(i); }
+    c.appendChild(tEl);
+    if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = tEl.textContent; c.appendChild(i); }
   }
 
   if (tipo === "minha") {
     if (figurinha.status === "approved") {
-      c.appendChild(criarTexto("aprovada", "status-aprovado"));
-      if (figurinha.channel_posted_at) c.appendChild(criarTexto("Publicada no canal", "status-aprovado"));
+      c.appendChild(criarTexto(t("aprovada"), "status-aprovado"));
+      if (figurinha.channel_posted_at) c.appendChild(criarTexto(t("publicadaNoCanal"), "status-aprovado"));
     } else if (figurinha.status === "rejected") {
-      c.appendChild(criarTexto("recusada", "status-recusada"));
-      if (figurinha.rejection_reason) c.appendChild(criarTexto(`Motivo: ${figurinha.rejection_reason}`, "motivo-recusa"));
+      c.appendChild(criarTexto(t("recusada"), "status-recusada"));
+      if (figurinha.rejection_reason) c.appendChild(criarTexto(`${t("motivo")}: ${figurinha.rejection_reason}`, "motivo-recusa"));
     } else {
-      c.appendChild(criarTexto("pendente", "status-pendente"));
+      c.appendChild(criarTexto(t("pendente"), "status-pendente"));
     }
     if (figurinha.status === "approved" || figurinha.status === "rejected") {
       const apagar = document.createElement("button");
-      apagar.type = "button"; apagar.textContent = "Apagar"; apagar.className = "botao-apagar-figurinha";
+      apagar.type = "button"; apagar.textContent = t("apagar"); apagar.className = "botao-apagar-figurinha";
       apagar.addEventListener("click", async () => {
-        if (!confirm("Apagar esta figurinha?")) return;
-        apagar.disabled = true; apagar.textContent = "Apagando...";
+        if (!confirm(t("apagarFigurinha"))) return;
+        apagar.disabled = true; apagar.textContent = t("apagando");
         try {
           await api(`/api/minhas-figurinhas/${encodeURIComponent(figurinha.id)}`, { method: "DELETE" });
           await carregarMinhasFigurinhas();
           await carregarNotificacoes();
           await carregarResumoMeuPerfil();
-        } catch (e) { alert(e.message); apagar.disabled = false; apagar.textContent = "Apagar"; }
+        } catch (e) { alert(e.message); apagar.disabled = false; apagar.textContent = t("apagar"); }
       });
       c.appendChild(apagar);
     }
@@ -731,16 +1257,16 @@ function criarCard(figurinha, tipo = "publica") {
   if (tipo === "moderacao" && (figurinha.status === "approved" || figurinha.status === "rejected")) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = "🗑️ Apagar Figurinha";
+    btn.textContent = "🗑️ " + t("apagarFigurinhaMod");
     btn.className = "botao-apagar-figurinha";
     btn.style.marginTop = "8px";
     btn.addEventListener("click", async () => {
-      if (!confirm(`Apagar a figurinha "${figurinha.title}"?`)) return;
-      btn.disabled = true; btn.textContent = "Apagando...";
+      if (!confirm(`${t("apagarFigurinha")} "${figurinha.title}"?`)) return;
+      btn.disabled = true; btn.textContent = t("apagando");
       try {
         await api(`/api/moderador/figurinhas/${encodeURIComponent(figurinha.id)}`, { method: "DELETE" });
         await carregarHistoricoModeracao();
-      } catch (e) { alert(e.message); btn.disabled = false; btn.textContent = "🗑️ Apagar Figurinha"; }
+      } catch (e) { alert(e.message); btn.disabled = false; btn.textContent = "🗑️ " + t("apagarFigurinhaMod"); }
     });
     c.appendChild(btn);
   }
@@ -757,11 +1283,11 @@ async function carregarFigurinhas() {
     const r = await api("/api/figurinhas");
     const f = Array.isArray(r) ? r : r.figurinhas || [];
     l.replaceChildren();
-    if (c) c.textContent = `${f.length} figurinha(s)`;
+    if (c) c.textContent = `${f.length} ${t("figurinhasCount")}`;
     if (v) v.hidden = f.length !== 0;
     f.forEach(i => l.appendChild(criarCard(i)));
     filtrarFigurinhas();
-  } catch (e) { console.error(e); if (c) c.textContent = "Erro"; }
+  } catch (e) { console.error(e); if (c) c.textContent = t("erro"); }
 }
 
 async function carregarMinhasFigurinhas() {
@@ -770,7 +1296,7 @@ async function carregarMinhasFigurinhas() {
     const r = await api("/api/minhas-figurinhas");
     const f = Array.isArray(r) ? r : r.figurinhas || [];
     l.replaceChildren();
-    if (!f.length) { l.textContent = "Nenhuma figurinha."; return; }
+    if (!f.length) { l.textContent = t("nenhumaFigurinha"); return; }
     f.forEach(i => l.appendChild(criarCard(i, "minha")));
   } catch (e) { l.textContent = e.message; }
 }
@@ -794,32 +1320,34 @@ function atualizarContadorNotificacoes() {
 function mostrarListaNotificacoes() {
   const l = $("listaNotificacoes"); if (!l) return;
   l.replaceChildren();
-  if (!notificacoesCarregadas.length) { l.appendChild(criarTexto("Nenhuma notificação.", "notificacoes-vazias")); return; }
+  if (!notificacoesCarregadas.length) { l.appendChild(criarTexto(t("nenhumaNotificacao"), "notificacoes-vazias")); return; }
+
+  const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
 
   notificacoesCarregadas.forEach(n => {
     const i = document.createElement("article");
     i.className = "notificacao-item";
     const p = Boolean(n.channel_posted_at), a = n.status === "approved";
     i.classList.add(p || a ? "aprovada" : "recusada");
-    const t = document.createElement("strong");
-    t.textContent = p ? "Figurinha publicada! 🎉" : a ? "Figurinha aprovada!" : "Figurinha recusada";
-    i.appendChild(t);
-    i.appendChild(criarTexto(n.title || "Sua figurinha", "notificacao-titulo"));
+    const tit = document.createElement("strong");
+    tit.textContent = p ? t("figPublicada") : a ? t("figAprovada") : t("figRecusada");
+    i.appendChild(tit);
+    i.appendChild(criarTexto(n.title || t("suaFigurinha"), "notificacao-titulo"));
     if (p) {
-      i.appendChild(criarTexto("Publicada no canal do WhatsApp.", "notificacao-mensagem"));
+      i.appendChild(criarTexto(t("publicadaNoCanalWA"), "notificacao-mensagem"));
       if (n.channel_post_url) {
         const link = document.createElement("a");
-        link.href = n.channel_post_url; link.textContent = "Ver no canal";
+        link.href = n.channel_post_url; link.textContent = t("verNoCanal");
         link.className = "notificacao-link-canal"; link.target = "_blank"; link.rel = "noopener noreferrer";
         i.appendChild(link);
       }
       const d = new Date(n.channel_posted_at);
-      if (!Number.isNaN(d.getTime())) i.appendChild(criarTexto(`Publicada: ${d.toLocaleString("pt-BR")}`, "notificacao-data"));
+      if (!Number.isNaN(d.getTime())) i.appendChild(criarTexto(`${t("publicadaEm")}: ${d.toLocaleString(loc)}`, "notificacao-data"));
     } else {
-      if (!a && n.rejection_reason) i.appendChild(criarTexto(`Motivo: ${n.rejection_reason}`, "notificacao-motivo"));
+      if (!a && n.rejection_reason) i.appendChild(criarTexto(`${t("motivo")}: ${n.rejection_reason}`, "notificacao-motivo"));
       if (n.reviewed_at) {
         const d = new Date(n.reviewed_at);
-        if (!Number.isNaN(d.getTime())) i.appendChild(criarTexto(d.toLocaleString("pt-BR"), "notificacao-data"));
+        if (!Number.isNaN(d.getTime())) i.appendChild(criarTexto(d.toLocaleString(loc), "notificacao-data"));
       }
     }
     if (!n.notification_seen_at) i.classList.add("nao-lida");
@@ -862,7 +1390,7 @@ $("btnVerSeguranca")?.addEventListener("click", async () => {
 
 async function carregarLogsSeguranca() {
   const l = $("listaLogs"); if (!l) return;
-  l.textContent = "Carregando...";
+  l.textContent = t("carregandoLogs");
   try {
     const logs = await api("/api/moderador/seguranca/logs");
     l.replaceChildren();
@@ -870,34 +1398,36 @@ async function carregarLogsSeguranca() {
     const ignorar = ["127.0.0.1", "::1", "10.", "192.168.", "172."];
     const filtrados = logs.filter(x => !x.ip || !ignorar.some(p => x.ip.startsWith(p)));
 
-    if (!filtrados.length) { l.textContent = "Nenhuma tentativa suspeita."; return; }
+    if (!filtrados.length) { l.textContent = t("nenhumaSuspeita"); return; }
+
+    const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
 
     filtrados.forEach(x => {
       const i = document.createElement("div");
       i.style.cssText = "border:1px solid var(--border);padding:10px;border-radius:6px;font-size:12px;";
-      const d = new Date(x.criado_em).toLocaleString("pt-BR");
+      const d = new Date(x.criado_em).toLocaleString(loc);
       i.innerHTML = `<div style="color:#ff9da8;font-weight:bold;">${x.acao}</div><div style="color:var(--text-dim);margin:4px 0;">${x.detalhes}</div><div style="color:var(--text-mute);font-size:11px;">IP: ${x.ip} | ${x.username || '?'} | ${d}</div>`;
 
       const b = document.createElement("div"); b.style.cssText = "margin-top:8px;display:flex;gap:5px;";
       if (x.ip) {
-        const bp = document.createElement("button"); bp.textContent = "Banir IP"; bp.style.cssText = "background:#e65a68;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
+        const bp = document.createElement("button"); bp.textContent = t("banirIP"); bp.style.cssText = "background:#e65a68;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
         bp.onclick = () => banir(x.ip, "ip"); b.appendChild(bp);
       }
       if (x.usuario_id) {
-        const bu = document.createElement("button"); bu.textContent = "Banir Conta"; bu.style.cssText = "background:#9f3441;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
+        const bu = document.createElement("button"); bu.textContent = t("banirConta"); bu.style.cssText = "background:#9f3441;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
         bu.onclick = () => banir(x.usuario_id, "usuario"); b.appendChild(bu);
       }
       i.appendChild(b); l.appendChild(i);
     });
-  } catch (e) { l.textContent = "Erro: " + e.message; }
+  } catch (e) { l.textContent = t("erro") + ": " + e.message; }
 }
 
 async function banir(valor, tipo) {
-  const m = prompt(`Banir ${tipo} por 10 anos. Motivo:`);
+  const m = prompt(t("banirPor10Anos"));
   if (!m) return;
   try {
     await api("/api/moderador/seguranca/banir", { method: "POST", body: { log_id: null, tipo, valor, motivo: m } });
-    alert("Banido!"); await carregarLogsSeguranca();
+    alert(t("banido")); await carregarLogsSeguranca();
   } catch (e) { alert(e.message); }
 }
 
@@ -908,7 +1438,7 @@ function alternarVisibilidadeSenha() {
   if (!s || !b) return;
   const m = s.type === "password";
   s.type = m ? "text" : "password";
-  b.textContent = m ? "Parar de mostrar" : "Mostrar senha";
+  b.textContent = m ? t("pararMostrarSenha") : t("mostrarSenha");
   b.setAttribute("aria-pressed", String(m));
 }
 
@@ -950,10 +1480,10 @@ function esperarEventoVideo(v, ev, t = 5000) {
 async function analisarFocoAutomatico() {
   const v = $("videoPrevia");
   if (!v || !tokenVideo || analisandoFoco) return;
-  if (!v.videoWidth || !v.videoHeight) { mensagem("mensagemEditor", "Aguarde o vídeo.", true); return; }
+  if (!v.videoWidth || !v.videoHeight) { mensagem("mensagemEditor", t("aguardeVideo"), true); return; }
   analisandoFoco = true;
   const to = v.currentTime, ep = v.paused;
-  mensagem("mensagemEditor", "Analisando...");
+  mensagem("mensagemEditor", t("analisando"));
   try {
     const c = document.createElement("canvas"); const ctx = c.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("Canvas indisponível.");
@@ -981,10 +1511,10 @@ async function analisarFocoAutomatico() {
       posicaoVideo.x = Math.max(0, Math.min(100, (sx / pt / (l - 1)) * 100));
       posicaoVideo.y = Math.max(0, Math.min(100, (sy / pt / (a - 1)) * 100));
     } else posicaoVideo = { x: 50, y: 50 };
-    mensagem("mensagemEditor", "Foco aplicado!");
+    mensagem("mensagemEditor", t("focoAplicado"));
   } catch (e) {
     posicaoVideo = { x: 50, y: 50 };
-    mensagem("mensagemEditor", "Falha. Usando centro.", true);
+    mensagem("mensagemEditor", t("falhaUsandoCentro"), true);
   } finally {
     try { if (Math.abs(v.currentTime - to) > 0.02) { const e = esperarEventoVideo(v, "seeked"); v.currentTime = to; await e; } } catch {}
     if (!ep) v.play().catch(() => {});
@@ -1005,7 +1535,7 @@ async function atualizarEnquadramento() {
   if (e === "inteiro") {
     modoMover = false; posicaoVideo = { x: 50, y: 50 };
     v.style.objectFit = "contain"; v.style.objectPosition = "50% 50%"; v.style.transform = "scale(1)";
-    atualizarModoMover(); mensagem("mensagemEditor", "Vídeo inteiro."); return;
+    atualizarModoMover(); mensagem("mensagemEditor", t("videoInteiro")); return;
   }
   if (e === "foco") {
     modoMover = false; v.style.objectFit = "cover"; v.style.transform = "scale(1)";
@@ -1014,8 +1544,8 @@ async function atualizarEnquadramento() {
   }
   v.style.objectFit = "cover"; v.style.objectPosition = `${posicaoVideo.x}% ${posicaoVideo.y}%`;
   atualizarModoMover(); atualizarZoom();
-  if (e === "zoom") mensagem("mensagemEditor", "Ajuste o zoom.");
-  else mensagem("mensagemEditor", "Preenchido. Ajuste a posição.");
+  if (e === "zoom") mensagem("mensagemEditor", t("ajusteZoom"));
+  else mensagem("mensagemEditor", t("preenchidoAjuste"));
 }
 
 // ---------- LIMPAR EDITOR ----------
@@ -1036,7 +1566,7 @@ function limparEditor() {
   if ($("nivelZoom")) $("nivelZoom").value = "0";
   if ($("valorZoom")) $("valorZoom").textContent = "0%";
   atualizarControlesTrecho(); atualizarBotaoReproducaoPrevia(); atualizarBotaoSomPrevia();
-  if ($("btnMoverVideo")) { $("btnMoverVideo").classList.remove("ativo"); $("btnMoverVideo").setAttribute("aria-pressed", "false"); $("btnMoverVideo").textContent = "Mover vídeo"; }
+  if ($("btnMoverVideo")) { $("btnMoverVideo").classList.remove("ativo"); $("btnMoverVideo").setAttribute("aria-pressed", "false"); $("btnMoverVideo").textContent = t("moverVideo"); }
   if ($("btnPreencher")) $("btnPreencher").classList.remove("ativo");
   atualizarModoMover();
 }
@@ -1045,16 +1575,16 @@ function limparEditor() {
 
 async function buscarVideo(e) {
   e.preventDefault();
-  if (!usuarioAtual || usuarioAtual.tipo === "moderador") { mensagem("resultadoLink", "Entre como usuário.", true); return; }
+  if (!usuarioAtual || usuarioAtual.tipo === "moderador") { mensagem("resultadoLink", t("entreComoUsuario"), true); return; }
   const b = $("importarLink"), u = $("linkVideo")?.value.trim(), a = $("autorizadoVideo")?.checked === true;
-  if (!u) { mensagem("resultadoLink", "Cole o link.", true); return; }
-  if (!a) { mensagem("resultadoLink", "Confirme autorização.", true); return; }
+  if (!u) { mensagem("resultadoLink", t("coleLink"), true); return; }
+  if (!a) { mensagem("resultadoLink", t("confirmeAutorizacao"), true); return; }
   limparEditor();
-  if (b) { b.disabled = true; b.textContent = "Buscando..."; }
-  mensagem("resultadoLink", "Buscando...");
+  if (b) { b.disabled = true; b.textContent = t("buscando"); }
+  mensagem("resultadoLink", t("buscando"));
   try {
     const d = await api("/api/preparar-video", { method: "POST", body: { url: u, autorizado: true } });
-    if (!d.token || !d.preview_url) throw new Error("Servidor não retornou dados.");
+    if (!d.token || !d.preview_url) throw new Error(t("servidorNaoRetornou"));
     tokenVideo = d.token;
     const v = $("videoPrevia");
     v.crossOrigin = "anonymous"; v.src = d.preview_url;
@@ -1067,9 +1597,9 @@ async function buscarVideo(e) {
     abrirPainel("editorFigurinha");
     if ($("enviarParaFila")) $("enviarParaFila").hidden = false;
     v.load(); atualizarEnquadramento(); atualizarBotaoSomPrevia();
-    mensagem("resultadoLink", "Carregado!");
+    mensagem("resultadoLink", t("carregado"));
   } catch (err) { mensagem("resultadoLink", err.message, true); limparEditor(); }
-  finally { if (b) { b.disabled = false; b.textContent = "Buscar vídeo"; } }
+  finally { if (b) { b.disabled = false; b.textContent = t("buscarVideo"); } }
 }
 
 // ---------- PREENCHER ----------
@@ -1081,7 +1611,7 @@ function preencherVideo() {
   if ($("enquadramento")) $("enquadramento").value = "preencher";
   atualizarZoom(); atualizarModoMover();
   if ($("btnPreencher")) $("btnPreencher").classList.add("ativo");
-  mensagem("mensagemEditor", "Preenchido.");
+  mensagem("mensagemEditor", t("preenchido"));
 }
 
 // ---------- MODO MOVER ----------
@@ -1095,16 +1625,16 @@ function atualizarModoMover() {
     b.disabled = !tokenVideo || !m;
     b.classList.toggle("ativo", modoMover);
     b.setAttribute("aria-pressed", String(modoMover));
-    b.textContent = modoMover ? "Concluir" : "Mover vídeo";
+    b.textContent = modoMover ? t("concluir") : t("moverVideo");
   }
 }
 
 function alternarMoverVideo() {
   if (!tokenVideo) return;
   const e = $("enquadramento")?.value || "preencher";
-  if (e === "inteiro" || e === "foco") { mensagem("mensagemEditor", "Só em Preencher/Zoom.", true); return; }
+  if (e === "inteiro" || e === "foco") { mensagem("mensagemEditor", t("soEmPreencherZoom"), true); return; }
   modoMover = !modoMover; atualizarModoMover();
-  mensagem("mensagemEditor", modoMover ? "Arraste." : "Concluído.");
+  mensagem("mensagemEditor", modoMover ? t("arraste") : t("concluido"));
 }
 
 // ---------- ARRASTAR ----------
@@ -1136,23 +1666,23 @@ function finalizarArrasto(e) {
 // ---------- ENVIAR PARA FILA ----------
 
 async function enviarParaFila() {
-  if (!tokenVideo) { mensagem("mensagemEditor", "Busque um vídeo.", true); return; }
-  const b = $("enviarParaFila"), t = $("tituloFigurinha")?.value.trim() || "Figurinha";
+  if (!tokenVideo) { mensagem("mensagemEditor", t("busqueUmVideo"), true); return; }
+  const b = $("enviarParaFila"), tt = $("tituloFigurinha")?.value.trim() || t("figurinha");
   const f = $("enquadramento")?.value || "preencher", a = $("autorizadoVideo")?.checked === true;
-  if (!a) { mensagem("mensagemEditor", "Confirme autorização.", true); return; }
-  if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + 0.05) { mensagem("mensagemEditor", "Confira o trecho.", true); return; }
+  if (!a) { mensagem("mensagemEditor", t("confirmeAutorizacao"), true); return; }
+  if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + 0.05) { mensagem("mensagemEditor", t("confiraTrecho"), true); return; }
 
-  if (b) { b.disabled = true; b.textContent = "Processando..."; }
-  mensagem("mensagemEditor", "Criando sua figurinha. Isso pode levar até 7 minutos. Não feche a página!", true);
+  if (b) { b.disabled = true; b.textContent = t("processando"); }
+  mensagem("mensagemEditor", t("criandoFigurinha"), true);
 
   try {
-    await api("/api/enviar-para-fila", { method: "POST", body: { token: tokenVideo, title: t, framing: f, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true } });
-    mensagem("mensagemEditor", "Figurinha enviada com sucesso!");
+    await api("/api/enviar-para-fila", { method: "POST", body: { token: tokenVideo, title: tt, framing: f, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true } });
+    mensagem("mensagemEditor", t("enviadaSucesso"));
     limparEditor();
     if ($("formCriar")) $("formCriar").reset();
     await carregarMinhasFigurinhas(); await carregarResumoMeuPerfil();
   } catch (e) { mensagem("mensagemEditor", e.message, true); }
-  finally { if (b) { b.disabled = false; b.textContent = "Enviar para Fila"; } }
+  finally { if (b) { b.disabled = false; b.textContent = t("enviarParaFila"); } }
 }
 
 // ---------- MODERAÇÃO ----------
@@ -1163,25 +1693,25 @@ async function carregarPendentes() {
     const r = await api("/api/moderador/pendentes");
     const f = Array.isArray(r) ? r : r.figurinhas || [];
     l.replaceChildren();
-    if (!f.length) { l.textContent = "Nenhuma figurinha aguardando."; return; }
+    if (!f.length) { l.textContent = t("nenhumaAguardando"); return; }
 
     f.forEach(fig => {
       const c = criarCard(fig, "moderacao");
       const b = document.createElement("div"); b.className = "botoes-moderacao";
       if (fig.status === "pending") {
-        const ap = document.createElement("button"); ap.type = "button"; ap.textContent = "Aprovar";
+        const ap = document.createElement("button"); ap.type = "button"; ap.textContent = t("aprovar");
         ap.addEventListener("click", () => moderar(fig.id, "aprovar"));
-        const rj = document.createElement("button"); rj.type = "button"; rj.textContent = "Rejeitar";
+        const rj = document.createElement("button"); rj.type = "button"; rj.textContent = t("rejeitar");
         rj.addEventListener("click", () => moderar(fig.id, "rejeitar"));
         b.append(ap, rj);
       } else if (fig.status === "approved" && !fig.channel_posted_at) {
-        const pub = document.createElement("button"); pub.type = "button"; pub.textContent = "Marcar como publicada"; pub.className = "botao-publicada";
+        const pub = document.createElement("button"); pub.type = "button"; pub.textContent = t("marcarPublicada"); pub.className = "botao-publicada";
         pub.addEventListener("click", () => marcarComoPublicada(fig.id, pub));
         b.appendChild(pub);
-        const env = document.createElement("button"); env.type = "button"; env.textContent = "Enviar para meu WhatsApp 🔊"; env.className = "botao-publicada";
+        const env = document.createElement("button"); env.type = "button"; env.textContent = t("enviarWhats"); env.className = "botao-publicada";
         env.addEventListener("click", () => enviarFigurinhaParaWhatsApp(fig.id, env));
         b.appendChild(env);
-        const av = criarTexto("Aprovada — aguardando publicação.", "status-pendente");
+        const av = criarTexto(t("aprovadaAguardando"), "status-pendente");
         c.appendChild(av);
       }
       if (b.children.length) c.appendChild(b);
@@ -1195,12 +1725,12 @@ async function carregarPendentes() {
 function criarAreaHistoricoModeracao() {
   const f = $("figurinhas"); if (!f || $("historicoModeracao")) return;
   const a = document.createElement("section"); a.id = "historicoModeracao"; a.hidden = true;
-  const t = document.createElement("h2"); t.textContent = "Meu histórico de moderação";
-  const ta = document.createElement("h3"); ta.textContent = "Aprovadas por mim";
+  const t1 = document.createElement("h2"); t1.textContent = t("meuHistorico");
+  const ta = document.createElement("h3"); ta.textContent = t("aprovadasPorMim");
   const ap = document.createElement("div"); ap.id = "historicoAprovadas"; ap.className = "grid";
-  const tr = document.createElement("h3"); tr.textContent = "Recusadas por mim";
+  const tr = document.createElement("h3"); tr.textContent = t("recusadasPorMim");
   const rc = document.createElement("div"); rc.id = "historicoRecusadas"; rc.className = "grid";
-  a.append(t, ta, ap, tr, rc);
+  a.append(t1, ta, ap, tr, rc);
   const topo = f.querySelector(".topo");
   if (topo) topo.insertAdjacentElement("afterend", a); else f.prepend(a);
 }
@@ -1210,20 +1740,21 @@ async function carregarHistoricoModeracao() {
   criarAreaHistoricoModeracao();
   const a = $("historicoModeracao"), ap = $("historicoAprovadas"), rc = $("historicoRecusadas");
   if (!a || !ap || !rc) return;
-  a.hidden = false; ap.textContent = "Carregando..."; rc.textContent = "Carregando...";
+  a.hidden = false; ap.textContent = t("carregando"); rc.textContent = t("carregando");
   try {
     const r = await api("/api/moderador/historico");
     const f = Array.isArray(r) ? r : r.figurinhas || [];
     ap.replaceChildren(); rc.replaceChildren();
     const la = f.filter(i => i.status === "approved");
     const lr = f.filter(i => i.status === "rejected");
+    const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
 
     function add(l, d, rj = false) {
-      if (!l.length) { d.textContent = "Nenhuma."; return; }
+      if (!l.length) { d.textContent = t("nenhuma"); return; }
       l.forEach(i => {
         const c = criarCard(i, "moderacao");
-        c.appendChild(criarTexto(`Decisão: ${i.reviewed_at ? new Date(i.reviewed_at).toLocaleString("pt-BR") : "?"}`, "notificacao-data"));
-        if (rj && i.rejection_reason) c.appendChild(criarTexto(`Motivo: ${i.rejection_reason}`, "motivo-recusa"));
+        c.appendChild(criarTexto(`${t("decididoEm")}: ${i.reviewed_at ? new Date(i.reviewed_at).toLocaleString(loc) : "?"}`, "notificacao-data"));
+        if (rj && i.rejection_reason) c.appendChild(criarTexto(`${t("motivo")}: ${i.rejection_reason}`, "motivo-recusa"));
         d.appendChild(c);
       });
     }
@@ -1234,30 +1765,30 @@ async function carregarHistoricoModeracao() {
 // ---------- WHATSAPP ----------
 
 async function enviarFigurinhaParaWhatsApp(id, b) {
-  if (b) { b.disabled = true; b.textContent = "Adicionando..."; }
+  if (b) { b.disabled = true; b.textContent = t("adicionando"); }
   try {
     const r = await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/enviar-whatsapp`, { method: "POST" });
-    alert(r.mensagem || "Adicionado!"); if (b) b.textContent = "Enviado ✓";
-  } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = "Enviar para WhatsApp 🔊"; } }
+    alert(r.mensagem || t("adicionei")); if (b) b.textContent = t("enviado");
+  } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = t("enviarWhats"); } }
 }
 
 async function marcarComoPublicada(id, b) {
-  const l = prompt("Cole o link da publicação:");
+  const l = prompt(t("coleLinkPublicacao"));
   if (l === null) return;
   let u;
   try {
     u = new URL(l.trim());
     if (u.protocol !== "https:" || !["whatsapp.com", "www.whatsapp.com"].includes(u.hostname) || !u.pathname.startsWith("/channel/") || u.pathname.split("/").filter(Boolean).length < 3) throw new Error();
-  } catch { alert("Link inválido."); return; }
-  if (b) { b.disabled = true; b.textContent = "Registrando..."; }
+  } catch { alert(t("linkInvalido")); return; }
+  if (b) { b.disabled = true; b.textContent = t("registrando"); }
   try {
     const r = await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/publicada`, { method: "POST", body: { channel_post_url: u.href } });
-    alert(r.mensagem || "Publicada!");
+    alert(r.mensagem || t("publicada"));
     await carregarPendentes(); await carregarFigurinhas();
-  } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = "Marcar como publicada"; } }
+  } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = t("marcarPublicada"); } }
 }
 
-// ---------- MODERAR (APROVAR / REJEITAR COM MOTIVO PRONTO) ----------
+// ---------- MODERAR ----------
 
 let figurinhaParaRejeitar = null;
 let motivoSelecionado = "";
@@ -1265,35 +1796,35 @@ let motivoSelecionado = "";
 function abrirPainelMotivoRecusa(id) {
   figurinhaParaRejeitar = id;
   motivoSelecionado = "";
-  
+
   if ($("detalheMotivo")) $("detalheMotivo").value = "";
   if ($("motivoSelecionado")) $("motivoSelecionado").textContent = "";
-  
+
   document.querySelectorAll(".motivo-opcao").forEach(btn => {
     btn.style.background = "";
     btn.style.borderColor = "";
     btn.style.color = "";
   });
-  
+
   abrirPainel("painelMotivoRecusa");
 }
 
 document.querySelectorAll(".motivo-opcao").forEach(btn => {
   btn.addEventListener("click", () => {
     motivoSelecionado = btn.getAttribute("data-motivo");
-    
+
     document.querySelectorAll(".motivo-opcao").forEach(b => {
       b.style.background = "";
       b.style.borderColor = "";
       b.style.color = "";
     });
-    
+
     btn.style.background = "rgba(124, 92, 255, 0.2)";
     btn.style.borderColor = "var(--primary)";
     btn.style.color = "#fff";
-    
+
     if ($("motivoSelecionado")) {
-      $("motivoSelecionado").textContent = `✅ Motivo selecionado: ${motivoSelecionado}`;
+      $("motivoSelecionado").textContent = `${t("motivoSelecionadoPrefix")}${motivoSelecionado}`;
       $("motivoSelecionado").style.color = "var(--primary-2)";
     }
   });
@@ -1309,39 +1840,39 @@ $("cancelarRecusa")?.addEventListener("click", () => {
 
 $("confirmarRecusa")?.addEventListener("click", async () => {
   if (!motivoSelecionado) {
-    alert("Escolha um motivo antes de confirmar.");
+    alert(t("escolhaMotivo"));
     return;
   }
-  
+
   if (!figurinhaParaRejeitar) return;
-  
+
   const detalhe = $("detalheMotivo")?.value.trim() || "";
   const motivoFinal = detalhe ? `${motivoSelecionado} — ${detalhe}` : motivoSelecionado;
-  
+
   const botao = $("confirmarRecusa");
   if (botao) {
     botao.disabled = true;
-    botao.textContent = "Recusando...";
+    botao.textContent = t("recusando");
   }
-  
+
   try {
     await api(`/api/moderador/figurinhas/${encodeURIComponent(figurinhaParaRejeitar)}/rejeitar`, {
       method: "POST",
       body: { reason: motivoFinal }
     });
-    
+
     fecharPainel("painelMotivoRecusa");
-    
+
     await carregarPendentes();
     await carregarFigurinhas();
     await carregarHistoricoModeracao();
-    
+
   } catch (erro) {
     alert(erro.message);
   } finally {
     if (botao) {
       botao.disabled = false;
-      botao.textContent = "Confirmar Recusa";
+      botao.textContent = t("confirmarRecusa");
     }
   }
 });
@@ -1351,16 +1882,16 @@ async function moderar(id, acao) {
     abrirPainelMotivoRecusa(id);
     return;
   }
-  
+
   try {
     await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/aprovar`, {
       method: "POST"
     });
-    
+
     await carregarPendentes();
     await carregarFigurinhas();
     await carregarHistoricoModeracao();
-    
+
   } catch (erro) {
     alert(erro.message);
   }
@@ -1370,10 +1901,10 @@ async function moderar(id, acao) {
 
 function filtrarFigurinhas() {
   const c = $("pesquisa"); if (!c) return;
-  const t = c.value.toLowerCase().trim();
+  const tt = c.value.toLowerCase().trim();
   document.querySelectorAll("#lista .figurinha-card").forEach(card => {
     const h = card.querySelector("h3")?.textContent.toLowerCase() || "";
-    card.hidden = !h.includes(t);
+    card.hidden = !h.includes(tt);
   });
 }
 
@@ -1383,6 +1914,8 @@ function inicializarSite() {
   adicionarEstiloBotaoSom();
   adicionarLinkTermosUso();
   adicionarEstiloPerfilPublico();
+  criarBotoesIdioma();
+  applyTranslations();
 
   atualizarBotaoModerador();
   atualizarBotoesConta();
@@ -1454,7 +1987,6 @@ function inicializarSite() {
   const p = new URLSearchParams(window.location.search).get("perfil");
   if (p) abrirPerfilPublico(p);
 
-  // PRIMEIRO: descobre se é moderador. DEPOIS: verifica manutenção.
   carregarUsuario().then(async () => {
     await verificarManutencao();
     await carregarStatusManutencaoModerador();
