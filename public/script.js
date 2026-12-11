@@ -577,23 +577,10 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    // Sempre tenta primeiro buscar o perfil atualizado no servidor/Supabase.
-    // O objeto local só é usado como alternativa se a API não estiver disponível.
-    try {
-      const d = await api("/api/eu", { cache: "no-store" });
-      usuarioAtual = d.usuario || null;
-    } catch (erroApi) {
-      console.warn("Não foi possível carregar /api/eu; tentando dados locais:", erroApi);
-      const local = window.usuarioAtualLocal;
-      usuarioAtual = local ? {
-        tipo: "usuario",
-        username: local.username,
-        id: local.id,
-        nome: local.nome,
-        nome_exibicao: local.nome_exibicao,
-        foto_perfil: local.foto_perfil
-      } : null;
-    }
+    // A sessão e o perfil vêm exclusivamente do servidor.
+    const d = await api("/api/eu", { cache: "no-store" });
+    usuarioAtual = d.usuario || null;
+    window.usuarioAtualLocal = null;
 
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
     atualizarInterfacePerfil();
@@ -691,6 +678,65 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
 
 async function entrarOuCadastrar(e) {
   e.preventDefault();
+
+  const username = $("username")?.value.trim() || "";
+  const password = $("password")?.value || "";
+  const botao = $("enviarConta");
+  const cadastro = modoConta === "cadastro";
+
+  if (!username || !password) {
+    mensagem("mensagemConta", "Preencha usuário e senha.", true);
+    return;
+  }
+
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = t("verificando");
+  }
+  mensagem("mensagemConta", "");
+
+  try {
+    // Usa exclusivamente a autenticação do servidor e a tabela profiles.
+    const resposta = await api(cadastro ? "/api/cadastro" : "/api/login", {
+      method: "POST",
+      body: { username: username.replace(/^@/, ""), password }
+    });
+
+    // Busca novamente o perfil autenticado para garantir dados atuais.
+    const atual = await api("/api/eu", { cache: "no-store" });
+    if (!atual.usuario || atual.usuario.tipo !== "usuario") {
+      throw new Error("Não foi possível carregar seu perfil após o login.");
+    }
+
+    usuarioAtual = atual.usuario;
+    window.usuarioAtualLocal = null;
+
+    atualizarBotaoModerador();
+    atualizarVisibilidadeNotificacoes();
+    atualizarBotoesConta();
+    atualizarInterfacePerfil();
+
+    fecharPainel("areaConta");
+    fecharPainel("criar");
+    fecharPainel("editarPerfil");
+    abrirPainel("perfil");
+
+    if ($("password")) $("password").value = "";
+    mensagem("mensagemConta", cadastro ? "Conta criada com sucesso!" : "Login realizado com sucesso!");
+
+    await carregarResumoMeuPerfil();
+    await carregarMinhasFigurinhas();
+    await carregarNotificacoes();
+
+  } catch (erro) {
+    console.error("Erro no login/cadastro:", erro);
+    mensagem("mensagemConta", erro.message || "Não foi possível entrar.", true);
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = modoConta === "cadastro" ? t("botaoConta_cadastro") : t("botaoConta_login");
+    }
+  }
 }
 
 async function loginModerador(e) {
