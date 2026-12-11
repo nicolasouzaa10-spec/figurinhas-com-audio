@@ -1408,7 +1408,14 @@ function inicializarSite() {
   $("fecharModeracao")?.addEventListener("click", () => { fecharPainel("moderacao"); });
   $("btnNotificacoes")?.addEventListener("click", abrirNotificacoes);
   $("fecharNotificacoes")?.addEventListener("click", () => { fecharPainel("painelNotificacoes"); $("btnNotificacoes")?.setAttribute("aria-expanded", "false"); });
-  $("mostrarSenhaModerador")?.addEventListener("click", alternarVisibilidadeSenha);
+  
+  // CONSERTO DO BOTÃO DE MOSTRAR SENHA DO MODERADOR
+  document.body.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "mostrarSenhaModerador") {
+      alternarVisibilidadeSenha();
+    }
+  });
+
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
   $("btnPreencher")?.addEventListener("click", preencherVideo);
   $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
@@ -1440,4 +1447,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+      }
