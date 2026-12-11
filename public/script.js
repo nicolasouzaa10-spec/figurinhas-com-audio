@@ -510,7 +510,7 @@ async function api(url, opt = {}) {
   if (c.body && typeof c.body !== "string" && !(c.body instanceof FormData)) {
     c.headers["Content-Type"] = "application/json"; c.body = JSON.stringify(c.body);
   }
-  const r = await fetch(url, c);
+  const r = await fetch(url, { cache: "no-store", ...c });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.erro || d.error || t("erro"));
   return d;
@@ -575,12 +575,25 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    // O servidor consulta o perfil atualizado no Supabase. Não usar cache local antigo.
-    const d = await api("/api/eu");
-    usuarioAtual = d.usuario || null;
-    window.usuarioAtualLocal = usuarioAtual;
+    // Sempre tenta primeiro buscar o perfil atualizado no servidor/Supabase.
+    // O objeto local só é usado como alternativa se a API não estiver disponível.
+    try {
+      const d = await api("/api/eu", { cache: "no-store" });
+      usuarioAtual = d.usuario || null;
+    } catch (erroApi) {
+      console.warn("Não foi possível carregar /api/eu; tentando dados locais:", erroApi);
+      const local = window.usuarioAtualLocal;
+      usuarioAtual = local ? {
+        tipo: "usuario",
+        username: local.username,
+        id: local.id,
+        nome: local.nome,
+        nome_exibicao: local.nome_exibicao,
+        foto_perfil: local.foto_perfil
+      } : null;
+    }
 
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); 
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
     atualizarInterfacePerfil();
 
     if (!usuarioAtual) return;
@@ -606,10 +619,13 @@ function atualizarInterfacePerfil() {
 
   const nomePerfil = $("nomePerfil");
   if (nomePerfil) {
-    // O username da conta é a identificação principal do perfil.
-    const nomeFinal = user.username || user.nome_exibicao || user.nome || "";
-    const n = String(nomeFinal).replace(/^@/, "").trim();
-    nomePerfil.textContent = n ? "@" + n.charAt(0).toUpperCase() + n.slice(1) : "@usuario";
+    const nomeFinal = user.username || user.nome_exibicao || user.nome;
+    if (nomeFinal) {
+      const n = String(nomeFinal).replace(/^@/, "").trim();
+      nomePerfil.textContent = "@" + n.charAt(0).toUpperCase() + n.slice(1);
+    } else {
+      nomePerfil.textContent = "@usuario";
+    }
   }
 
   const a = $("avatarUsuario");
@@ -1406,4 +1422,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-      }
+    }
