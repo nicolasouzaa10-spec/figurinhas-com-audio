@@ -91,34 +91,9 @@ function updateLangButtons() {
   });
 }
 
+// A criação de botões via JS foi DESATIVADA para não conflitar com o HTML.
 function criarBotoesIdioma() {
-  if ($("langSwitcher")) return;
-  const div = document.createElement("div");
-  div.id = "langSwitcher";
-  div.className = "lang-switcher";
-  div.setAttribute("aria-label", t("idioma"));
-  const langs = [
-    { code: "pt", label: "🇧🇷 PT" },
-    { code: "en", label: "🇺🇸 EN" },
-    { code: "es", label: "🇪🇸 ES" }
-  ];
-  langs.forEach(l => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("data-lang", l.code);
-    b.textContent = l.label;
-    b.addEventListener("click", () => setLanguage(l.code));
-    div.appendChild(b);
-  });
-  document.body.appendChild(div);
-
-  if (!$("estiloLangSwitcher")) {
-    const s = document.createElement("style");
-    s.id = "estiloLangSwitcher";
-    s.textContent = `.lang-switcher{position:fixed;top:12px;right:12px;display:flex;gap:6px;z-index:9999}.lang-switcher button{background:rgba(0,0,0,.6);color:#fff;border:2px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;backdrop-filter:blur(5px)}.lang-switcher button:hover{border-color:#25d366}.lang-switcher button.active{background:#25d366;border-color:#25d366;color:#000}@media(max-width:480px){.lang-switcher{top:8px;right:8px;gap:4px}.lang-switcher button{padding:5px 8px;font-size:11px}}`;
-    document.head.appendChild(s);
-  }
-  updateLangButtons();
+  // Não faz nada, pois os botões já estão no index.html
 }
 
 // ============================================================
@@ -156,7 +131,6 @@ async function carregarConfiguracoes() {
     const cfg = {};
     data.forEach(item => { cfg[item.chave] = item.valor; });
 
-    // Aplica as cores
     if (cfg.cor_primaria) {
       document.documentElement.style.setProperty('--primary', cfg.cor_primaria);
       document.documentElement.style.setProperty('--primary-2', cfg.cor_primaria);
@@ -165,11 +139,9 @@ async function carregarConfiguracoes() {
       document.documentElement.style.setProperty('--bg', cfg.cor_fundo);
     }
 
-    // Aplica os textos
     if (cfg.texto_hero_titulo && $("tituloHero")) $("tituloHero").textContent = cfg.texto_hero_titulo;
     if (cfg.texto_hero_subtitulo && $("subtituloHero")) $("subtituloHero").textContent = cfg.texto_hero_subtitulo;
 
-    // Aviso topo
     if (cfg.aviso_topo && $("avisoGlobal")) {
       $("avisoGlobal").textContent = cfg.aviso_topo;
       $("avisoGlobal").style.display = "block";
@@ -177,7 +149,6 @@ async function carregarConfiguracoes() {
       $("avisoGlobal").style.display = "none";
     }
 
-    // Preenche o formulário do admin se ele estiver na tela
     if ($("configCorPrimaria")) $("configCorPrimaria").value = cfg.cor_primaria || "#19a85b";
     if ($("configCorFundo")) $("configCorFundo").value = cfg.cor_fundo || "#080b12";
     if ($("configTituloHero")) $("configTituloHero").value = cfg.texto_hero_titulo || "";
@@ -207,7 +178,7 @@ async function salvarConfiguracoes() {
       await supabase.from('configuracoes').upsert(item, { onConflict: 'chave' });
     }
     alert("Configurações salvas com sucesso!");
-    await carregarConfiguracoes(); // Recarrega para aplicar na hora
+    await carregarConfiguracoes();
     fecharPainel("painelPersonalizacao");
     abrirPainel("moderacao");
   } catch (e) {
@@ -1447,4 +1418,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-      }
+    }
