@@ -544,79 +544,62 @@
   // LOGIN DO USUÁRIO COMUM (AQUI ESTÁ A CORREÇÃO)
   // ==========================================
   document.addEventListener('submit', async function(e) {
-    if (e.target && e.target.id === 'formConta') {
-      e.preventDefault();
-      const u = document.getElementById('username').value.trim();
-      const p = document.getElementById('password').value;
-      const botao = document.getElementById('enviarConta');
-      const msg = document.getElementById('mensagemConta');
-      
-      if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
-      if (msg) msg.textContent = "";
+    if (!e.target || e.target.id !== 'formConta') return;
+    e.preventDefault();
 
-      try {
-        const modo = document.getElementById('tituloConta').textContent.toLowerCase();
-        
-        if (modo.includes("criar")) {
-           const { error } = await supabase.from('usuarios').insert([{ username: u, senha: p }]);
-           if (error) throw new Error("Este usuário já existe ou dados inválidos.");
-           if (msg) { msg.textContent = "Conta criada! Faça login."; msg.style.color = "#65d69a"; }
-           document.getElementById('tituloConta').textContent = "Entrar";
-           document.getElementById('enviarConta').textContent = "Entrar";
-           const alternar = document.getElementById('alternarConta');
-           if(alternar) alternar.textContent = "Criar conta";
-        } else {
-           const { data, error } = await supabase.from('usuarios').select('*').eq('username', u).eq('senha', p).limit(1);
-           if (error) throw error;
-           
-           if (data && data.length > 0) {
-             const user = data[0];
-             
-             // Salva na memória do navegador
-             window.usuarioAtualLocal = user; 
-             
-             // O SEGREDO: Puxa a coluna "nome" (se existir), ou "username", ou "nome_exibicao"
-             const nomeBanco = user.nome || user.username || user.nome_exibicao || "usuario";
+    const u = document.getElementById('username')?.value.trim() || '';
+    const p = document.getElementById('password')?.value || '';
+    const botao = document.getElementById('enviarConta');
+    const msg = document.getElementById('mensagemConta');
+    const titulo = document.getElementById('tituloConta');
+    const modoCadastro = (titulo?.textContent || '').toLowerCase().includes('criar');
 
-             if (typeof usuarioAtual !== 'undefined') {
-                usuarioAtual = { 
-                  tipo: "usuario", 
-                  username: nomeBanco, // Passa o nome correto para a variável global
-                  id: user.id,
-                  nome_exibicao: user.nome_exibicao || null,
-                  foto_perfil: user.foto_perfil || null
-                };
-             }
+    if (botao) { botao.disabled = true; botao.textContent = 'Verificando...'; }
+    if (msg) msg.textContent = '';
 
-             // 1. Esconde o botão "Entrar" e mostra o link "Perfil"
-             const btnEntrar = document.getElementById('btnEntrar');
-             if (btnEntrar) btnEntrar.style.display = 'none';
-             
-             const linkPerfil = document.getElementById('linkPerfil');
-             if (linkPerfil) linkPerfil.hidden = false;
+    try {
+      const resposta = await fetch(modoCadastro ? '/api/cadastro' : '/api/login', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p })
+      });
 
-             // 2. Atualiza o nome e a letra na tela de perfil
-             if (typeof atualizarInterfacePerfil === 'function') {
-               atualizarInterfacePerfil(); 
-             }
+      const resultado = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        throw new Error(resultado.erro || resultado.error || 'Não foi possível entrar na conta.');
+      }
 
-             // 3. Fecha a tela de login e abre o perfil
-             esconderPainel('areaConta');
-             mostrarPainel('perfil');
-             
-             // 4. Carrega as figurinhas do usuário
-             if (typeof carregarMinhasFigurinhas === 'function') {
-               carregarMinhasFigurinhas();
-             }
-           } else {
-             throw new Error("Usuário ou senha incorretos.");
-           }
-        }
-      } catch (err) {
-        if (msg) { msg.textContent = err.message; msg.style.color = "#ff6b6b"; }
-      } finally {
-        const modoAtual = document.getElementById('tituloConta').textContent.toLowerCase();
-        if (botao) { botao.disabled = false; botao.textContent = (modoAtual && modoAtual.includes("criar")) ? "Criar conta" : "Entrar"; }
+      // Lê o perfil autenticado pelo servidor; não usa a tabela antiga "usuarios".
+      const perfilResposta = await fetch('/api/eu', { cache: 'no-store' });
+      const perfilDados = await perfilResposta.json().catch(() => ({}));
+      if (!perfilResposta.ok || !perfilDados.usuario) {
+        throw new Error(perfilDados.erro || 'Login realizado, mas não foi possível carregar o perfil.');
+      }
+
+      if (typeof usuarioAtual !== 'undefined') usuarioAtual = perfilDados.usuario;
+      window.usuarioAtualLocal = null;
+
+      if (typeof atualizarInterfacePerfil === 'function') atualizarInterfacePerfil();
+      if (typeof atualizarBotoesConta === 'function') atualizarBotoesConta();
+      if (typeof atualizarBotaoModerador === 'function') atualizarBotaoModerador();
+
+      esconderPainel('areaConta');
+      mostrarPainel('perfil');
+
+      if (typeof carregarResumoMeuPerfil === 'function') await carregarResumoMeuPerfil();
+      if (typeof carregarMinhasFigurinhas === 'function') await carregarMinhasFigurinhas();
+      if (typeof carregarNotificacoes === 'function') await carregarNotificacoes();
+
+      if (msg) { msg.textContent = modoCadastro ? 'Conta criada com sucesso!' : 'Login realizado!'; msg.style.color = '#65d69a'; }
+    } catch (err) {
+      console.error('Erro no login/cadastro:', err);
+      if (msg) { msg.textContent = err.message || 'Erro ao entrar.'; msg.style.color = '#ff6b6b'; }
+      else alert(err.message || 'Erro ao entrar.');
+    } finally {
+      if (botao) {
+        botao.disabled = false;
+        botao.textContent = (titulo?.textContent || '').toLowerCase().includes('criar') ? 'Criar conta' : 'Entrar';
       }
     }
   }, true);
@@ -641,4 +624,4 @@
 </script>
 
 </body>
-        </html>
+          </html>
