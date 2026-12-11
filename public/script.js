@@ -91,10 +91,8 @@ function updateLangButtons() {
   });
 }
 
-// A criação de botões via JS foi DESATIVADA para não conflitar com o HTML.
-function criarBotoesIdioma() {
-  // Não faz nada, pois os botões já estão no index.html
-}
+// Criação de botões via JS desativada para usar os do HTML
+function criarBotoesIdioma() {}
 
 // ============================================================
 // ---------- ESTADO GLOBAL ----------
@@ -578,8 +576,15 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    const d = await api("/api/eu");
-    usuarioAtual = d.usuario || null;
+    // Carrega o usuário local salvo no login via Supabase
+    if (window.usuarioAtualLocal) {
+      usuarioAtual = { tipo: "usuario", username: window.usuarioAtualLocal.username, id: window.usuarioAtualLocal.id };
+    } else {
+      // Se não tiver ninguém logado no navegador, tenta a API
+      const d = await api("/api/eu");
+      usuarioAtual = d.usuario || null;
+    }
+
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); atualizarInterfacePerfil();
     if (!usuarioAtual) return;
     if (usuarioAtual.tipo === "moderador") {
@@ -656,47 +661,25 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
   finally { b.disabled = false; b.textContent = t("salvar"); }
 });
 
+// A função entrarOuCadastrar original foi substituída pelo script do index.html
+// Por isso, deixei esta função apenas como fallback.
 async function entrarOuCadastrar(e) {
   e.preventDefault();
-  const u = $("username")?.value.trim(), p = $("password")?.value;
-  if (!u || !p) { mensagem("mensagemConta", t("preenchaTudo"), true); return; }
-  const b = $("enviarConta");
-  if (b) { b.disabled = true; b.textContent = t("aguarde"); }
-  try {
-    if (modoConta === "login") {
-      await api("/api/login", { method: "POST", body: { username: u, password: p } });
-      await carregarUsuario(); atualizarBotoesConta();
-      if (usuarioAtual?.tipo !== "moderador") { fecharPainel("areaConta"); abrirPainel("perfil"); }
-    } else {
-      await api("/api/cadastro", { method: "POST", body: { username: u, password: p } });
-      mensagem("mensagemConta", t("contaCriada")); modoConta = "login"; atualizarConta();
-    }
-  } catch (err) { mensagem("mensagemConta", err.message, true); }
-  finally { if (b) { b.disabled = false; b.textContent = modoConta === "login" ? t("botaoConta_login") : t("botaoConta_cadastro"); } }
 }
 
+// A função loginModerador original foi substituída pelo script do index.html
+// Por isso, deixei esta função apenas como fallback.
 async function loginModerador(e) {
   e.preventDefault();
-  const p = $("senhaModerador")?.value;
-  if (!p) { mensagem("mensagemModerador", t("digiteSenha"), true); return; }
-  const b = $("formModerador")?.querySelector("button[type='submit']");
-  if (b) { b.disabled = true; b.textContent = t("verificando"); }
-  try {
-    await api("/api/moderador/login", { method: "POST", body: { password: p } });
-    const d = await api("/api/eu");
-    if (d.usuario?.tipo !== "moderador") throw new Error(t("sessaoInvalida"));
-    usuarioAtual = d.usuario;
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
-    if ($("formModerador")) $("formModerador").hidden = true;
-    if ($("painelPendentes")) $("painelPendentes").hidden = false;
-    mensagem("mensagemModerador", t("logado"));
-    await carregarPendentes(); await carregarHistoricoModeracao(); await carregarStatusManutencaoModerador();
-  } catch (err) { mensagem("mensagemModerador", err.message, true); }
-  finally { if (b) { b.disabled = false; b.textContent = t("entrarModeracao"); } }
 }
 
 async function sair() {
-  try { await api("/api/logout", { method: "POST" }); location.reload(); }
+  try { 
+    window.usuarioAtualLocal = null;
+    usuarioAtual = null;
+    await api("/api/logout", { method: "POST" }).catch(()=>{});
+    location.reload(); 
+  }
   catch (e) { alert(e.message); }
 }
 
@@ -1418,4 +1401,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+      }
