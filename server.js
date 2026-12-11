@@ -507,51 +507,25 @@ app.post("/api/logout", (req, res) => { limparCookie(res); res.json({ mensagem: 
 
 app.get("/api/eu", autenticar, async (req, res) => {
   if (req.usuario.tipo !== "usuario") return res.json({ usuario: req.usuario });
-
   try {
-    // Busca os dados atuais do perfil diretamente no Supabase.
-    const { data: perfil, error: erroPerfil } = await supabase
+    // Sempre busca o perfil atual no banco; o username do cookie pode estar desatualizado.
+    const { data, error } = await supabase
       .from("profiles")
       .select("id, username, nome_exibicao, foto_perfil, created_at")
       .eq("id", req.usuario.id)
       .single();
-
-    if (erroPerfil) throw erroPerfil;
-
-    // Conta somente as figurinhas aprovadas deste usuário.
-    const { count, error: erroContagem } = await supabase
-      .from("stickers")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", req.usuario.id)
-      .eq("status", "approved");
-
-    if (erroContagem) throw erroContagem;
-
-    // Mantém o username salvo, mas deixa a primeira letra maiúscula
-    // para exibição, como @Nicolas. A autenticação continua usando o ID.
-    const usernameOriginal = String(perfil.username || req.usuario.username || "@usuario");
-    const nomeSemArroba = usernameOriginal.replace(/^@/, "");
-    const usernameExibicao = "@" + (
-      nomeSemArroba.length
-        ? nomeSemArroba.charAt(0).toUpperCase() + nomeSemArroba.slice(1)
-        : "usuario"
-    );
-
-    res.json({
-      usuario: {
-        id: perfil.id,
-        username: usernameExibicao,
-        tipo: "usuario",
-        nome_exibicao: perfil.nome_exibicao || null,
-        foto_perfil: perfil.foto_perfil || null,
-        created_at: perfil.created_at || null,
-        figurinhas_aprovadas: count || 0,
-        total_aprovadas: count || 0
-      }
-    });
+    if (error) throw error;
+    res.json({ usuario: {
+      id: data.id,
+      username: data.username,
+      tipo: "usuario",
+      nome_exibicao: data.nome_exibicao || null,
+      foto_perfil: data.foto_perfil || null,
+      created_at: data.created_at || null
+    }});
   } catch (erro) {
     console.error("Erro ao carregar perfil do usuário:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar os dados do perfil." });
+    res.status(500).json({ erro: "Não foi possível carregar seu perfil." });
   }
 });
 
