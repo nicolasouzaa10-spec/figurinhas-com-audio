@@ -615,7 +615,7 @@ function atualizarInterfacePerfil() {
 
   const nomePerfil = $("nomePerfil");
   if (nomePerfil) {
-    const nomeFinal = user.nome || user.nome_exibicao || user.username;
+    const nomeFinal = user.nome_exibicao || user.nome || user.username;
     if (nomeFinal) {
       const n = String(nomeFinal).replace(/^@/, "").trim();
       nomePerfil.textContent = "@" + n.charAt(0).toUpperCase() + n.slice(1);
@@ -633,7 +633,7 @@ function atualizarInterfacePerfil() {
       a.textContent = "";
     } else {
       a.style.backgroundImage = "none";
-      const nomeAvatar = user.nome || user.username || "?";
+      const nomeAvatar = user.nome_exibicao || user.nome || user.username || "?";
       const n = String(nomeAvatar).replace(/^@/, "").trim();
       a.textContent = n ? n.charAt(0).toUpperCase() : "?";
     }
@@ -645,7 +645,8 @@ $("btnEditarPerfil")?.addEventListener("click", () => {
   $("nomeExibicao").value = usuarioAtual.nome_exibicao || usuarioAtual.nome || "";
   $("usernameExibicao").value = usuarioAtual.username || "";
   const ae = $("avatarEditar");
-  const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+  const nomeAvatarEditar = usuarioAtual.nome_exibicao || usuarioAtual.nome || usuarioAtual.username || "?";
+  const n = String(nomeAvatarEditar).replace(/^@/, "").trim();
   if (usuarioAtual.foto_perfil) {
     ae.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
     ae.style.backgroundSize = "cover"; ae.style.backgroundPosition = "center"; ae.textContent = "";
@@ -1418,4 +1419,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+  }
