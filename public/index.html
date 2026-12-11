@@ -239,7 +239,6 @@
     <div class="painel-conteudo">
       <button class="fechar" id="fecharModeracao" type="button">✕</button>
       
-      <!-- AREA DO MODERADOR (BOTÃO CORRIGIDO) -->
       <div class="titulo-moderador">
         <h2 data-i18n="areaModeradorTitulo">Área do moderador</h2>
         <button id="mostrarSenhaModerador" class="botao-mostrar-senha" type="button" aria-pressed="false" data-i18n="mostrarSenha">Mostra Senha</button>
@@ -411,83 +410,67 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
-<!-- Botão de alto-falante corrigido -->
+<!-- SCRIPT DE EMERGÊNCIA (Conserta os botões) -->
 <script>
 (() => {
-  const video = document.getElementById("videoPrevia");
-  const botao = document.getElementById("botaoSomPrevia");
-  const duracao = document.getElementById("duracaoPrevia");
-  if (!video || !botao || !duracao) return;
-  function atualizarDuracao() {
-    if (Number.isFinite(video.duration) && video.duration > 0) {
-      duracao.textContent = video.duration.toFixed(1).replace(".", ",") + " s";
-    } else { duracao.textContent = "0,0 s"; }
-  }
-  function atualizarBotao() {
-    const tocando = !video.paused && !video.ended;
-    const somAtivado = window.obterSomPreviaAtivado?.() ?? true;
-    botao.classList.toggle("tocando", tocando);
-    botao.setAttribute("aria-pressed", String(tocando));
-    botao.setAttribute("aria-label", tocando ? "Pausar vídeo" : somAtivado ? "Reproduzir vídeo com som" : "Reproduzir vídeo sem som");
-  }
-  botao.addEventListener("click", async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    try {
-      if (video.paused || video.ended) {
-        const somAtivado = window.obterSomPreviaAtivado?.() ?? true;
-        video.muted = !somAtivado; video.volume = 1;
-        await video.play();
-      } else { video.pause(); }
-      atualizarBotao();
-    } catch (error) { console.error("Erro ao reproduzir a prévia:", error); }
+  // 1. CONSERTA O BOTÃO X (FECHAR MODERAÇÃO)
+  document.addEventListener('click', function(e) {
+    if (e.target && (e.target.id === 'fecharModeracao' || e.target.closest('#fecharModeracao'))) {
+      const painel = document.getElementById('moderacao');
+      if (painel) {
+        painel.hidden = true;
+        painel.style.display = 'none';
+        painel.style.visibility = 'hidden';
+      }
+    }
   });
-  video.addEventListener("loadedmetadata", atualizarDuracao);
-  video.addEventListener("durationchange", atualizarDuracao);
-  video.addEventListener("play", atualizarBotao);
-  video.addEventListener("pause", atualizarBotao);
-  video.addEventListener("ended", atualizarBotao);
-  video.addEventListener("emptied", () => { duracao.textContent = "0,0 s"; atualizarBotao(); });
-  atualizarDuracao(); atualizarBotao();
-})();
-</script>
 
-<!-- Acesso do moderador -->
-<script>
-(() => {
-  const parametros = new URLSearchParams(window.location.search);
-  if (parametros.get("acesso") !== "moderador") return;
-  const areaModeracao = document.getElementById("moderacao");
-  if (areaModeracao) {
-    areaModeracao.hidden = false;
-    setTimeout(() => { areaModeracao.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300);
-  }
-  window.history.replaceState({}, document.title, window.location.pathname);
-})();
-</script>
-
-<!-- MODO CLARO E ESCURO -->
-<script>
-(() => {
-  const botao = document.getElementById("btnTema");
-  if (!botao) return;
-  let tema = "escuro";
-  try { tema = localStorage.getItem("tema-nicolas-figurinhas") || "escuro"; } catch (erro) {}
-  function aplicarTema(novoTema) {
-    const claro = novoTema === "claro";
-    document.documentElement.dataset.tema = novoTema;
-    botao.textContent = claro ? "🌙" : "☀️";
-    botao.setAttribute("aria-label", claro ? "Ativar modo escuro" : "Ativar modo claro");
-    botao.setAttribute("aria-pressed", String(claro));
-    try { localStorage.setItem("tema-nicolas-figurinhas", novoTema); } catch (erro) {}
-  }
-  aplicarTema(tema);
-  botao.addEventListener("click", () => {
-    const atual = document.documentElement.dataset.tema;
-    aplicarTema(atual === "claro" ? "escuro" : "claro");
+  // 2. CONSERTA O BOTÃO MOSTRAR SENHA
+  document.addEventListener('click', function(e) {
+    if (e.target && (e.target.id === 'mostrarSenhaModerador' || e.target.closest('#mostrarSenhaModerador'))) {
+      const input = document.getElementById('senhaModerador');
+      const btn = document.getElementById('mostrarSenhaModerador');
+      if (input && btn) {
+        if (input.type === 'password') {
+          input.type = 'text';
+          btn.textContent = 'Parar de mostrar';
+        } else {
+          input.type = 'password';
+          btn.textContent = 'Mostra Senha';
+        }
+      }
+    }
   });
+
+  // 3. CONSERTA O BOTÃO DE TEMA (CLARO/ESCURO)
+  const btnTema = document.getElementById("btnTema");
+  if (btnTema) {
+    let tema = "escuro";
+    try { tema = localStorage.getItem("tema-nicolas-figurinhas") || "escuro"; } catch (err) {}
+    function aplicarTema(novoTema) {
+      const claro = novoTema === "claro";
+      document.documentElement.dataset.tema = novoTema;
+      btnTema.textContent = claro ? "🌙" : "☀️";
+      try { localStorage.setItem("tema-nicolas-figurinhas", novoTema); } catch (err) {}
+    }
+    aplicarTema(tema);
+    btnTema.addEventListener("click", () => {
+      const atual = document.documentElement.dataset.tema;
+      aplicarTema(atual === "claro" ? "escuro" : "claro");
+    });
+  }
+
+  // 4. ACESSO DO MODERADOR VIA URL (?acesso=moderador)
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("acesso") === "moderador") {
+    const areaMod = document.getElementById("moderacao");
+    if (areaMod) {
+      areaMod.hidden = false;
+      areaMod.style.display = "flex";
+      areaMod.style.visibility = "visible";
+    }
+  }
 })();
 </script>
-
 </body>
-              </html>
+        </html>
