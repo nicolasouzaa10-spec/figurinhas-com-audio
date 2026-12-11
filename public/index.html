@@ -182,10 +182,10 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 ">
   <div style="font-size: 80px; margin-bottom: 20px;">🔧</div>
-  <h1 style="font-size: 32px; margin-bottom: 12px; letter-spacing: -0.5px;">
+  <h1 id="manutTitulo" style="font-size: 32px; margin-bottom: 12px; letter-spacing: -0.5px;">
     Estamos em manutenção
   </h1>
-  <p style="color: #aeb6c8; font-size: 16px; max-width: 420px; line-height: 1.6; margin-bottom: 24px;">
+  <p id="manutTexto" style="color: #aeb6c8; font-size: 16px; max-width: 420px; line-height: 1.6; margin-bottom: 24px;">
     O site está temporariamente indisponível para melhorias.
     Voltamos em breve! 🚀
   </p>
@@ -220,12 +220,12 @@
 </div>
 
 <header class="header">
-  <a href="/" class="logo">🔊 Figurinhas com áudio</a>
+  <a href="/" class="logo" data-i18n="logo">🔊 Figurinhas com áudio</a>
 
   <nav id="menu">
-    <a href="#figurinhas">Figurinhas</a>
-    <a href="#sobre">Sobre</a>
-    <a href="#atualizacoes">📢 Atualizações</a>
+    <a href="#figurinhas" data-i18n="navFigurinhas">Figurinhas</a>
+    <a href="#sobre" data-i18n="navSobre">Sobre</a>
+    <a href="#atualizacoes" data-i18n="navAtualizacoes">📢 Atualizações</a>
 
     <div id="areaNotificacoes" class="area-notificacoes" hidden>
       <button id="btnNotificacoes" class="botao-notificacoes" type="button" aria-label="Abrir notificações" aria-expanded="false">
@@ -238,16 +238,16 @@
 
       <div id="painelNotificacoes" class="painel-notificacoes" hidden>
         <div class="topo-notificacoes">
-          <h3>Notificações</h3>
+          <h3 data-i18n="notificacoes">Notificações</h3>
           <button id="fecharNotificacoes" type="button" aria-label="Fechar notificações">✕</button>
         </div>
         <div id="listaNotificacoes">
-          <p class="notificacoes-vazias">Nenhuma notificação por enquanto.</p>
+          <p class="notificacoes-vazias" data-i18n="nenhumaNotificacao">Nenhuma notificação por enquanto.</p>
         </div>
       </div>
     </div>
 
-    <a href="#" id="linkPerfil" hidden>Perfil</a>
+    <a href="#" id="linkPerfil" hidden data-i18n="perfil">Perfil</a>
 
     <button
       type="button"
@@ -257,19 +257,19 @@
       aria-pressed="false"
     >☀️</button>
 
-    <button id="btnEntrar" type="button">Entrar</button>
-    <button id="btnModerador" type="button">Moderador</button>
+    <button id="btnEntrar" type="button" data-i18n="botaoConta_login">Entrar</button>
+    <button id="btnModerador" type="button" data-i18n="moderador">Moderador</button>
   </nav>
 </header>
 
 <main>
 
   <section class="hero" id="inicio">
-    <span class="badge">🔊 FIGURINHAS COM ÁUDIO</span>
-    <h1>Suas figurinhas favoritas em um só lugar</h1>
-    <p>Escute, crie e compartilhe figurinhas com áudio.</p>
+    <span class="badge" data-i18n="badgeHero">🔊 FIGURINHAS COM ÁUDIO</span>
+    <h1 data-i18n="heroTitulo">Suas figurinhas favoritas em um só lugar</h1>
+    <p data-i18n="heroSubtitulo">Escute, crie e compartilhe figurinhas com áudio.</p>
     <div class="search">
-      <input id="pesquisa" type="search" placeholder="🔎 Pesquisar figurinha...">
+      <input id="pesquisa" type="search" data-i18n-placeholder="pesquisaPlaceholder" placeholder="🔎 Pesquisar figurinha...">
     </div>
   </section>
 
@@ -279,10 +279,10 @@
       <h2 id="tituloConta">Entrar</h2>
 
       <form id="formConta">
-        <label for="username">Nome de usuário</label>
+        <label for="username" data-i18n="labelNomeUsuario">Nome de usuário</label>
         <input id="username" name="username" placeholder="@seuusuario" maxlength="21" required>
 
-        <label for="password">Senha</label>
+        <label for="password" data-i18n="labelSenha">Senha</label>
         <input id="password" name="password" type="password" minlength="8" required>
 
         <button class="botao-principal" id="enviarConta" type="submit">Entrar</button>
@@ -301,15 +301,15 @@
     <div class="perfil-topo">
       <div class="avatar" id="avatarUsuario"></div>
       <h2 id="nomePerfil">@usuario</h2>
-      <p>Meu perfil</p>
+      <p data-i18n="meuPerfil">Meu perfil</p>
 
-      <button id="criarFigurinha" class="botao-criar" type="button">+ Criar Figurinha</button>
-      <button id="btnEditarPerfil" class="botao-sair" type="button" style="margin-bottom: 8px;">✏️ Editar perfil</button>
-      <button id="sairConta" class="botao-sair" type="button">Sair da conta</button>
+      <button id="criarFigurinha" class="botao-criar" type="button" data-i18n="criarFigurinhaBotao">+ Criar Figurinha</button>
+      <button id="btnEditarPerfil" class="botao-sair" type="button" style="margin-bottom: 8px;" data-i18n="editarPerfilBotao">✏️ Editar perfil</button>
+      <button id="sairConta" class="botao-sair" type="button" data-i18n="sairContaBotao">Sair da conta</button>
     </div>
 
     <div class="perfil-lista">
-      <h2>Minhas figurinhas</h2>
+      <h2 data-i18n="minhasFigurinhas">Minhas figurinhas</h2>
       <div id="minhasFigurinhas" class="grid"></div>
     </div>
   </section>
@@ -317,31 +317,31 @@
   <section id="editarPerfil" class="painel" hidden>
     <div class="painel-conteudo">
       <button class="fechar" id="fecharEditarPerfil" type="button">✕</button>
-      <h2>Editar perfil</h2>
+      <h2 data-i18n="editarPerfilTitulo">Editar perfil</h2>
 
       <form id="formEditarPerfil">
         <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
           <div class="avatar" id="avatarEditar" style="margin: 0; width: 80px; height: 80px; font-size: 32px;"></div>
           <div>
-            <label for="inputFoto" class="botao-secundario" style="display: inline-block; padding: 10px 16px; cursor: pointer; border-radius: 8px; margin: 0;">
+            <label for="inputFoto" class="botao-secundario" style="display: inline-block; padding: 10px 16px; cursor: pointer; border-radius: 8px; margin: 0;" data-i18n="escolherFoto">
               📷 Escolher foto
             </label>
             <input id="inputFoto" type="file" accept="image/*" hidden>
-            <p style="font-size: 12px; color: var(--text-mute); margin-top: 6px;">Aparece só na sua página de perfil.</p>
+            <p style="font-size: 12px; color: var(--text-mute); margin-top: 6px;" data-i18n="avisoFoto">Aparece só na sua página de perfil.</p>
           </div>
         </div>
 
-        <label for="nomeExibicao">Nome</label>
-        <input id="nomeExibicao" type="text" placeholder="Seu nome (opcional)" maxlength="50">
-        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;">Aparece só na sua página de perfil.</p>
+        <label for="nomeExibicao" data-i18n="labelNome">Nome</label>
+        <input id="nomeExibicao" type="text" data-i18n-placeholder="placeholderNome" placeholder="Seu nome (opcional)" maxlength="50">
+        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;" data-i18n="avisoFoto">Aparece só na sua página de perfil.</p>
 
-        <label for="usernameExibicao" style="margin-top: 10px;">@ (nome de usuário)</label>
-        <input id="usernameExibicao" type="text" placeholder="Ex: nicolass" maxlength="21" required>
-        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;">Muda o link do seu perfil (o antigo leva ao novo por 30 dias). Dá para trocar uma vez a cada 7 dias.</p>
+        <label for="usernameExibicao" style="margin-top: 10px;" data-i18n="labelUsername">@ (nome de usuário)</label>
+        <input id="usernameExibicao" type="text" data-i18n-placeholder="placeholderUsername" placeholder="Ex: nicolass" maxlength="21" required>
+        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;" data-i18n="avisoUsername">Muda o link do seu perfil (o antigo leva ao novo por 30 dias). Dá para trocar uma vez a cada 7 dias.</p>
 
         <div style="display: flex; gap: 10px; margin-top: 20px;">
-          <button type="submit" class="botao-principal" id="salvarPerfil" style="flex: 1; background: #19a85b;">Salvar</button>
-          <button type="button" class="botao-secundario" id="cancelarEditarPerfil" style="flex: 1;">Cancelar</button>
+          <button type="submit" class="botao-principal" id="salvarPerfil" style="flex: 1; background: #19a85b;" data-i18n="salvar">Salvar</button>
+          <button type="button" class="botao-secundario" id="cancelarEditarPerfil" style="flex: 1;" data-i18n="cancelar">Cancelar</button>
         </div>
       </form>
     </div>
@@ -351,19 +351,19 @@
     <div class="painel-conteudo criar-conteudo">
       <button class="fechar" id="fecharCriar" type="button">✕</button>
 
-      <h2>Criar Figurinha</h2>
-      <p>Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
+      <h2 data-i18n="criarTitulo">Criar Figurinha</h2>
+      <p data-i18n="criarSubtitulo">Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
 
       <form id="formCriar">
-        <label for="tituloFigurinha">Nome da figurinha (opcional)</label>
-        <input id="tituloFigurinha" name="title" maxlength="80" placeholder="Ex.: Meme engraçado">
+        <label for="tituloFigurinha" data-i18n="labelTituloFigurinha">Nome da figurinha (opcional)</label>
+        <input id="tituloFigurinha" name="title" maxlength="80" data-i18n-placeholder="placeholderTituloFigurinha" placeholder="Ex.: Meme engraçado">
 
-        <label for="linkVideo">Link do TikTok ou Instagram</label>
-        <input id="linkVideo" type="url" placeholder="Cole o link aqui" required>
+        <label for="linkVideo" data-i18n="labelLinkVideo">Link do TikTok ou Instagram</label>
+        <input id="linkVideo" type="url" data-i18n-placeholder="placeholderLinkVideo" placeholder="Cole o link aqui" required>
 
         <div id="editorFigurinha" class="editor-figurinha" hidden>
-          <h3>Editar sua figurinha</h3>
-          <p>Veja como seu vídeo ficará antes de enviar.</p>
+          <h3 data-i18n="editarFigurinhaTitulo">Editar sua figurinha</h3>
+          <p data-i18n="editarFigurinhaSubtitulo">Veja como seu vídeo ficará antes de enviar.</p>
 
           <div class="previa-container">
             <div id="areaPrevia" class="area-previa">
@@ -382,16 +382,16 @@
           </div>
 
           <div class="controles-trecho">
-            <h3>TRECHO DO VÍDEO</h3>
+            <h3 data-i18n="trechoTitulo">TRECHO DO VÍDEO</h3>
 
             <div class="controle-trecho">
-              <label for="inicioTrecho">Início</label>
+              <label for="inicioTrecho" data-i18n="labelInicio">Início</label>
               <input id="inicioTrecho" type="range" min="0" max="0" value="0" step="0.1">
               <p id="textoInicioTrecho">Início de 0:00.00 de 0:00 s</p>
             </div>
 
             <div class="controle-trecho">
-              <label for="duracaoTrecho">Duração</label>
+              <label for="duracaoTrecho" data-i18n="labelDuracao">Duração</label>
               <input id="duracaoTrecho" type="range" min="1" max="1" value="1" step="0.1">
               <p id="textoDuracaoTrecho">Duração: 1 segundo</p>
             </div>
@@ -402,38 +402,38 @@
             </div>
           </div>
 
-          <p class="texto-editor">
+          <p class="texto-editor" data-i18n="textoEditor">
             Escolha como o vídeo ficará no formato da figurinha.
           </p>
 
           <div class="opcoes-editor">
-            <button id="btnPreencher" class="botao-principal" type="button">Preencher</button>
-            <button id="btnMoverVideo" class="botao-secundario" type="button" aria-pressed="false">↔ Mover vídeo</button>
+            <button id="btnPreencher" class="botao-principal" type="button" data-i18n="botaoPreencher">Preencher</button>
+            <button id="btnMoverVideo" class="botao-secundario" type="button" aria-pressed="false" data-i18n="botaoMoverVideo">↔ Mover vídeo</button>
           </div>
 
-          <p id="mensagemEditor" role="status">Escolha uma opção para ajustar seu vídeo.</p>
+          <p id="mensagemEditor" role="status" data-i18n="mensagemEditorPadrao">Escolha uma opção para ajustar seu vídeo.</p>
         </div>
 
-        <label for="enquadramento">Enquadramento</label>
+        <label for="enquadramento" data-i18n="labelEnquadramento">Enquadramento</label>
         <select id="enquadramento" name="framing">
-          <option value="preencher">Preencher</option>
-          <option value="zoom">Zoom</option>
-          <option value="foco">Foco automático</option>
-          <option value="inteiro">Vídeo inteiro</option>
+          <option value="preencher" data-i18n="opcPreencher">Preencher</option>
+          <option value="zoom" data-i18n="opcZoom">Zoom</option>
+          <option value="foco" data-i18n="opcFoco">Foco automático</option>
+          <option value="inteiro" data-i18n="opcInteiro">Vídeo inteiro</option>
         </select>
 
         <div id="controleZoom" class="controle-zoom" hidden>
-          <label for="nivelZoom">Nível de zoom: <strong id="valorZoom">0%</strong></label>
+          <label for="nivelZoom"><span data-i18n="labelNivelZoom">Nível de zoom:</span> <strong id="valorZoom">0%</strong></label>
           <input id="nivelZoom" type="range" min="0" max="100" value="0" step="1">
-          <p class="texto-editor">Arraste para aumentar ou diminuir o zoom da sua figurinha.</p>
+          <p class="texto-editor" data-i18n="textoZoom">Arraste para aumentar ou diminuir o zoom da sua figurinha.</p>
         </div>
 
         <label class="aviso-autorizacao">
           <input id="autorizadoVideo" type="checkbox" required>
-          Confirmo que criei este vídeo ou tenho autorização do criador para usá-lo.
+          <span data-i18n="avisoAutorizacao">Confirmo que criei este vídeo ou tenho autorização do criador para usá-lo.</span>
         </label>
 
-        <p class="aviso">
+        <p class="aviso" data-i18n="avisoCriar">
           Escolha o início e a duração do trecho que deseja transformar em figurinha. A duração pode ser de 1 até 25 segundos, limitada ao tempo disponível no vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.
         </p>
 
@@ -451,42 +451,42 @@
       <button class="fechar" id="fecharModeracao" type="button">✕</button>
 
       <div class="titulo-moderador">
-        <h2>Área do moderador</h2>
-        <button id="mostrarSenhaModerador" class="botao-mostrar-senha" type="button" aria-pressed="false">Mostra Senha</button>
+        <h2 data-i18n="areaModeradorTitulo">Área do moderador</h2>
+        <button id="mostrarSenhaModerador" class="botao-mostrar-senha" type="button" aria-pressed="false" data-i18n="mostrarSenha">Mostra Senha</button>
       </div>
 
       <form id="formModerador">
-        <label for="senhaModerador">Senha do moderador</label>
-        <input id="senhaModerador" type="password" placeholder="Digite a senha" required>
-        <button class="botao-principal" type="submit">Entrar na moderação</button>
+        <label for="senhaModerador" data-i18n="labelSenhaModerador">Senha do moderador</label>
+        <input id="senhaModerador" type="password" data-i18n-placeholder="placeholderSenhaModerador" placeholder="Digite a senha" required>
+        <button class="botao-principal" type="submit" data-i18n="entrarModeracao">Entrar na moderação</button>
       </form>
 
       <p id="mensagemModerador" role="status"></p>
 
       <div id="painelPendentes" hidden>
-        <h3>Figurinhas aguardando aprovação</h3>
-        <button id="sairModerador" class="botao-sair" type="button">Sair da moderação</button>
+        <h3 data-i18n="aguardandoAprovacao">Figurinhas aguardando aprovação</h3>
+        <button id="sairModerador" class="botao-sair" type="button" data-i18n="sairModeracao">Sair da moderação</button>
         <div id="listaPendentes"></div>
 
         <hr style="margin: 24px 0; border-color: var(--border);">
-        <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;">🛡️ Ver Logs de Segurança</button>
+        <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;" data-i18n="verLogs">🛡️ Ver Logs de Segurança</button>
         <div id="painelSeguranca" hidden style="margin-top: 16px; background: var(--bg-1); padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
-          <h3>Logs de Segurança</h3>
-          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;">Tentativas de invasão ou acessos não autorizados.</p>
+          <h3 data-i18n="logsSeguranca">Logs de Segurança</h3>
+          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;" data-i18n="logsDescricao">Tentativas de invasão ou acessos não autorizados.</p>
           <div id="listaLogs" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
         </div>
 
         <hr style="margin: 24px 0; border-color: var(--border);">
         <div style="background: var(--bg-1); padding: 16px; border-radius: 10px; border: 1px solid var(--border);">
-          <h3 style="margin-bottom: 8px;">🔧 Modo Manutenção</h3>
-          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;">
+          <h3 style="margin-bottom: 8px;" data-i18n="modoManutencao">🔧 Modo Manutenção</h3>
+          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;" data-i18n="modoManutencaoDescricao">
             Quando ativado, o site inteiro fica bloqueado para todos os usuários. Só o moderador consegue acessar.
           </p>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-            <span id="statusManutencao" style="font-size: 13px; font-weight: 600; color: #65d69a;">
+            <span id="statusManutencao" style="font-size: 13px; font-weight: 600; color: #65d69a;" data-i18n="manutDesativado">
               ✅ Desativado
             </span>
-            <button id="btnAlternarManutencao" class="botao-secundario" type="button" style="min-width: 140px;">
+            <button id="btnAlternarManutencao" class="botao-secundario" type="button" style="min-width: 140px;" data-i18n="manutAtivar">
               🚀 Ativar
             </button>
           </div>
@@ -499,29 +499,29 @@
   <div id="painelMotivoRecusa" class="painel" hidden>
     <div class="painel-conteudo">
       <button class="fechar" id="fecharMotivoRecusa" type="button">✕</button>
-      <h2>Motivo da Recusa</h2>
-      <p style="color: var(--text-dim); margin-bottom: 16px;">Escolha um motivo ou escreva um personalizado.</p>
+      <h2 data-i18n="motivoRecusaTitulo">Motivo da Recusa</h2>
+      <p style="color: var(--text-dim); margin-bottom: 16px;" data-i18n="motivoRecusaSubtitulo">Escolha um motivo ou escreva um personalizado.</p>
 
       <div id="listaMotivos" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Áudio de baixa qualidade">🎵 Áudio de baixa qualidade</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo fora do formato">📐 Vídeo fora do formato</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Conteúdo impróprio">🚫 Conteúdo impróprio</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo muito longo">⏱️ Vídeo muito longo</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Qualidade de imagem baixa">📷 Qualidade de imagem baixa</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Figurinha duplicada">🔁 Figurinha duplicada</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Direitos autorais">©️ Direitos autorais</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Não é uma figurinha válida">❓ Não é uma figurinha válida</button>
-        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Outro motivo">✏️ Outro motivo</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Áudio de baixa qualidade" data-i18n="motivo1">🎵 Áudio de baixa qualidade</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo fora do formato" data-i18n="motivo2">📐 Vídeo fora do formato</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Conteúdo impróprio" data-i18n="motivo3">🚫 Conteúdo impróprio</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo muito longo" data-i18n="motivo4">⏱️ Vídeo muito longo</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Qualidade de imagem baixa" data-i18n="motivo5">📷 Qualidade de imagem baixa</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Figurinha duplicada" data-i18n="motivo6">🔁 Figurinha duplicada</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Direitos autorais" data-i18n="motivo7">©️ Direitos autorais</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Não é uma figurinha válida" data-i18n="motivo8">❓ Não é uma figurinha válida</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Outro motivo" data-i18n="motivo9">✏️ Outro motivo</button>
       </div>
 
-      <label for="detalheMotivo" style="color: var(--text-dim); font-size: 13px; font-weight: 600;">Detalhe extra (opcional)</label>
-      <input id="detalheMotivo" type="text" placeholder="Ex: O áudio está cortado no final" maxlength="200" style="margin-bottom: 16px;">
+      <label for="detalheMotivo" style="color: var(--text-dim); font-size: 13px; font-weight: 600;" data-i18n="labelDetalheMotivo">Detalhe extra (opcional)</label>
+      <input id="detalheMotivo" type="text" data-i18n-placeholder="placeholderDetalheMotivo" placeholder="Ex: O áudio está cortado no final" maxlength="200" style="margin-bottom: 16px;">
 
       <div style="display: flex; gap: 10px;">
-        <button type="button" class="botao-principal" id="confirmarRecusa" style="flex: 1; background: linear-gradient(135deg, #e65a68, #ff8b9a);">
+        <button type="button" class="botao-principal" id="confirmarRecusa" style="flex: 1; background: linear-gradient(135deg, #e65a68, #ff8b9a);" data-i18n="confirmarRecusa">
           Confirmar Recusa
         </button>
-        <button type="button" class="botao-secundario" id="cancelarRecusa" style="flex: 1;">Cancelar</button>
+        <button type="button" class="botao-secundario" id="cancelarRecusa" style="flex: 1;" data-i18n="cancelar">Cancelar</button>
       </div>
 
       <div id="motivoSelecionado" style="margin-top: 16px; font-size: 13px; color: var(--text-mute); text-align: center;"></div>
@@ -530,57 +530,57 @@
 
   <section id="figurinhas" class="container">
     <div class="topo">
-      <h2>Figurinhas disponíveis</h2>
+      <h2 data-i18n="figurinhasDisponiveis">Figurinhas disponíveis</h2>
       <span id="contador">Carregando...</span>
     </div>
     <div class="grid" id="lista"></div>
     <div id="vazio" class="vazio" hidden>
       <div>😕</div>
-      <h3>Nenhuma figurinha encontrada</h3>
-      <p>Tente pesquisar por outro nome.</p>
+      <h3 data-i18n="nenhumaFigurinhaEncontrada">Nenhuma figurinha encontrada</h3>
+      <p data-i18n="tentePesquisar">Tente pesquisar por outro nome.</p>
     </div>
   </section>
 
   <section id="sobre" class="sobre">
-    <h2>Sobre o site</h2>
-    <p>Crie e compartilhe figurinhas com áudio com a comunidade.</p>
+    <h2 data-i18n="sobreTitulo">Sobre o site</h2>
+    <p data-i18n="sobreTexto">Crie e compartilhe figurinhas com áudio com a comunidade.</p>
   </section>
 
   <!-- REGISTRO DE ATUALIZAÇÕES -->
   <section id="atualizacoes" class="sobre">
-    <h2>📢 Registro de atualizações</h2>
-    <p>Acompanhe as novidades e melhorias do site.</p>
+    <h2 data-i18n="atualizacoesTitulo">📢 Registro de atualizações</h2>
+    <p data-i18n="atualizacoesSubtitulo">Acompanhe as novidades e melhorias do site.</p>
 
     <div class="lista-atualizacoes">
 
       <article class="item-atualizacao">
         <span class="versao-atualizacao">VERSÃO 1.2.0</span>
-        <h3>🚀 Novidades e melhorias</h3>
+        <h3 data-i18n="v120Titulo">🚀 Novidades e melhorias</h3>
         <small>10/12/2026</small>
         <ul>
-          <li>Adicionado modo claro e escuro.</li>
-          <li>Melhorias na navegação.</li>
-          <li>Ajustes na experiência do usuário.</li>
+          <li data-i18n="v120Item1">Adicionado modo claro e escuro.</li>
+          <li data-i18n="v120Item2">Melhorias na navegação.</li>
+          <li data-i18n="v120Item3">Ajustes na experiência do usuário.</li>
         </ul>
       </article>
 
       <article class="item-atualizacao">
         <span class="versao-atualizacao">VERSÃO 1.1.0</span>
-        <h3>✨ Melhorias gerais</h3>
-        <small>Versão anterior</small>
+        <h3 data-i18n="v110Titulo">✨ Melhorias gerais</h3>
+        <small data-i18n="versaoAnterior">Versão anterior</small>
         <ul>
-          <li>Melhorias na reprodução de áudio.</li>
-          <li>Ajustes no visual do site.</li>
+          <li data-i18n="v110Item1">Melhorias na reprodução de áudio.</li>
+          <li data-i18n="v110Item2">Ajustes no visual do site.</li>
         </ul>
       </article>
 
       <article class="item-atualizacao">
         <span class="versao-atualizacao">VERSÃO 1.0.0</span>
-        <h3>🎉 Lançamento oficial</h3>
-        <small>Primeira versão</small>
+        <h3 data-i18n="v100Titulo">🎉 Lançamento oficial</h3>
+        <small data-i18n="primeiraVersao">Primeira versão</small>
         <ul>
-          <li>Primeiro lançamento do site.</li>
-          <li>Sistema de figurinhas com áudio.</li>
+          <li data-i18n="v100Item1">Primeiro lançamento do site.</li>
+          <li data-i18n="v100Item2">Sistema de figurinhas com áudio.</li>
         </ul>
       </article>
 
@@ -590,7 +590,7 @@
 </main>
 
 <footer>
-  <p>© 2026 Figurinhas com áudio</p>
+  <p data-i18n="rodapeCopyright">© 2026 Figurinhas com áudio</p>
 </footer>
 
 <script src="script.js"></script>
@@ -739,4 +739,4 @@
 </script>
 
 </body>
-              </html>
+  </html>
