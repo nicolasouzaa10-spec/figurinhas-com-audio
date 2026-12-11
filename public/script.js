@@ -1,4 +1,3 @@
-// Script corrigido: aceita a resposta direta da API e mantém o evento original do botão de perfil.
 const $ = (id) => document.getElementById(id);
 
 // ============================================================
@@ -597,7 +596,7 @@ async function carregarUsuario() {
     return;
   }
 
-  // A API /api/eu pode retornar { usuario: {...} } ou os dados do usuário diretamente.
+  // A API pode retornar { usuario: {...} } ou os campos diretamente.
   const recebido = resposta?.usuario || (resposta?.tipo ? resposta : null);
   if (recebido) {
     const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
@@ -1624,4 +1623,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-      }
+  }
