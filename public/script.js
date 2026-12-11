@@ -1438,19 +1438,36 @@ function filtrarFigurinhas() {
 }
 
 function inicializarSite() {
+  // Registra primeiro os eventos essenciais da conta.
+  const botaoEntrarTopo = $("btnEntrar");
+  if (botaoEntrarTopo && !botaoEntrarTopo.dataset.contaHandler) {
+    botaoEntrarTopo.dataset.contaHandler = "1";
+    botaoEntrarTopo.addEventListener("click", () => {
+      modoConta = "login";
+      atualizarConta();
+      fecharPainel("moderacao");
+      fecharPainel("criar");
+      fecharPainel("perfil");
+      fecharPainel("editarPerfil");
+      abrirPainel("areaConta");
+      $("username")?.focus();
+    });
+  }
+
+  const formularioConta = $("formConta");
+  if (formularioConta && !formularioConta.dataset.loginHandler) {
+    formularioConta.dataset.loginHandler = "1";
+    formularioConta.addEventListener("submit", entrarOuCadastrar);
+  }
+
   adicionarEstiloBotaoSom(); adicionarLinkTermosUso(); adicionarEstiloPerfilPublico(); criarBotoesIdioma(); applyTranslations();
   atualizarBotaoModerador(); atualizarBotoesConta();
   
   carregarConfiguracoes();
 
-  $("formConta")?.addEventListener("submit", entrarOuCadastrar);
   $("formCriar")?.addEventListener("submit", buscarVideo);
   $("formModerador")?.addEventListener("submit", loginModerador);
   
-  $("btnEntrar")?.addEventListener("click", () => {
-    modoConta = "login"; atualizarConta();
-    fecharPainel("moderacao"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); abrirPainel("areaConta");
-  });
   
   $("btnModerador")?.addEventListener("click", () => {
     if (usuarioAtual?.tipo !== "moderador") return;
