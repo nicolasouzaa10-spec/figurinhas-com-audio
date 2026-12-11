@@ -421,45 +421,29 @@
 <!-- NOVO ARQUIVO DE IDIOMAS -->
 <script src="idiomas.js"></script>
 
-<!-- SCRIPT DE CONTROLE (BOTÕES DO SITE) -->
+<!-- SCRIPT DE CONTROLE (MODERADOR E LOGIN DO USUÁRIO) -->
 <script>
 (() => {
-  // Função para abrir painel
   function mostrarPainel(id) {
     const p = document.getElementById(id);
-    if (p) {
-      p.hidden = false;
-      p.style.display = 'flex';
-      p.style.visibility = 'visible';
-      p.style.opacity = '1';
-    }
+    if (p) { p.hidden = false; p.style.display = 'flex'; p.style.visibility = 'visible'; p.style.opacity = '1'; }
   }
-  
-  // Função para esconder painel
   function esconderPainel(id) {
     const p = document.getElementById(id);
-    if (p) {
-      p.hidden = true;
-      p.style.display = 'none';
-    }
+    if (p) { p.hidden = true; p.style.display = 'none'; }
   }
 
-  // 1. BOTÃO "ENTRAR" (Abre a tela de login do usuário)
+  // 1. BOTÃO ENTRAR
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'btnEntrar' || e.target.closest('#btnEntrar'))) {
       mostrarPainel('areaConta');
-      esconderPainel('moderacao');
-      esconderPainel('criar');
-      esconderPainel('perfil');
-      esconderPainel('editarPerfil');
+      esconderPainel('moderacao'); esconderPainel('criar'); esconderPainel('perfil'); esconderPainel('editarPerfil');
     }
   });
 
-  // 2. BOTÕES "X" (Fechar os painéis)
+  // 2. BOTÕES X
   document.addEventListener('click', function(e) {
     const id = e.target ? e.target.id : '';
-    if (!id) return;
-    
     if (id === 'fecharConta') esconderPainel('areaConta');
     if (id === 'fecharCriar') esconderPainel('criar');
     if (id === 'fecharModeracao') esconderPainel('moderacao');
@@ -469,7 +453,7 @@
     if (id === 'fecharNotificacoes') esconderPainel('painelNotificacoes');
   });
 
-  // 3. BOTÃO MOSTRAR SENHA MODERADOR
+  // 3. MOSTRAR SENHA MODERADOR
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'mostrarSenhaModerador' || e.target.closest('#mostrarSenhaModerador'))) {
       const input = document.getElementById('senhaModerador');
@@ -481,7 +465,7 @@
     }
   });
 
-  // 4. BOTÃO DE TEMA
+  // 4. TEMA
   const btnTema = document.getElementById("btnTema");
   if (btnTema) {
     let tema = "escuro";
@@ -500,81 +484,88 @@
 
   // 5. ACESSO VIA URL (?acesso=moderador)
   const params = new URLSearchParams(window.location.search);
-  if (params.get("acesso") === "moderador") {
-    mostrarPainel("moderacao");
-  }
+  if (params.get("acesso") === "moderador") mostrarPainel("moderacao");
 
-  // 6. LOGIN DO MODERADOR VIA SUPABASE
+  // 6. SUPABASE
   const supabaseUrl = 'https://uornduywsaxzmeqkwndd.supabase.co';
   const supabaseKey = 'sb_publishable_3plM0Ts2VoxSSN_UgsX3gQ_-WWe3Jk4';
   const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
+  // 7. LOGIN DO MODERADOR
   document.addEventListener('submit', async function(e) {
     if (e.target && e.target.id === 'formModerador') {
       e.preventDefault();
-      const senhaInput = document.getElementById('senhaModerador');
-      const senha = senhaInput ? senhaInput.value : '';
+      const senha = document.getElementById('senhaModerador').value;
       const botao = e.target.querySelector('button[type="submit"]');
-      
-      if (!senha) return;
       if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
-
       try {
-        const { data, error } = await supabase.from('moderadores').select('*').eq('senha', senha).limit(1);
-        if (error) throw error;
-
+        const { data } = await supabase.from('moderadores').select('*').eq('senha', senha).limit(1);
         if (data && data.length > 0) {
-          if (document.getElementById('formModerador')) document.getElementById('formModerador').hidden = true;
-          if (document.getElementById('painelPendentes')) document.getElementById('painelPendentes').hidden = false;
-          if (document.getElementById('mensagemModerador')) document.getElementById('mensagemModerador').textContent = "Logado com sucesso!";
-          if (senhaInput) senhaInput.value = '';
-          
+          document.getElementById('formModerador').hidden = true;
+          document.getElementById('painelPendentes').hidden = false;
+          document.getElementById('mensagemModerador').textContent = "Logado com sucesso!";
           if (typeof carregarPendentes === 'function') carregarPendentes();
           if (typeof carregarHistoricoModeracao === 'function') carregarHistoricoModeracao();
         } else {
-          alert('Senha incorreta! Tente novamente.');
-          if (senhaInput) senhaInput.value = '';
+          alert('Senha incorreta!');
         }
-      } catch (err) { console.error(err); alert("Erro ao conectar."); }
+      } catch (err) { alert("Erro ao conectar."); }
       finally { if (botao) { botao.disabled = false; botao.textContent = "Entrar na moderação"; } }
     }
   }, true);
 
-  // 7. ABRIR CENTRAL DE PERSONALIZAÇÃO
-  document.addEventListener('click', function(e) {
-    if (e.target && (e.target.id === 'btnAbrirPersonalizacao' || e.target.closest('#btnAbrirPersonalizacao'))) {
-      mostrarPainel('painelPersonalizacao');
-      esconderPainel('moderacao');
-    }
-  });
+  // 8. LOGIN DO USUÁRIO COMUM
+  document.addEventListener('submit', async function(e) {
+    if (e.target && e.target.id === 'formConta') {
+      e.preventDefault();
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value;
+      const botao = document.getElementById('enviarConta');
+      const msg = document.getElementById('mensagemConta');
+      
+      if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
+      if (msg) msg.textContent = "";
 
-  // 8. ABRIR LOGS DE SEGURANÇA
-  document.addEventListener('click', async function(e) {
-    if (e.target && (e.target.id === 'btnVerSeguranca' || e.target.closest('#btnVerSeguranca'))) {
-      const painel = document.getElementById('painelSeguranca');
-      if (painel) {
-        painel.hidden = !painel.hidden;
-        if (!painel.hidden) {
-          const lista = document.getElementById('listaLogs');
-          if (lista) {
-            lista.innerHTML = 'Carregando...';
-            const { data, error } = await supabase.from('logs_seguranca').select('*').order('criado_em', { ascending: false }).limit(20);
-            if (error || !data || data.length === 0) {
-              lista.innerHTML = 'Nenhuma tentativa suspeita.';
-            } else {
-              lista.innerHTML = data.map(log => `<div style="padding:10px; border:1px solid var(--border); margin-bottom:8px; border-radius:6px; font-size:12px;">
-                <strong>${log.acao}</strong><br>
-                <span style="color:var(--text-mute)">${log.detalhes}</span><br>
-                IP: ${log.ip} | ${new Date(log.criado_em).toLocaleString()}
-              </div>`).join('');
-            }
-          }
+      try {
+        const modo = document.getElementById('tituloConta').textContent.toLowerCase();
+        
+        if (modo.includes("criar")) {
+           // Cadastro
+           const { error } = await supabase.from('usuarios').insert([{ username: u, senha: p }]);
+           if (error) throw new Error("Este usuário já existe ou dados inválidos.");
+           if (msg) { msg.textContent = "Conta criada! Faça login."; msg.style.color = "#65d69a"; }
+           document.getElementById('tituloConta').textContent = "Entrar";
+           document.getElementById('enviarConta').textContent = "Entrar";
+           const alternar = document.getElementById('alternarConta');
+           if(alternar) alternar.textContent = "Criar conta";
+        } else {
+           // Login
+           const { data, error } = await supabase.from('usuarios').select('*').eq('username', u).eq('senha', p).limit(1);
+           if (error) throw error;
+           
+           if (data && data.length > 0) {
+             window.usuarioAtualLocal = data[0];
+             if (typeof atualizarBotoesConta === 'function') {
+               usuarioAtual = { tipo: "usuario", username: data[0].username, id: data[0].id };
+               atualizarBotoesConta(); atualizarInterfacePerfil();
+             }
+             esconderPainel('areaConta');
+             mostrarPainel('perfil');
+             if (typeof carregarMinhasFigurinhas === 'function') carregarMinhasFigurinhas();
+           } else {
+             throw new Error("Usuário ou senha incorretos.");
+           }
         }
+      } catch (err) {
+        if (msg) { msg.textContent = err.message; msg.style.color = "#ff6b6b"; }
+      } finally {
+        const modoAtual = document.getElementById('tituloConta').textContent.toLowerCase();
+        if (botao) { botao.disabled = false; botao.textContent = (modoAtual && modoAtual.includes("criar")) ? "Criar conta" : "Entrar"; }
       }
     }
-  });
+  }, true);
 })();
 </script>
 
 </body>
-            </html>
+  </html>
