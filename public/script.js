@@ -3,8 +3,8 @@ const $ = (id) => document.getElementById(id);
 // ============================================================
 // ---------- CONFIGURAÇÃO DO SUPABASE ----------
 // ============================================================
-const supabaseUrl = 'SUA_URL_DO_SUPABASE_AQUI';
-const supabaseKey = 'SUA_CHAVE_ANON_AQUI';
+const supabaseUrl = 'https://uornduywsaxzmeqkwndd.supabase.co';
+const supabaseKey = 'sb_publishable_3plM0Ts2VoxSSN_UgsX3gQ_-WWe3Jk4';
 const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
 // ============================================================
