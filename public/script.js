@@ -5,702 +5,40 @@ const $ = (id) => document.getElementById(id);
 // ============================================================
 const translations = {
   pt: {
-    // Layout e Navegação
-    logo: "🔊 Figurinhas com áudio",
-    navFigurinhas: "Figurinhas",
-    navSobre: "Sobre",
-    navAtualizacoes: "📢 Atualizações",
-    moderador: "Moderador",
-    perfil: "Perfil",
-    notificacoes: "Notificações",
-    pesquisaPlaceholder: "🔎 Pesquisar figurinha...",
-    badgeHero: "🔊 FIGURINHAS COM ÁUDIO",
-    heroTitulo: "Suas figurinhas favoritas em um só lugar",
-    heroSubtitulo: "Escute, crie e compartilhe figurinhas com áudio.",
-    
-    // Conta
-    labelNomeUsuario: "Nome de usuário",
-    labelSenha: "Senha",
-    tituloConta_login: "Entrar",
-    tituloConta_cadastro: "Criar conta",
-    botaoConta_login: "Entrar",
-    botaoConta_cadastro: "Criar conta",
-    trocarConta_naoTem: "Não tem conta? ",
-    trocarConta_tem: "Já tem conta? ",
-    trocarConta_criar: "Criar conta",
-    trocarConta_entrar: "Entrar",
-    mostrarSenha: "Mostrar senha",
-    pararMostrarSenha: "Parar de mostrar",
-    preenchaTudo: "Preencha tudo.",
-    aguarde: "Aguarde...",
-    contaCriada: "Criada! Faça login.",
-    senhaIncorreta: "Senha incorreta.",
-    digiteSenha: "Digite a senha.",
-    digiteSenhaModerador: "Digite a senha do moderador:",
-    sessaoInvalida: "Sessão inválida.",
-    logado: "Logado!",
-    entrarModeracao: "Entrar na moderação",
-    verificando: "Verificando...",
-
-    // Perfil
-    meuPerfil: "Meu perfil",
-    criarFigurinhaBotao: "+ Criar Figurinha",
-    editarPerfilBotao: "✏️ Editar perfil",
-    sairContaBotao: "Sair da conta",
-    minhasFigurinhas: "Minhas figurinhas",
-    editarPerfilTitulo: "Editar perfil",
-    escolherFoto: "📷 Escolher foto",
-    avisoFoto: "Aparece só na sua página de perfil.",
-    labelNome: "Nome",
-    placeholderNome: "Seu nome (opcional)",
-    labelUsername: "@ (nome de usuário)",
-    placeholderUsername: "Ex: nicolass",
-    avisoUsername: "Muda o link do seu perfil (o antigo leva ao novo por 30 dias). Dá para trocar uma vez a cada 7 dias.",
-    salvar: "Salvar",
-    salvando: "Salvando...",
-    cancelar: "Cancelar",
-    figurinhasAprovadas: "Figurinhas aprovadas",
-    contaCriadaEm: "Conta criada em",
-    indisponivel: "Indisponível",
-    carregandoPerfil: "Carregando perfil...",
-    perfilNaoEncontrado: "Perfil não encontrado.",
-    privacidade: "Privacidade",
-    figurinhasPrivadas: "As figurinhas são privadas.",
-    voltar: "Voltar",
-    usernameVazio: "Username vazio.",
-    max2mb: "Máx 2MB.",
-
-    // Criar
-    criarTitulo: "Criar Figurinha",
-    criarSubtitulo: "Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.",
-    labelTituloFigurinha: "Nome da figurinha (opcional)",
-    placeholderTituloFigurinha: "Ex.: Meme engraçado",
-    labelLinkVideo: "Link do TikTok ou Instagram",
-    placeholderLinkVideo: "Cole o link aqui",
-    editarFigurinhaTitulo: "Editar sua figurinha",
-    editarFigurinhaSubtitulo: "Veja como seu vídeo ficará antes de enviar.",
-    trechoTitulo: "TRECHO DO VÍDEO",
-    labelInicio: "Início",
-    labelDuracao: "Duração",
-    textoEditor: "Escolha como o vídeo ficará no formato da figurinha.",
-    botaoPreencher: "Preencher",
-    botaoMoverVideo: "↔ Mover vídeo",
-    mensagemEditorPadrao: "Escolha uma opção para ajustar seu vídeo.",
-    labelEnquadramento: "Enquadramento",
-    opcPreencher: "Preencher",
-    opcZoom: "Zoom",
-    opcFoco: "Foco automático",
-    opcInteiro: "Vídeo inteiro",
-    labelNivelZoom: "Nível de zoom:",
-    textoZoom: "Arraste para aumentar ou diminuir o zoom da sua figurinha.",
-    avisoAutorizacao: "Confirmo que criei este vídeo ou tenho autorização do criador para usá-lo.",
-    avisoCriar: "Escolha o início e a duração do trecho que deseja transformar em figurinha. A duração pode ser de 1 até 25 segundos, limitada ao tempo disponível no vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.",
-    entreComoUsuario: "Entre como usuário.",
-    coleLink: "Cole o link.",
-    confirmeAutorizacao: "Confirme autorização.",
-    buscando: "Buscando...",
-    buscarVideo: "Buscar vídeo",
-    carregado: "Carregado!",
-    servidorNaoRetornou: "Servidor não retornou dados.",
-    aguardeVideo: "Aguarde o vídeo.",
-    analisando: "Analisando...",
-    focoAplicado: "Foco aplicado!",
-    falhaUsandoCentro: "Falha. Usando centro.",
-    videoInteiro: "Vídeo inteiro.",
-    ajusteZoom: "Ajuste o zoom.",
-    preenchidoAjuste: "Preenchido. Ajuste a posição.",
-    preenchido: "Preenchido.",
-    soEmPreencherZoom: "Só em Preencher/Zoom.",
-    arraste: "Arraste.",
-    concluido: "Concluído.",
-    moverVideo: "Mover vídeo",
-    concluir: "Concluir",
-    tirarSom: "Tirar som",
-    ouvirSom: "Ouvir Som",
-    tocar: "Tocar",
-    pausar: "Pausar",
-    naoFoiPossivel: "Não foi possível.",
-    confiraTrecho: "Confira o trecho.",
-    processando: "Processando...",
-    criandoFigurinha: "Criando sua figurinha. Isso pode levar até 7 minutos. Não feche a página!",
-    enviadaSucesso: "Figurinha enviada com sucesso!",
-    enviarParaFila: "Enviar para Fila",
-    busqueUmVideo: "Busque um vídeo.",
-
-    // Moderação
-    areaModeradorTitulo: "Área do moderador",
-    labelSenhaModerador: "Senha do moderador",
-    placeholderSenhaModerador: "Digite a senha",
-    aguardandoAprovacao: "Figurinhas aguardando aprovação",
-    sairModeracao: "Sair da moderação",
-    verLogs: "🛡️ Ver Logs de Segurança",
-    logsSeguranca: "Logs de Segurança",
-    logsDescricao: "Tentativas de invasão ou acessos não autorizados.",
-    modoManutencao: "🔧 Modo Manutenção",
-    modoManutencaoDescricao: "Quando ativado, o site inteiro fica bloqueado para todos os usuários. Só o moderador consegue acessar.",
-    manutAtivado: "🔧 Ativado",
-    manutDesativado: "✅ Desativado",
-    manutDesativar: "🛑 Desativar",
-    manutAtivar: "🚀 Ativar",
-    manutAlterando: "Alterando...",
-    manutConfirmar: "⚠️ Tem certeza que deseja ativar o modo manutenção?\n\nO site inteiro ficará bloqueado para todos os usuários.",
-    manutVerificarNovamente: "🔄 Verificar novamente",
-    verificandoTrintaSeg: "Verificando a cada 30 segundos...",
-
-    // Motivos de Recusa
-    motivoRecusaTitulo: "Motivo da Recusa",
-    motivoRecusaSubtitulo: "Escolha um motivo ou escreva um personalizado.",
-    motivo1: "🎵 Áudio de baixa qualidade",
-    motivo2: "📐 Vídeo fora do formato",
-    motivo3: "🚫 Conteúdo impróprio",
-    motivo4: "⏱️ Vídeo muito longo",
-    motivo5: "📷 Qualidade de imagem baixa",
-    motivo6: "🔁 Figurinha duplicada",
-    motivo7: "©️ Direitos autorais",
-    motivo8: "❓ Não é uma figurinha válida",
-    motivo9: "✏️ Outro motivo",
-    labelDetalheMotivo: "Detalhe extra (opcional)",
-    placeholderDetalheMotivo: "Ex: O áudio está cortado no final",
-    escolhaMotivo: "Escolha um motivo antes de confirmar.",
-    confirmarRecusa: "Confirmar Recusa",
-    recusando: "Recusando...",
-    motivoSelecionadoPrefix: "✅ Motivo selecionado: ",
-
-    // Textos Gerais
-    figurinha: "Figurinha",
-    carregando: "Carregando...",
-    nenhumaFigurinha: "Nenhuma figurinha.",
-    erro: "Erro",
-    figurinhasCount: "figurinha(s)",
-    aprovada: "aprovada",
-    recusada: "recusada",
-    pendente: "pendente",
-    publicadaNoCanal: "Publicada no canal",
-    motivo: "Motivo",
-    apagar: "Apagar",
-    apagando: "Apagando...",
-    apagarFigurinha: "Apagar esta figurinha?",
-    apagarFigurinhaMod: "Apagar Figurinha",
-    decididoEm: "Decisão",
-    aprovadasPorMim: "Aprovadas por mim",
-    recusadasPorMim: "Recusadas por mim",
-    meuHistorico: "Meu histórico de moderação",
-    nenhumaAguardando: "Nenhuma figurinha aguardando.",
-    aprovar: "Aprovar",
-    rejeitar: "Rejeitar",
-    marcarPublicada: "Marcar como publicada",
-    enviarWhats: "Enviar para meu WhatsApp 🔊",
-    aprovadaAguardando: "Aprovada — aguardando publicação.",
-    adicionando: "Adicionando...",
-    enviado: "Enviado ✓",
-    registrando: "Registrando...",
-    publicada: "Publicada!",
-    adicionei: "Adicionado!",
-    coleLinkPublicacao: "Cole o link da publicação:",
-    linkInvalido: "Link inválido.",
-    nenhumaNotificacao: "Nenhuma notificação.",
-    figPublicada: "Figurinha publicada! 🎉",
-    figAprovada: "Figurinha aprovada!",
-    figRecusada: "Figurinha recusada",
-    suaFigurinha: "Sua figurinha",
-    publicadaNoCanalWA: "Publicada no canal do WhatsApp.",
-    verNoCanal: "Ver no canal",
-    publicadaEm: "Publicada",
-    carregandoLogs: "Carregando...",
-    nenhumaSuspeita: "Nenhuma tentativa suspeita.",
-    banirIP: "Banir IP",
-    banirConta: "Banir Conta",
-    banirPor10Anos: "Banir por 10 anos. Motivo:",
-    banido: "Banido!",
-    idioma: "Idioma",
-
-    // Seções Extras
-    figurinhasDisponiveis: "Figurinhas disponíveis",
-    nenhumaFigurinhaEncontrada: "Nenhuma figurinha encontrada",
-    tentePesquisar: "Tente pesquisar por outro nome.",
-    sobreTitulo: "Sobre o site",
-    sobreTexto: "Crie e compartilhe figurinhas com áudio com a comunidade.",
-    atualizacoesTitulo: "📢 Registro de atualizações",
-    atualizacoesSubtitulo: "Acompanhe as novidades e melhorias do site.",
-    v120Titulo: "🚀 Novidades e melhorias",
-    v120Item1: "Adicionado modo claro e escuro.",
-    v120Item2: "Melhorias na navegação.",
-    v120Item3: "Ajustes na experiência do usuário.",
-    versaoAnterior: "Versão anterior",
-    v110Titulo: "✨ Melhorias gerais",
-    v110Item1: "Melhorias na reprodução de áudio.",
-    v110Item2: "Ajustes no visual do site.",
-    primeiraVersao: "Primeira versão",
-    v100Titulo: "🎉 Lançamento oficial",
-    v100Item1: "Primeiro lançamento do site.",
-    v100Item2: "Sistema de figurinhas com áudio.",
-    rodapeCopyright: "© 2026 Figurinhas com áudio"
+    logo: "🔊 Figurinhas com áudio", navFigurinhas: "Figurinhas", navSobre: "Sobre", navAtualizacoes: "📢 Atualizações", moderador: "Moderador", perfil: "Perfil", notificacoes: "Notificações", pesquisaPlaceholder: "🔎 Pesquisar figurinha...", badgeHero: "🔊 FIGURINHAS COM ÁUDIO", heroTitulo: "Suas figurinhas favoritas em um só lugar", heroSubtitulo: "Escute, crie e compartilhe figurinhas com áudio.",
+    labelNomeUsuario: "Nome de usuário", labelSenha: "Senha", tituloConta_login: "Entrar", tituloConta_cadastro: "Criar conta", botaoConta_login: "Entrar", botaoConta_cadastro: "Criar conta", trocarConta_naoTem: "Não tem conta? ", trocarConta_tem: "Já tem conta? ", trocarConta_criar: "Criar conta", trocarConta_entrar: "Entrar", mostrarSenha: "Mostrar senha", pararMostrarSenha: "Parar de mostrar", preenchaTudo: "Preencha tudo.", aguarde: "Aguarde...", contaCriada: "Criada! Faça login.", senhaIncorreta: "Senha incorreta.", digiteSenha: "Digite a senha.", digiteSenhaModerador: "Digite a senha do moderador:", sessaoInvalida: "Sessão inválida.", logado: "Logado!", entrarModeracao: "Entrar na moderação", verificando: "Verificando...",
+    meuPerfil: "Meu perfil", criarFigurinhaBotao: "+ Criar Figurinha", editarPerfilBotao: "✏️ Editar perfil", sairContaBotao: "Sair da conta", minhasFigurinhas: "Minhas figurinhas", editarPerfilTitulo: "Editar perfil", escolherFoto: "📷 Escolher foto", avisoFoto: "Aparece só na sua página de perfil.", labelNome: "Nome", placeholderNome: "Seu nome (opcional)", labelUsername: "@ (nome de usuário)", placeholderUsername: "Ex: nicolass", avisoUsername: "Muda o link do seu perfil (o antigo leva ao novo por 30 dias). Dá para trocar uma vez a cada 7 dias.", salvar: "Salvar", salvando: "Salvando...", cancelar: "Cancelar", figurinhasAprovadas: "Figurinhas aprovadas", contaCriadaEm: "Conta criada em", indisponivel: "Indisponível", carregandoPerfil: "Carregando perfil...", perfilNaoEncontrado: "Perfil não encontrado.", privacidade: "Privacidade", figurinhasPrivadas: "As figurinhas são privadas.", voltar: "Voltar", usernameVazio: "Username vazio.", max2mb: "Máx 2MB.",
+    criarTitulo: "Criar Figurinha", criarSubtitulo: "Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.", labelTituloFigurinha: "Nome da figurinha (opcional)", placeholderTituloFigurinha: "Ex.: Meme engraçado", labelLinkVideo: "Link do TikTok ou Instagram", placeholderLinkVideo: "Cole o link aqui", editarFigurinhaTitulo: "Editar sua figurinha", editarFigurinhaSubtitulo: "Veja como seu vídeo ficará antes de enviar.", trechoTitulo: "TRECHO DO VÍDEO", labelInicio: "Início", labelDuracao: "Duração", textoEditor: "Escolha como o vídeo ficará no formato da figurinha.", botaoPreencher: "Preencher", botaoMoverVideo: "↔ Mover vídeo", mensagemEditorPadrao: "Escolha uma opção para ajustar seu vídeo.", labelEnquadramento: "Enquadramento", opcPreencher: "Preencher", opcZoom: "Zoom", opcFoco: "Foco automático", opcInteiro: "Vídeo inteiro", labelNivelZoom: "Nível de zoom:", textoZoom: "Arraste para aumentar ou diminuir o zoom da sua figurinha.", avisoAutorizacao: "Confirmo que criei este vídeo ou tenho autorização do criador para usá-lo.", avisoCriar: "Escolha o início e a duração do trecho que deseja transformar em figurinha. A duração pode ser de 1 até 25 segundos, limitada ao tempo disponível no vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.", entreComoUsuario: "Entre como usuário.", coleLink: "Cole o link.", confirmeAutorizacao: "Confirme autorização.", buscando: "Buscando...", buscarVideo: "Buscar vídeo", carregado: "Carregado!", servidorNaoRetornou: "Servidor não retornou dados.", aguardeVideo: "Aguarde o vídeo.", analisando: "Analisando...", focoAplicado: "Foco aplicado!", falhaUsandoCentro: "Falha. Usando centro.", videoInteiro: "Vídeo inteiro.", ajusteZoom: "Ajuste o zoom.", preenchidoAjuste: "Preenchido. Ajuste a posição.", preenchido: "Preenchido.", soEmPreencherZoom: "Só em Preencher/Zoom.", arraste: "Arraste.", concluido: "Concluído.", moverVideo: "Mover vídeo", concluir: "Concluir", tirarSom: "Tirar som", ouvirSom: "Ouvir Som", tocar: "Tocar", pausar: "Pausar", naoFoiPossivel: "Não foi possível.", confiraTrecho: "Confira o trecho.", processando: "Processando...", criandoFigurinha: "Criando sua figurinha. Isso pode levar até 7 minutos. Não feche a página!", enviadaSucesso: "Figurinha enviada com sucesso!", enviarParaFila: "Enviar para Fila", busqueUmVideo: "Busque um vídeo.",
+    areaModeradorTitulo: "Área do moderador", labelSenhaModerador: "Senha do moderador", placeholderSenhaModerador: "Digite a senha", aguardandoAprovacao: "Figurinhas aguardando aprovação", sairModeracao: "Sair da moderação", verLogs: "🛡️ Ver Logs de Segurança", logsSeguranca: "Logs de Segurança", logsDescricao: "Tentativas de invasão ou acessos não autorizados.", modoManutencao: "🔧 Modo Manutenção", modoManutencaoDescricao: "Quando ativado, o site inteiro fica bloqueado para todos os usuários. Só o moderador consegue acessar.", manutAtivado: "🔧 Ativado", manutDesativado: "✅ Desativado", manutDesativar: "🛑 Desativar", manutAtivar: "🚀 Ativar", manutAlterando: "Alterando...", manutConfirmar: "⚠️ Tem certeza que deseja ativar o modo manutenção?\n\nO site inteiro ficará bloqueado para todos os usuários.", manutVerificarNovamente: "🔄 Verificar novamente", verificandoTrintaSeg: "Verificando a cada 30 segundos...",
+    motivoRecusaTitulo: "Motivo da Recusa", motivoRecusaSubtitulo: "Escolha um motivo ou escreva um personalizado.", motivo1: "🎵 Áudio de baixa qualidade", motivo2: "📐 Vídeo fora do formato", motivo3: "🚫 Conteúdo impróprio", motivo4: "⏱️ Vídeo muito longo", motivo5: "📷 Qualidade de imagem baixa", motivo6: "🔁 Figurinha duplicada", motivo7: "©️ Direitos autorais", motivo8: "❓ Não é uma figurinha válida", motivo9: "✏️ Outro motivo", labelDetalheMotivo: "Detalhe extra (opcional)", placeholderDetalheMotivo: "Ex: O áudio está cortado no final", escolhaMotivo: "Escolha um motivo antes de confirmar.", confirmarRecusa: "Confirmar Recusa", recusando: "Recusando...", motivoSelecionadoPrefix: "✅ Motivo selecionado: ",
+    figurinha: "Figurinha", carregando: "Carregando...", nenhumaFigurinha: "Nenhuma figurinha.", erro: "Erro", figurinhasCount: "figurinha(s)", aprovada: "aprovada", recusada: "recusada", pendente: "pendente", publicadaNoCanal: "Publicada no canal", motivo: "Motivo", apagar: "Apagar", apagando: "Apagando...", apagarFigurinha: "Apagar esta figurinha?", apagarFigurinhaMod: "Apagar Figurinha", decididoEm: "Decisão", aprovadasPorMim: "Aprovadas por mim", recusadasPorMim: "Recusadas por mim", meuHistorico: "Meu histórico de moderação", nenhumaAguardando: "Nenhuma figurinha aguardando.", aprovar: "Aprovar", rejeitar: "Rejeitar", marcarPublicada: "Marcar como publicada", enviarWhats: "Enviar para meu WhatsApp 🔊", aprovadaAguardando: "Aprovada — aguardando publicação.", adicionando: "Adicionando...", enviado: "Enviado ✓", registrando: "Registrando...", publicada: "Publicada!", adicionei: "Adicionado!", coleLinkPublicacao: "Cole o link da publicação:", linkInvalido: "Link inválido.", nenhumaNotificacao: "Nenhuma notificação.", figPublicada: "Figurinha publicada! 🎉", figAprovada: "Figurinha aprovada!", figRecusada: "Figurinha recusada", suaFigurinha: "Sua figurinha", publicadaNoCanalWA: "Publicada no canal do WhatsApp.", verNoCanal: "Ver no canal", publicadaEm: "Publicada", carregandoLogs: "Carregando...", nenhumaSuspeita: "Nenhuma tentativa suspeita.", banirIP: "Banir IP", banirConta: "Banir Conta", banirPor10Anos: "Banir por 10 anos. Motivo:", banido: "Banido!", idioma: "Idioma",
+    figurinhasDisponiveis: "Figurinhas disponíveis", nenhumaFigurinhaEncontrada: "Nenhuma figurinha encontrada", tentePesquisar: "Tente pesquisar por outro nome.", sobreTitulo: "Sobre o site", sobreTexto: "Crie e compartilhe figurinhas com áudio com a comunidade.", atualizacoesTitulo: "📢 Registro de atualizações", atualizacoesSubtitulo: "Acompanhe as novidades e melhorias do site.",
+    v130Titulo: "🌎 Suporte a vários idiomas", v130Item1: "Adicionado suporte para Português, Inglês e Espanhol.", v130Item2: "Agora você pode trocar o idioma do site usando os botões no topo da página.", v130Item3: "O idioma escolhido fica salvo no seu navegador.",
+    v120Titulo: "🚀 Novidades e melhorias", v120Item1: "Adicionado modo claro e escuro.", v120Item2: "Melhorias na navegação.", v120Item3: "Ajustes na experiência do usuário.", versaoAnterior: "Versão anterior", v110Titulo: "✨ Melhorias gerais", v110Item1: "Melhorias na reprodução de áudio.", v110Item2: "Ajustes no visual do site.", primeiraVersao: "Primeira versão", v100Titulo: "🎉 Lançamento oficial", v100Item1: "Primeiro lançamento do site.", v100Item2: "Sistema de figurinhas com áudio.", rodapeCopyright: "© 2026 Figurinhas com áudio"
   },
-
   en: {
-    // Layout and Navigation
-    logo: "🔊 Stickers with audio",
-    navFigurinhas: "Stickers",
-    navSobre: "About",
-    navAtualizacoes: "📢 Updates",
-    moderador: "Moderator",
-    perfil: "Profile",
-    notificacoes: "Notifications",
-    pesquisaPlaceholder: "🔎 Search sticker...",
-    badgeHero: "🔊 STICKERS WITH AUDIO",
-    heroTitulo: "Your favorite stickers in one place",
-    heroSubtitulo: "Listen, create and share stickers with audio.",
-
-    // Account
-    labelNomeUsuario: "Username",
-    labelSenha: "Password",
-    tituloConta_login: "Sign in",
-    tituloConta_cadastro: "Create account",
-    botaoConta_login: "Sign in",
-    botaoConta_cadastro: "Create account",
-    trocarConta_naoTem: "Don't have an account? ",
-    trocarConta_tem: "Already have an account? ",
-    trocarConta_criar: "Create account",
-    trocarConta_entrar: "Sign in",
-    mostrarSenha: "Show password",
-    pararMostrarSenha: "Stop showing",
-    preenchaTudo: "Fill in everything.",
-    aguarde: "Please wait...",
-    contaCriada: "Created! Please sign in.",
-    senhaIncorreta: "Incorrect password.",
-    digiteSenha: "Enter the password.",
-    digiteSenhaModerador: "Enter the moderator password:",
-    sessaoInvalida: "Invalid session.",
-    logado: "Logged in!",
-    entrarModeracao: "Enter moderation",
-    verificando: "Checking...",
-
-    // Profile
-    meuPerfil: "My profile",
-    criarFigurinhaBotao: "+ Create Sticker",
-    editarPerfilBotao: "✏️ Edit profile",
-    sairContaBotao: "Sign out",
-    minhasFigurinhas: "My stickers",
-    editarPerfilTitulo: "Edit profile",
-    escolherFoto: "📷 Choose photo",
-    avisoFoto: "Only appears on your profile page.",
-    labelNome: "Name",
-    placeholderNome: "Your name (optional)",
-    labelUsername: "@ (username)",
-    placeholderUsername: "Ex: nicolass",
-    avisoUsername: "Changes your profile link (the old one redirects for 30 days). You can change it once every 7 days.",
-    salvar: "Save",
-    salvando: "Saving...",
-    cancelar: "Cancel",
-    figurinhasAprovadas: "Approved stickers",
-    contaCriadaEm: "Account created on",
-    indisponivel: "Unavailable",
-    carregandoPerfil: "Loading profile...",
-    perfilNaoEncontrado: "Profile not found.",
-    privacidade: "Privacy",
-    figurinhasPrivadas: "Stickers are private.",
-    voltar: "Back",
-    usernameVazio: "Empty username.",
-    max2mb: "Max 2MB.",
-
-    // Create
-    criarTitulo: "Create Sticker",
-    criarSubtitulo: "Paste a public TikTok or Instagram link to create your sticker with audio.",
-    labelTituloFigurinha: "Sticker name (optional)",
-    placeholderTituloFigurinha: "Ex: Funny meme",
-    labelLinkVideo: "TikTok or Instagram link",
-    placeholderLinkVideo: "Paste link here",
-    editarFigurinhaTitulo: "Edit your sticker",
-    editarFigurinhaSubtitulo: "Preview how your video will look before sending.",
-    trechoTitulo: "VIDEO CLIP",
-    labelInicio: "Start",
-    labelDuracao: "Duration",
-    textoEditor: "Choose how the video will fit the sticker format.",
-    botaoPreencher: "Fill",
-    botaoMoverVideo: "↔ Move video",
-    mensagemEditorPadrao: "Choose an option to adjust your video.",
-    labelEnquadramento: "Framing",
-    opcPreencher: "Fill",
-    opcZoom: "Zoom",
-    opcFoco: "Auto focus",
-    opcInteiro: "Full video",
-    labelNivelZoom: "Zoom level:",
-    textoZoom: "Drag to increase or decrease your sticker's zoom.",
-    avisoAutorizacao: "I confirm I created this video or have the creator's permission to use it.",
-    avisoCriar: "Choose the start and duration of the clip you want to turn into a sticker. Duration can be from 1 to 25 seconds, limited by the video's available time. Only public and compatible links may work. The sticker will be pending until moderator approval.",
-    entreComoUsuario: "Sign in as user.",
-    coleLink: "Paste the link.",
-    confirmeAutorizacao: "Confirm authorization.",
-    buscando: "Searching...",
-    buscarVideo: "Search video",
-    carregado: "Loaded!",
-    servidorNaoRetornou: "Server returned no data.",
-    aguardeVideo: "Wait for the video.",
-    analisando: "Analyzing...",
-    focoAplicado: "Focus applied!",
-    falhaUsandoCentro: "Failed. Using center.",
-    videoInteiro: "Full video.",
-    ajusteZoom: "Adjust zoom.",
-    preenchidoAjuste: "Filled. Adjust position.",
-    preenchido: "Filled.",
-    soEmPreencherZoom: "Only in Fill/Zoom.",
-    arraste: "Drag.",
-    concluido: "Done.",
-    moverVideo: "Move video",
-    concluir: "Done",
-    tirarSom: "Mute",
-    ouvirSom: "Unmute",
-    tocar: "Play",
-    pausar: "Pause",
-    naoFoiPossivel: "Could not.",
-    confiraTrecho: "Check the clip.",
-    processando: "Processing...",
-    criandoFigurinha: "Creating your sticker. This can take up to 7 minutes. Don't close the page!",
-    enviadaSucesso: "Sticker sent successfully!",
-    enviarParaFila: "Send to Queue",
-    busqueUmVideo: "Search a video.",
-
-    // Moderation
-    areaModeradorTitulo: "Moderator area",
-    labelSenhaModerador: "Moderator password",
-    placeholderSenhaModerador: "Enter password",
-    aguardandoAprovacao: "Stickers awaiting approval",
-    sairModeracao: "Leave moderation",
-    verLogs: "🛡️ View Security Logs",
-    logsSeguranca: "Security Logs",
-    logsDescricao: "Intrusion attempts or unauthorized access.",
-    modoManutencao: "🔧 Maintenance Mode",
-    modoManutencaoDescricao: "When enabled, the entire site is blocked for all users. Only the moderator can access.",
-    manutAtivado: "🔧 Enabled",
-    manutDesativado: "✅ Disabled",
-    manutDesativar: "🛑 Disable",
-    manutAtivar: "🚀 Enable",
-    manutAlterando: "Changing...",
-    manutConfirmar: "⚠️ Are you sure you want to enable maintenance mode?\n\nThe entire site will be blocked for all users.",
-    manutVerificarNovamente: "🔄 Check again",
-    verificandoTrintaSeg: "Checking every 30 seconds...",
-
-    // Rejection Reasons
-    motivoRecusaTitulo: "Rejection Reason",
-    motivoRecusaSubtitulo: "Choose a reason or write a custom one.",
-    motivo1: "🎵 Low audio quality",
-    motivo2: "📐 Video out of format",
-    motivo3: "🚫 Inappropriate content",
-    motivo4: "⏱️ Video too long",
-    motivo5: "📷 Low image quality",
-    motivo6: "🔁 Duplicated sticker",
-    motivo7: "©️ Copyright",
-    motivo8: "❓ Not a valid sticker",
-    motivo9: "✏️ Other reason",
-    labelDetalheMotivo: "Extra detail (optional)",
-    placeholderDetalheMotivo: "Ex: The audio is cut at the end",
-    escolhaMotivo: "Choose a reason before confirming.",
-    confirmarRecusa: "Confirm Rejection",
-    recusando: "Rejecting...",
-    motivoSelecionadoPrefix: "✅ Selected reason: ",
-
-    // General Texts
-    figurinha: "Sticker",
-    carregando: "Loading...",
-    nenhumaFigurinha: "No stickers.",
-    erro: "Error",
-    figurinhasCount: "sticker(s)",
-    aprovada: "approved",
-    recusada: "rejected",
-    pendente: "pending",
-    publicadaNoCanal: "Posted on channel",
-    motivo: "Reason",
-    apagar: "Delete",
-    apagando: "Deleting...",
-    apagarFigurinha: "Delete this sticker?",
-    apagarFigurinhaMod: "Delete Sticker",
-    decididoEm: "Decision",
-    aprovadasPorMim: "Approved by me",
-    recusadasPorMim: "Rejected by me",
-    meuHistorico: "My moderation history",
-    nenhumaAguardando: "No stickers waiting.",
-    aprovar: "Approve",
-    rejeitar: "Reject",
-    marcarPublicada: "Mark as posted",
-    enviarWhats: "Send to my WhatsApp 🔊",
-    aprovadaAguardando: "Approved — waiting for posting.",
-    adicionando: "Adding...",
-    enviado: "Sent ✓",
-    registrando: "Registering...",
-    publicada: "Posted!",
-    adicionei: "Added!",
-    coleLinkPublicacao: "Paste the post link:",
-    linkInvalido: "Invalid link.",
-    nenhumaNotificacao: "No notifications.",
-    figPublicada: "Sticker posted! 🎉",
-    figAprovada: "Sticker approved!",
-    figRecusada: "Sticker rejected",
-    suaFigurinha: "Your sticker",
-    publicadaNoCanalWA: "Posted on the WhatsApp channel.",
-    verNoCanal: "View on channel",
-    publicadaEm: "Posted",
-    carregandoLogs: "Loading...",
-    nenhumaSuspeita: "No suspicious attempts.",
-    banirIP: "Ban IP",
-    banirConta: "Ban Account",
-    banirPor10Anos: "Ban for 10 years. Reason:",
-    banido: "Banned!",
-    idioma: "Language",
-
-    // Extra Sections
-    figurinhasDisponiveis: "Available stickers",
-    nenhumaFigurinhaEncontrada: "No stickers found",
-    tentePesquisar: "Try searching for another name.",
-    sobreTitulo: "About the site",
-    sobreTexto: "Create and share stickers with audio with the community.",
-    atualizacoesTitulo: "📢 Update log",
-    atualizacoesSubtitulo: "Follow the news and improvements of the site.",
-    v120Titulo: "🚀 News and improvements",
-    v120Item1: "Added light and dark mode.",
-    v120Item2: "Navigation improvements.",
-    v120Item3: "User experience adjustments.",
-    versaoAnterior: "Previous version",
-    v110Titulo: "✨ General improvements",
-    v110Item1: "Audio playback improvements.",
-    v110Item2: "Site visual adjustments.",
-    primeiraVersao: "First version",
-    v100Titulo: "🎉 Official launch",
-    v100Item1: "First site release.",
-    v100Item2: "Sticker system with audio.",
-    rodapeCopyright: "© 2026 Stickers with audio"
+    logo: "🔊 Stickers with audio", navFigurinhas: "Stickers", navSobre: "About", navAtualizacoes: "📢 Updates", moderador: "Moderator", perfil: "Profile", notificacoes: "Notifications", pesquisaPlaceholder: "🔎 Search sticker...", badgeHero: "🔊 STICKERS WITH AUDIO", heroTitulo: "Your favorite stickers in one place", heroSubtitulo: "Listen, create and share stickers with audio.",
+    labelNomeUsuario: "Username", labelSenha: "Password", tituloConta_login: "Sign in", tituloConta_cadastro: "Create account", botaoConta_login: "Sign in", botaoConta_cadastro: "Create account", trocarConta_naoTem: "Don't have an account? ", trocarConta_tem: "Already have an account? ", trocarConta_criar: "Create account", trocarConta_entrar: "Sign in", mostrarSenha: "Show password", pararMostrarSenha: "Stop showing", preenchaTudo: "Fill in everything.", aguarde: "Please wait...", contaCriada: "Created! Please sign in.", senhaIncorreta: "Incorrect password.", digiteSenha: "Enter the password.", digiteSenhaModerador: "Enter the moderator password:", sessaoInvalida: "Invalid session.", logado: "Logged in!", entrarModeracao: "Enter moderation", verificando: "Checking...",
+    meuPerfil: "My profile", criarFigurinhaBotao: "+ Create Sticker", editarPerfilBotao: "✏️ Edit profile", sairContaBotao: "Sign out", minhasFigurinhas: "My stickers", editarPerfilTitulo: "Edit profile", escolherFoto: "📷 Choose photo", avisoFoto: "Only appears on your profile page.", labelNome: "Name", placeholderNome: "Your name (optional)", labelUsername: "@ (username)", placeholderUsername: "Ex: nicolass", avisoUsername: "Changes your profile link (the old one redirects for 30 days). You can change it once every 7 days.", salvar: "Save", salvando: "Saving...", cancelar: "Cancel", figurinhasAprovadas: "Approved stickers", contaCriadaEm: "Account created on", indisponivel: "Unavailable", carregandoPerfil: "Loading profile...", perfilNaoEncontrado: "Profile not found.", privacidade: "Privacy", figurinhasPrivadas: "Stickers are private.", voltar: "Back", usernameVazio: "Empty username.", max2mb: "Max 2MB.",
+    criarTitulo: "Create Sticker", criarSubtitulo: "Paste a public TikTok or Instagram link to create your sticker with audio.", labelTituloFigurinha: "Sticker name (optional)", placeholderTituloFigurinha: "Ex: Funny meme", labelLinkVideo: "TikTok or Instagram link", placeholderLinkVideo: "Paste link here", editarFigurinhaTitulo: "Edit your sticker", editarFigurinhaSubtitulo: "Preview how your video will look before sending.", trechoTitulo: "VIDEO CLIP", labelInicio: "Start", labelDuracao: "Duration", textoEditor: "Choose how the video will fit the sticker format.", botaoPreencher: "Fill", botaoMoverVideo: "↔ Move video", mensagemEditorPadrao: "Choose an option to adjust your video.", labelEnquadramento: "Framing", opcPreencher: "Fill", opcZoom: "Zoom", opcFoco: "Auto focus", opcInteiro: "Full video", labelNivelZoom: "Zoom level:", textoZoom: "Drag to increase or decrease your sticker's zoom.", avisoAutorizacao: "I confirm I created this video or have the creator's permission to use it.", avisoCriar: "Choose the start and duration of the clip you want to turn into a sticker. Duration can be from 1 to 25 seconds, limited by the video's available time. Only public and compatible links may work. The sticker will be pending until moderator approval.", entreComoUsuario: "Sign in as user.", coleLink: "Paste the link.", confirmeAutorizacao: "Confirm authorization.", buscando: "Searching...", buscarVideo: "Search video", carregado: "Loaded!", servidorNaoRetornou: "Server returned no data.", aguardeVideo: "Wait for the video.", analisando: "Analyzing...", focoAplicado: "Focus applied!", falhaUsandoCentro: "Failed. Using center.", videoInteiro: "Full video.", ajusteZoom: "Adjust zoom.", preenchidoAjuste: "Filled. Adjust position.", preenchido: "Filled.", soEmPreencherZoom: "Only in Fill/Zoom.", arraste: "Drag.", concluido: "Done.", moverVideo: "Move video", concluir: "Done", tirarSom: "Mute", ouvirSom: "Unmute", tocar: "Play", pausar: "Pause", naoFoiPossivel: "Could not.", confiraTrecho: "Check the clip.", processando: "Processing...", criandoFigurinha: "Creating your sticker. This can take up to 7 minutes. Don't close the page!", enviadaSucesso: "Sticker sent successfully!", enviarParaFila: "Send to Queue", busqueUmVideo: "Search a video.",
+    areaModeradorTitulo: "Moderator area", labelSenhaModerador: "Moderator password", placeholderSenhaModerador: "Enter password", aguardandoAprovacao: "Stickers awaiting approval", sairModeracao: "Leave moderation", verLogs: "🛡️ View Security Logs", logsSeguranca: "Security Logs", logsDescricao: "Intrusion attempts or unauthorized access.", modoManutencao: "🔧 Maintenance Mode", modoManutencaoDescricao: "When enabled, the entire site is blocked for all users. Only the moderator can access.", manutAtivado: "🔧 Enabled", manutDesativado: "✅ Disabled", manutDesativar: "🛑 Disable", manutAtivar: "🚀 Enable", manutAlterando: "Changing...", manutConfirmar: "⚠️ Are you sure you want to enable maintenance mode?\n\nThe entire site will be blocked for all users.", manutVerificarNovamente: "🔄 Check again", verificandoTrintaSeg: "Checking every 30 seconds...",
+    motivoRecusaTitulo: "Rejection Reason", motivoRecusaSubtitulo: "Choose a reason or write a custom one.", motivo1: "🎵 Low audio quality", motivo2: "📐 Video out of format", motivo3: "🚫 Inappropriate content", motivo4: "⏱️ Video too long", motivo5: "📷 Low image quality", motivo6: "🔁 Duplicated sticker", motivo7: "©️ Copyright", motivo8: "❓ Not a valid sticker", motivo9: "✏️ Other reason", labelDetalheMotivo: "Extra detail (optional)", placeholderDetalheMotivo: "Ex: The audio is cut at the end", escolhaMotivo: "Choose a reason before confirming.", confirmarRecusa: "Confirm Rejection", recusando: "Rejecting...", motivoSelecionadoPrefix: "✅ Selected reason: ",
+    figurinha: "Sticker", carregando: "Loading...", nenhumaFigurinha: "No stickers.", erro: "Error", figurinhasCount: "sticker(s)", aprovada: "approved", recusada: "rejected", pendente: "pending", publicadaNoCanal: "Posted on channel", motivo: "Reason", apagar: "Delete", apagando: "Deleting...", apagarFigurinha: "Delete this sticker?", apagarFigurinhaMod: "Delete Sticker", decididoEm: "Decision", aprovadasPorMim: "Approved by me", recusadasPorMim: "Rejected by me", meuHistorico: "My moderation history", nenhumaAguardando: "No stickers waiting.", aprovar: "Approve", rejeitar: "Reject", marcarPublicada: "Mark as posted", enviarWhats: "Send to my WhatsApp 🔊", aprovadaAguardando: "Approved — waiting for posting.", adicionando: "Adding...", enviado: "Sent ✓", registrando: "Registering...", publicada: "Posted!", adicionei: "Added!", coleLinkPublicacao: "Paste the post link:", linkInvalido: "Invalid link.", nenhumaNotificacao: "No notifications.", figPublicada: "Sticker posted! 🎉", figAprovada: "Sticker approved!", figRecusada: "Sticker rejected", suaFigurinha: "Your sticker", publicadaNoCanalWA: "Posted on the WhatsApp channel.", verNoCanal: "View on channel", publicadaEm: "Posted", carregandoLogs: "Loading...", nenhumaSuspeita: "No suspicious attempts.", banirIP: "Ban IP", banirConta: "Ban Account", banirPor10Anos: "Ban for 10 years. Reason:", banido: "Banned!", idioma: "Language",
+    figurinhasDisponiveis: "Available stickers", nenhumaFigurinhaEncontrada: "No stickers found", tentePesquisar: "Try searching for another name.", sobreTitulo: "About the site", sobreTexto: "Create and share stickers with audio with the community.", atualizacoesTitulo: "📢 Update log", atualizacoesSubtitulo: "Follow the news and improvements of the site.",
+    v130Titulo: "🌎 Multi-language support", v130Item1: "Added support for Portuguese, English, and Spanish.", v130Item2: "You can now change the site's language using the buttons at the top of the page.", v130Item3: "Your chosen language is saved in your browser.",
+    v120Titulo: "🚀 News and improvements", v120Item1: "Added light and dark mode.", v120Item2: "Navigation improvements.", v120Item3: "User experience adjustments.", versaoAnterior: "Previous version", v110Titulo: "✨ General improvements", v110Item1: "Audio playback improvements.", v110Item2: "Site visual adjustments.", primeiraVersao: "First version", v100Titulo: "🎉 Official launch", v100Item1: "First site release.", v100Item2: "Sticker system with audio.", rodapeCopyright: "© 2026 Stickers with audio"
   },
-
   es: {
-    // Layout y Navegación
-    logo: "🔊 Figuritas con audio",
-    navFigurinhas: "Figuritas",
-    navSobre: "Acerca de",
-    navAtualizacoes: "📢 Actualizaciones",
-    moderador: "Moderador",
-    perfil: "Perfil",
-    notificacoes: "Notificaciones",
-    pesquisaPlaceholder: "🔎 Buscar figurita...",
-    badgeHero: "🔊 FIGURITAS CON AUDIO",
-    heroTitulo: "Tus figuritas favoritas en un solo lugar",
-    heroSubtitulo: "Escucha, crea y comparte figuritas con audio.",
-
-    // Cuenta
-    labelNomeUsuario: "Nombre de usuario",
-    labelSenha: "Contraseña",
-    tituloConta_login: "Iniciar sesión",
-    tituloConta_cadastro: "Crear cuenta",
-    botaoConta_login: "Iniciar sesión",
-    botaoConta_cadastro: "Crear cuenta",
-    trocarConta_naoTem: "¿No tienes cuenta? ",
-    trocarConta_tem: "¿Ya tienes cuenta? ",
-    trocarConta_criar: "Crear cuenta",
-    trocarConta_entrar: "Iniciar sesión",
-    mostrarSenha: "Mostrar contraseña",
-    pararMostrarSenha: "Dejar de mostrar",
-    preenchaTudo: "Completa todo.",
-    aguarde: "Espera...",
-    contaCriada: "¡Creada! Inicia sesión.",
-    senhaIncorreta: "Contraseña incorrecta.",
-    digiteSenha: "Ingresa la contraseña.",
-    digiteSenhaModerador: "Ingresa la contraseña del moderador:",
-    sessaoInvalida: "Sesión inválida.",
-    logado: "¡Conectado!",
-    entrarModeracao: "Entrar a moderación",
-    verificando: "Verificando...",
-
-    // Perfil
-    meuPerfil: "Mi perfil",
-    criarFigurinhaBotao: "+ Crear Figurita",
-    editarPerfilBotao: "✏️ Editar perfil",
-    sairContaBotao: "Cerrar sesión",
-    minhasFigurinhas: "Mis figuritas",
-    editarPerfilTitulo: "Editar perfil",
-    escolherFoto: "📷 Elegir foto",
-    avisoFoto: "Solo aparece en tu página de perfil.",
-    labelNome: "Nombre",
-    placeholderNome: "Tu nombre (opcional)",
-    labelUsername: "@ (nombre de usuario)",
-    placeholderUsername: "Ej: nicolass",
-    avisoUsername: "Cambia el enlace de tu perfil (el antiguo redirige por 30 días). Puedes cambiarlo una vez cada 7 días.",
-    salvar: "Guardar",
-    salvando: "Guardando...",
-    cancelar: "Cancelar",
-    figurinhasAprovadas: "Figuritas aprobadas",
-    contaCriadaEm: "Cuenta creada el",
-    indisponivel: "No disponible",
-    carregandoPerfil: "Cargando perfil...",
-    perfilNaoEncontrado: "Perfil no encontrado.",
-    privacidade: "Privacidad",
-    figurinhasPrivadas: "Las figuritas son privadas.",
-    voltar: "Volver",
-    usernameVazio: "Usuario vacío.",
-    max2mb: "Máx 2MB.",
-
-    // Crear
-    criarTitulo: "Crear Figurita",
-    criarSubtitulo: "Pega un enlace público de TikTok o Instagram para crear tu figurita con audio.",
-    labelTituloFigurinha: "Nombre de la figurita (opcional)",
-    placeholderTituloFigurinha: "Ej: Meme divertido",
-    labelLinkVideo: "Enlace de TikTok o Instagram",
-    placeholderLinkVideo: "Pega el enlace aquí",
-    editarFigurinhaTitulo: "Editar tu figurita",
-    editarFigurinhaSubtitulo: "Mira cómo quedará tu video antes de enviar.",
-    trechoTitulo: "FRAGMENTO DEL VIDEO",
-    labelInicio: "Inicio",
-    labelDuracao: "Duración",
-    textoEditor: "Elige cómo se verá el video en el formato de la figurita.",
-    botaoPreencher: "Rellenar",
-    botaoMoverVideo: "↔ Mover video",
-    mensagemEditorPadrao: "Elige una opción para ajustar tu video.",
-    labelEnquadramento: "Encuadre",
-    opcPreencher: "Rellenar",
-    opcZoom: "Zoom",
-    opcFoco: "Enfoque automático",
-    opcInteiro: "Video completo",
-    labelNivelZoom: "Nivel de zoom:",
-    textoZoom: "Arrastra para aumentar o disminuir el zoom de tu figurita.",
-    avisoAutorizacao: "Confirmo que creé este video o tengo autorización del creador para usarlo.",
-    avisoCriar: "Elige el inicio y la duración del fragmento que quieres convertir en figurita. La duración puede ser de 1 a 25 segundos, limitada al tiempo disponible en el video. Solo enlaces públicos y compatibles pueden funcionar. La figurita quedará pendiente hasta la aprobación del moderador.",
-    entreComoUsuario: "Inicia sesión como usuario.",
-    coleLink: "Pega el enlace.",
-    confirmeAutorizacao: "Confirma la autorización.",
-    buscando: "Buscando...",
-    buscarVideo: "Buscar video",
-    carregado: "¡Cargado!",
-    servidorNaoRetornou: "El servidor no devolvió datos.",
-    aguardeVideo: "Espera el video.",
-    analisando: "Analizando...",
-    focoAplicado: "¡Foco aplicado!",
-    falhaUsandoCentro: "Fallo. Usando centro.",
-    videoInteiro: "Video completo.",
-    ajusteZoom: "Ajusta el zoom.",
-    preenchidoAjuste: "Relleno. Ajusta la posición.",
-    preenchido: "Relleno.",
-    soEmPreencherZoom: "Solo en Rellenar/Zoom.",
-    arraste: "Arrastra.",
-    concluido: "Listo.",
-    moverVideo: "Mover video",
-    concluir: "Listo",
-    tirarSom: "Silenciar",
-    ouvirSom: "Activar sonido",
-    tocar: "Reproducir",
-    pausar: "Pausar",
-    naoFoiPossivel: "No fue posible.",
-    confiraTrecho: "Revisa el fragmento.",
-    processando: "Procesando...",
-    criandoFigurinha: "Creando tu figurita. Esto puede tardar hasta 7 minutos. ¡No cierres la página!",
-    enviadaSucesso: "¡Figurita enviada con éxito!",
-    enviarParaFila: "Enviar a la fila",
-    busqueUmVideo: "Busca un video.",
-
-    // Moderación
-    areaModeradorTitulo: "Área del moderador",
-    labelSenhaModerador: "Contraseña del moderador",
-    placeholderSenhaModerador: "Ingresa la contraseña",
-    aguardandoAprovacao: "Figuritas esperando aprobación",
-    sairModeracao: "Salir de moderación",
-    verLogs: "🛡️ Ver Registros de Seguridad",
-    logsSeguranca: "Registros de Seguridad",
-    logsDescricao: "Intentos de intrusión o accesos no autorizados.",
-    modoManutencao: "🔧 Modo Mantenimiento",
-    modoManutencaoDescricao: "Cuando está activado, todo el sitio queda bloqueado para todos los usuarios. Solo el moderador puede acceder.",
-    manutAtivado: "🔧 Activado",
-    manutDesativado: "✅ Desactivado",
-    manutDesativar: "🛑 Desactivar",
-    manutAtivar: "🚀 Activar",
-    manutAlterando: "Cambiando...",
-    manutConfirmar: "⚠️ ¿Seguro que quieres activar el modo mantenimiento?\n\nTodo el sitio quedará bloqueado para todos los usuarios.",
-    manutVerificarNovamente: "🔄 Verificar de nuevo",
-    verificandoTrintaSeg: "Verificando cada 30 segundos...",
-
-    // Motivos de Rechazo
-    motivoRecusaTitulo: "Motivo del Rechazo",
-    motivoRecusaSubtitulo: "Elige un motivo o escribe uno personalizado.",
-    motivo1: "🎵 Audio de baja calidad",
-    motivo2: "📐 Video fuera de formato",
-    motivo3: "🚫 Contenido inapropiado",
-    motivo4: "⏱️ Video demasiado largo",
-    motivo5: "📷 Calidad de imagen baja",
-    motivo6: "🔁 Figurita duplicada",
-    motivo7: "©️ Derechos de autor",
-    motivo8: "❓ No es una figurita válida",
-    motivo9: "✏️ Otro motivo",
-    labelDetalheMotivo: "Detalle adicional (opcional)",
-    placeholderDetalheMotivo: "Ej: El audio está cortado al final",
-    escolhaMotivo: "Elige un motivo antes de confirmar.",
-    confirmarRecusa: "Confirmar Rechazo",
-    recusando: "Rechazando...",
-    motivoSelecionadoPrefix: "✅ Motivo seleccionado: ",
-
-    // Textos Generales
-    figurinha: "Figurita",
-    carregando: "Cargando...",
-    nenhumaFigurinha: "Ninguna figurita.",
-    erro: "Error",
-    figurinhasCount: "figurita(s)",
-    aprovada: "aprobada",
-    recusada: "rechazada",
-    pendente: "pendiente",
-    publicadaNoCanal: "Publicada en el canal",
-    motivo: "Motivo",
-    apagar: "Borrar",
-    apagando: "Borrando...",
-    apagarFigurinha: "¿Borrar esta figurita?",
-    apagarFigurinhaMod: "Borrar Figurita",
-    decididoEm: "Decisión",
-    aprovadasPorMim: "Aprobadas por mí",
-    recusadasPorMim: "Rechazadas por mí",
-    meuHistorico: "Mi historial de moderación",
-    nenhumaAguardando: "Ninguna figurita esperando.",
-    aprovar: "Aprobar",
-    rejeitar: "Rechazar",
-    marcarPublicada: "Marcar como publicada",
-    enviarWhats: "Enviar a mi WhatsApp 🔊",
-    aprovadaAguardando: "Aprobada — esperando publicación.",
-    adicionando: "Añadiendo...",
-    enviado: "Enviado ✓",
-    registrando: "Registrando...",
-    publicada: "¡Publicada!",
-    adicionei: "¡Añadido!",
-    coleLinkPublicacao: "Pega el enlace de la publicación:",
-    linkInvalido: "Enlace inválido.",
-    nenhumaNotificacao: "Ninguna notificación.",
-    figPublicada: "¡Figurita publicada! 🎉",
-    figAprovada: "¡Figurita aprobada!",
-    figRecusada: "Figurita rechazada",
-    suaFigurinha: "Tu figurita",
-    publicadaNoCanalWA: "Publicada en el canal de WhatsApp.",
-    verNoCanal: "Ver en el canal",
-    publicadaEm: "Publicada",
-    carregandoLogs: "Cargando...",
-    nenhumaSuspeita: "Ningún intento sospechoso.",
-    banirIP: "Banear IP",
-    banirConta: "Banear Cuenta",
-    banirPor10Anos: "Banear por 10 años. Motivo:",
-    banido: "¡Baneado!",
-    idioma: "Idioma",
-
-    // Secciones Extras
-    figurinhasDisponiveis: "Figuritas disponibles",
-    nenhumaFigurinhaEncontrada: "Ninguna figurita encontrada",
-    tentePesquisar: "Intenta buscar otro nombre.",
-    sobreTitulo: "Acerca del sitio",
-    sobreTexto: "Crea y comparte figuritas con audio con la comunidad.",
-    atualizacoesTitulo: "📢 Registro de actualizaciones",
-    atualizacoesSubtitulo: "Sigue las novedades y mejoras del sitio.",
-    v120Titulo: "🚀 Novedades y mejoras",
-    v120Item1: "Añadido modo claro y oscuro.",
-    v120Item2: "Mejoras en la navegación.",
-    v120Item3: "Ajustes en la experiencia del usuario.",
-    versaoAnterior: "Versión anterior",
-    v110Titulo: "✨ Mejoras generales",
-    v110Item1: "Mejoras en la reproducción de audio.",
-    v110Item2: "Ajustes visuales del sitio.",
-    primeiraVersao: "Primera versión",
-    v100Titulo: "🎉 Lanzamiento oficial",
-    v100Item1: "Primer lanzamiento del sitio.",
-    v100Item2: "Sistema de figuritas con audio.",
-    rodapeCopyright: "© 2026 Figuritas con audio"
+    logo: "🔊 Figuritas con audio", navFigurinhas: "Figuritas", navSobre: "Acerca de", navAtualizacoes: "📢 Actualizaciones", moderador: "Moderador", perfil: "Perfil", notificacoes: "Notificaciones", pesquisaPlaceholder: "🔎 Buscar figurita...", badgeHero: "🔊 FIGURITAS CON AUDIO", heroTitulo: "Tus figuritas favoritas en un solo lugar", heroSubtitulo: "Escucha, crea y comparte figuritas con audio.",
+    labelNomeUsuario: "Nombre de usuario", labelSenha: "Contraseña", tituloConta_login: "Iniciar sesión", tituloConta_cadastro: "Crear cuenta", botaoConta_login: "Iniciar sesión", botaoConta_cadastro: "Crear cuenta", trocarConta_naoTem: "¿No tienes cuenta? ", trocarConta_tem: "¿Ya tienes cuenta? ", trocarConta_criar: "Crear cuenta", trocarConta_entrar: "Iniciar sesión", mostrarSenha: "Mostrar contraseña", pararMostrarSenha: "Dejar de mostrar", preenchaTudo: "Completa todo.", aguarde: "Espera...", contaCriada: "¡Creada! Inicia sesión.", senhaIncorreta: "Contraseña incorrecta.", digiteSenha: "Ingresa la contraseña.", digiteSenhaModerador: "Ingresa la contraseña del moderador:", sessaoInvalida: "Sesión inválida.", logado: "¡Conectado!", entrarModeracao: "Entrar a moderación", verificando: "Verificando...",
+    meuPerfil: "Mi perfil", criarFigurinhaBotao: "+ Crear Figurita", editarPerfilBotao: "✏️ Editar perfil", sairContaBotao: "Cerrar sesión", minhasFigurinhas: "Mis figuritas", editarPerfilTitulo: "Editar perfil", escolherFoto: "📷 Elegir foto", avisoFoto: "Solo aparece en tu página de perfil.", labelNome: "Nombre", placeholderNome: "Tu nombre (opcional)", labelUsername: "@ (nombre de usuario)", placeholderUsername: "Ej: nicolass", avisoUsername: "Cambia el enlace de tu perfil (el antiguo redirige por 30 días). Puedes cambiarlo una vez cada 7 días.", salvar: "Guardar", salvando: "Guardando...", cancelar: "Cancelar", figurinhasAprovadas: "Figuritas aprobadas", contaCriadaEm: "Cuenta creada el", indisponivel: "No disponible", carregandoPerfil: "Cargando perfil...", perfilNaoEncontrado: "Perfil no encontrado.", privacidade: "Privacidad", figurinhasPrivadas: "Las figuritas son privadas.", voltar: "Volver", usernameVazio: "Usuario vacío.", max2mb: "Máx 2MB.",
+    criarTitulo: "Crear Figurita", criarSubtitulo: "Pega un enlace público de TikTok o Instagram para crear tu figurita con audio.", labelTituloFigurinha: "Nombre de la figurita (opcional)", placeholderTituloFigurinha: "Ej: Meme divertido", labelLinkVideo: "Enlace de TikTok o Instagram", placeholderLinkVideo: "Pega el enlace aquí", editarFigurinhaTitulo: "Editar tu figurita", editarFigurinhaSubtitulo: "Mira cómo quedará tu video antes de enviar.", trechoTitulo: "FRAGMENTO DEL VIDEO", labelInicio: "Inicio", labelDuracao: "Duración", textoEditor: "Elige cómo se verá el video en el formato de la figurita.", botaoPreencher: "Rellenar", botaoMoverVideo: "↔ Mover video", mensagemEditorPadrao: "Elige una opción para ajustar tu video.", labelEnquadramento: "Encuadre", opcPreencher: "Rellenar", opcZoom: "Zoom", opcFoco: "Enfoque automático", opcInteiro: "Video completo", labelNivelZoom: "Nivel de zoom:", textoZoom: "Arrastra para aumentar o disminuir el zoom de tu figurita.", avisoAutorizacao: "Confirmo que creé este video o tengo autorización del creador para usarlo.", avisoCriar: "Elige el inicio y la duración del fragmento que quieres convertir en figurita. La duración puede ser de 1 a 25 segundos, limitada al tiempo disponible en el video. Solo enlaces públicos y compatibles pueden funcionar. La figurita quedará pendiente hasta la aprobación del moderador.", entreComoUsuario: "Inicia sesión como usuario.", coleLink: "Pega el enlace.", confirmeAutorizacao: "Confirma la autorización.", buscando: "Buscando...", buscarVideo: "Buscar video", carregado: "¡Cargado!", servidorNaoRetornou: "El servidor no devolvió datos.", aguardeVideo: "Espera el video.", analisando: "Analizando...", focoAplicado: "¡Foco aplicado!", falhaUsandoCentro: "Fallo. Usando centro.", videoInteiro: "Video completo.", ajusteZoom: "Ajusta el zoom.", preenchidoAjuste: "Relleno. Ajusta la posición.", preenchido: "Relleno.", soEmPreencherZoom: "Solo en Rellenar/Zoom.", arraste: "Arrastra.", concluido: "Listo.", moverVideo: "Mover video", concluir: "Listo", tirarSom: "Silenciar", ouvirSom: "Activar sonido", tocar: "Reproducir", pausar: "Pausar", naoFoiPossivel: "No fue posible.", confiraTrecho: "Revisa el fragmento.", processando: "Procesando...", criandoFigurinha: "Creando tu figurita. Esto puede tardar hasta 7 minutos. ¡No cierres la página!", enviadaSucesso: "¡Figurita enviada con éxito!", enviarParaFila: "Enviar a la fila", busqueUmVideo: "Busca un video.",
+    areaModeradorTitulo: "Área del moderador", labelSenhaModerador: "Contraseña del moderador", placeholderSenhaModerador: "Ingresa la contraseña", aguardandoAprovacao: "Figuritas esperando aprobación", sairModeracao: "Salir de moderación", verLogs: "🛡️ Ver Registros de Seguridad", logsSeguranca: "Registros de Seguridad", logsDescricao: "Intentos de intrusión o accesos no autorizados.", modoManutencao: "🔧 Modo Mantenimiento", modoManutencaoDescricao: "Cuando está activado, todo el sitio queda bloqueado para todos los usuarios. Solo el moderador puede acceder.", manutAtivado: "🔧 Activado", manutDesativado: "✅ Desactivado", manutDesativar: "🛑 Desactivar", manutAtivar: "🚀 Activar", manutAlterando: "Cambiando...", manutConfirmar: "⚠️ ¿Seguro que quieres activar el modo mantenimiento?\n\nTodo el sitio quedará bloqueado para todos los usuarios.", manutVerificarNovamente: "🔄 Verificar de nuevo", verificandoTrintaSeg: "Verificando cada 30 segundos...",
+    motivoRecusaTitulo: "Motivo del Rechazo", motivoRecusaSubtitulo: "Elige un motivo o escribe uno personalizado.", motivo1: "🎵 Audio de baja calidad", motivo2: "📐 Video fuera de formato", motivo3: "🚫 Contenido inapropiado", motivo4: "⏱️ Video demasiado largo", motivo5: "📷 Calidad de imagen baja", motivo6: "🔁 Figurita duplicada", motivo7: "©️ Derechos de autor", motivo8: "❓ No es una figurita válida", motivo9: "✏️ Otro motivo", labelDetalheMotivo: "Detalle adicional (opcional)", placeholderDetalheMotivo: "Ej: El audio está cortado al final", escolhaMotivo: "Elige un motivo antes de confirmar.", confirmarRecusa: "Confirmar Rechazo", recusando: "Rechazando...", motivoSelecionadoPrefix: "✅ Motivo seleccionado: ",
+    figurinha: "Figurita", carregando: "Cargando...", nenhumaFigurinha: "Ninguna figurita.", erro: "Error", figurinhasCount: "figurita(s)", aprovada: "aprobada", recusada: "rechazada", pendente: "pendiente", publicadaNoCanal: "Publicada en el canal", motivo: "Motivo", apagar: "Borrar", apagando: "Borrando...", apagarFigurinha: "¿Borrar esta figurita?", apagarFigurinhaMod: "Borrar Figurita", decididoEm: "Decisión", aprovadasPorMim: "Aprobadas por mí", recusadasPorMim: "Rechazadas por mí", meuHistorico: "Mi historial de moderación", nenhumaAguardando: "Ninguna figurita esperando.", aprovar: "Aprobar", rejeitar: "Rechazar", marcarPublicada: "Marcar como publicada", enviarWhats: "Enviar a mi WhatsApp 🔊", aprovadaAguardando: "Aprobada — esperando publicación.", adicionando: "Añadiendo...", enviado: "Enviado ✓", registrando: "Registrando...", publicada: "¡Publicada!", adicionei: "¡Añadido!", coleLinkPublicacao: "Pega el enlace de la publicación:", linkInvalido: "Enlace inválido.", nenhumaNotificacao: "Ninguna notificación.", figPublicada: "¡Figurita publicada! 🎉", figAprovada: "¡Figurita aprobada!", figRecusada: "Figurita rechazada", suaFigurinha: "Tu figurita", publicadaNoCanalWA: "Publicada en el canal de WhatsApp.", verNoCanal: "Ver en el canal", publicadaEm: "Publicada", carregandoLogs: "Cargando...", nenhumaSuspeita: "Ningún intento sospechoso.", banirIP: "Banear IP", banirConta: "Banear Cuenta", banirPor10Anos: "Banear por 10 años. Motivo:", banido: "¡Baneado!", idioma: "Idioma",
+    figurinhasDisponiveis: "Figuritas disponibles", nenhumaFigurinhaEncontrada: "Ninguna figurita encontrada", tentePesquisar: "Intenta buscar otro nombre.", sobreTitulo: "Acerca del sitio", sobreTexto: "Crea y comparte figuritas con audio con la comunidad.", atualizacoesTitulo: "📢 Registro de actualizaciones", atualizacoesSubtitulo: "Sigue las novedades y mejoras del sitio.",
+    v130Titulo: "🌎 Soporte para varios idiomas", v130Item1: "Añadido soporte para Portugués, Inglés y Español.", v130Item2: "Ahora puedes cambiar el idioma del sitio usando los botones en la parte superior de la página.", v130Item3: "El idioma elegido se guarda en tu navegador.",
+    v120Titulo: "🚀 Novedades y mejoras", v120Item1: "Añadido modo claro y oscuro.", v120Item2: "Mejoras en la navegación.", v120Item3: "Ajustes en la experiencia del usuario.", versaoAnterior: "Versión anterior", v110Titulo: "✨ Mejoras generales", v110Item1: "Mejoras en la reproducción de audio.", v110Item2: "Ajustes visuales del sitio.", primeiraVersao: "Primera versión", v100Titulo: "🎉 Lanzamiento oficial", v100Item1: "Primer lanzamiento del sitio.", v100Item2: "Sistema de figuritas con audio.", rodapeCopyright: "© 2026 Figuritas con audio"
   }
 };
 
@@ -730,7 +68,6 @@ function setLanguage(lang) {
   localStorage.setItem("lang", lang);
   applyTranslations();
   updateLangButtons();
-  // Re-renderiza conteúdo dinâmico
   try { atualizarConta(); } catch {}
   try { mostrarListaNotificacoes(); } catch {}
   try { atualizarBotaoSomPrevia(); } catch {}
@@ -780,10 +117,8 @@ function criarBotoesIdioma() {
 // ============================================================
 // ---------- ESTADO GLOBAL ----------
 // ============================================================
-
 let modoConta = "login";
 let usuarioAtual = null;
-
 let tokenVideo = null;
 let posicaoVideo = { x: 50, y: 50 };
 let modoMover = false;
@@ -792,19 +127,14 @@ let ponteiroId = null;
 let inicioArrasto = null;
 let zoomPercent = 0;
 let analisandoFoco = false;
-
 let duracaoOriginal = 0;
 let inicioTrecho = 0;
 let duracaoTrecho = 1;
 let somPreviaAtivado = true;
-
 window.obterSomPreviaAtivado = () => somPreviaAtivado;
-
 let notificacoesCarregadas = [];
 let fotoBase64Temp = null;
 let modoManutencaoAtivo = false;
-
-// ---------- TERMOS ----------
 
 function adicionarLinkTermosUso() {
   if ($("linkTermosUso")) return;
@@ -812,7 +142,6 @@ function adicionarLinkTermosUso() {
   s.id = "estiloLinkTermosUso";
   s.textContent = `#rodapeTermosUso{width:100%;padding:24px 12px;margin-top:30px;text-align:center;border-top:1px solid rgba(255,255,255,.10);}#linkTermosUso{display:inline-block;color:#25d366;font-size:14px;text-decoration:none;cursor:pointer;}#linkTermosUso:hover{text-decoration:underline;}`;
   document.head.appendChild(s);
-
   const r = document.createElement("footer");
   r.id = "rodapeTermosUso";
   const l = document.createElement("a");
@@ -824,127 +153,74 @@ function adicionarLinkTermosUso() {
   document.body.appendChild(r);
 }
 
-// ---------- MODO MANUTENÇÃO ----------
-
 async function verificarManutencao() {
   try {
     const r = await api("/api/manutencao");
     modoManutencaoAtivo = r.ativo;
-
     const tela = $("telaManutencao");
     if (!tela) return;
-
     if (modoManutencaoAtivo && usuarioAtual?.tipo !== "moderador") {
       tela.hidden = false;
       document.body.style.overflow = "hidden";
-      if ($("tempoManutencao")) {
-        $("tempoManutencao").textContent = t("verificandoTrintaSeg");
-      }
+      if ($("tempoManutencao")) $("tempoManutencao").textContent = t("verificandoTrintaSeg");
     } else {
       tela.hidden = true;
       document.body.style.overflow = "";
     }
-  } catch (e) {
-    console.error("Erro ao verificar manutenção:", e);
-  }
+  } catch (e) { console.error("Erro ao verificar manutenção:", e); }
 }
 
 async function carregarStatusManutencaoModerador() {
   if (usuarioAtual?.tipo !== "moderador") return;
   try {
     const r = await api("/api/moderador/manutencao");
-    const status = $("statusManutencao");
-    const botao = $("btnAlternarManutencao");
+    const status = $("statusManutencao"), botao = $("btnAlternarManutencao");
     if (!status || !botao) return;
-
     if (r.ativo) {
-      status.textContent = t("manutAtivado");
-      status.style.color = "#ff9da8";
-      botao.textContent = t("manutDesativar");
+      status.textContent = t("manutAtivado"); status.style.color = "#ff9da8"; botao.textContent = t("manutDesativar");
     } else {
-      status.textContent = t("manutDesativado");
-      status.style.color = "#65d69a";
-      botao.textContent = t("manutAtivar");
+      status.textContent = t("manutDesativado"); status.style.color = "#65d69a"; botao.textContent = t("manutAtivar");
     }
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) { console.error(e); }
 }
 
 $("btnAlternarManutencao")?.addEventListener("click", async () => {
   const botao = $("btnAlternarManutencao");
-  if (botao) {
-    botao.disabled = true;
-    botao.textContent = t("manutAlterando");
-  }
-
+  if (botao) { botao.disabled = true; botao.textContent = t("manutAlterando"); }
   try {
     const r = await api("/api/moderador/manutencao");
     const novoEstado = !r.ativo;
-
     if (novoEstado) {
-      const confirmar = confirm(t("manutConfirmar"));
-      if (!confirmar) {
+      if (!confirm(t("manutConfirmar"))) {
         if (botao) { botao.disabled = false; botao.textContent = t("manutAtivar"); }
         return;
       }
     }
-
-    await api("/api/moderador/manutencao", {
-      method: "POST",
-      body: { ativo: novoEstado }
-    });
-
+    await api("/api/moderador/manutencao", { method: "POST", body: { ativo: novoEstado } });
     await carregarStatusManutencaoModerador();
     await verificarManutencao();
-
-  } catch (e) {
-    alert(e.message);
-  } finally {
-    if (botao) botao.disabled = false;
-  }
+  } catch (e) { alert(e.message); } finally { if (botao) botao.disabled = false; }
 });
 
 $("btnVerificarManutencao")?.addEventListener("click", async () => {
   const botao = $("btnVerificarManutencao");
-  if (botao) {
-    botao.disabled = true;
-    botao.textContent = t("verificando");
-  }
+  if (botao) { botao.disabled = true; botao.textContent = t("verificando"); }
   await verificarManutencao();
-  if (botao) {
-    botao.disabled = false;
-    botao.textContent = t("manutVerificarNovamente");
-  }
-  if (!modoManutencaoAtivo) {
-    location.reload();
-  }
+  if (botao) { botao.disabled = false; botao.textContent = t("manutVerificarNovamente"); }
+  if (!modoManutencaoAtivo) location.reload();
 });
 
 $("btnSouModerador")?.addEventListener("click", async () => {
   const senha = prompt(t("digiteSenhaModerador"));
   if (!senha) return;
-
   try {
-    await api("/api/moderador/login", {
-      method: "POST",
-      body: { password: senha }
-    });
-
+    await api("/api/moderador/login", { method: "POST", body: { password: senha } });
     const d = await api("/api/eu");
     if (d.usuario?.tipo === "moderador") {
-      usuarioAtual = d.usuario;
-      await verificarManutencao();
-      location.reload();
-    } else {
-      alert(t("senhaIncorreta"));
-    }
-  } catch (e) {
-    alert(t("senhaIncorreta"));
-  }
+      usuarioAtual = d.usuario; await verificarManutencao(); location.reload();
+    } else { alert(t("senhaIncorreta")); }
+  } catch (e) { alert(t("senhaIncorreta")); }
 });
-
-// ---------- PERFIL ----------
 
 function formatarNomeUsuario(u) {
   const n = String(u || "").replace(/^@/, "").trim();
@@ -1016,7 +292,6 @@ async function abrirPerfilPublico(username) {
   if (!area) return;
   fecharPainel("areaConta"); fecharPainel("perfil"); fecharPainel("criar"); fecharPainel("moderacao"); fecharPainel("editarPerfil");
   area.hidden = false; area.replaceChildren();
-
   const topo = document.createElement("div"); topo.className = "perfil-publico-topo";
   const titulo = document.createElement("h2"); titulo.textContent = formatarNomeUsuario(username);
   const voltar = document.createElement("button"); voltar.type = "button"; voltar.className = "perfil-publico-voltar"; voltar.textContent = t("voltar");
@@ -1028,10 +303,8 @@ async function abrirPerfilPublico(username) {
   });
   topo.append(titulo, voltar);
   area.appendChild(topo);
-
   const c = criarTexto(t("carregandoPerfil"));
   area.appendChild(c);
-
   try {
     const r = await api(`/api/perfil/${encodeURIComponent(username.replace(/^@/, "").trim())}`);
     const p = r.perfil;
@@ -1044,9 +317,7 @@ async function abrirPerfilPublico(username) {
     area.appendChild(criarTexto(t("figurinhasPrivadas"), "perfil-publico-vazio"));
     const url = new URL(window.location.href); url.searchParams.set("perfil", username); window.history.pushState({}, "", url);
     area.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (e) {
-    c.textContent = e.message || t("erro");
-  }
+  } catch (e) { c.textContent = e.message || t("erro"); }
 }
 
 async function carregarResumoMeuPerfil() {
@@ -1065,8 +336,6 @@ async function carregarResumoMeuPerfil() {
   } catch {}
 }
 
-// ---------- ESTILO DO BOTÃO DE SOM ----------
-
 function adicionarEstiloBotaoSom() {
   if ($("estiloBotaoSom")) return;
   const s = document.createElement("style");
@@ -1074,8 +343,6 @@ function adicionarEstiloBotaoSom() {
   s.textContent = `.figurinha-midia{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:14px;background:#080b12}.figurinha-midia video{width:100%;height:100%;display:block;object-fit:cover;background:#080b12}.botao-som-figurinha{position:absolute;right:12px;bottom:12px;z-index:5;width:66px;height:66px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);transition:transform .18s ease,background .18s ease}.botao-som-figurinha:active{transform:scale(.91)}.botao-som-figurinha svg{width:65%;height:65%;display:block}.botao-som-figurinha.tocando{background:rgba(0,0,0,.88);box-shadow:0 0 15px rgba(80,228,220,.25)}.duracao-figurinha{display:block;width:100%;margin-top:8px;margin-bottom:4px;text-align:right;color:#aeb7c4;font-size:17px;font-weight:400;line-height:1.3;font-variant-numeric:tabular-nums}.figurinha-midia video::-webkit-media-controls{display:none !important}@media(max-width:480px){.botao-som-figurinha{width:60px;height:60px;right:10px;bottom:10px}.duracao-figurinha{font-size:16px}}`;
   document.head.appendChild(s);
 }
-
-// ---------- FORMATAÇÃO ----------
 
 function formatarDuracaoVideo(s) {
   return (!Number.isFinite(s) || s < 0) ? "" : `${s.toFixed(1).replace(".", ",")} s`;
@@ -1100,8 +367,6 @@ function criarIndicadorDuracao(video) {
   return i;
 }
 
-// ---------- TRECHO ----------
-
 function obterDuracaoMaximaTrecho() {
   if (!duracaoOriginal || duracaoOriginal <= 0) return 1;
   return Math.max(1, Math.min(25, duracaoOriginal));
@@ -1124,9 +389,7 @@ function atualizarControlesTrecho() {
   }
 }
 
-function labelDe2() {
-  return currentLang === "en" ? "of" : "de";
-}
+function labelDe2() { return currentLang === "en" ? "of" : "de"; }
 
 function alterarInicioTrecho(v) {
   const n = Number(v); if (!Number.isFinite(n)) return;
@@ -1158,10 +421,7 @@ function atualizarBotaoSomPrevia() {
   if (vd) { vd.muted = !somPreviaAtivado; vd.volume = 1; }
 }
 
-function alternarSomPrevia() {
-  somPreviaAtivado = !somPreviaAtivado;
-  atualizarBotaoSomPrevia();
-}
+function alternarSomPrevia() { somPreviaAtivado = !somPreviaAtivado; atualizarBotaoSomPrevia(); }
 
 async function alternarReproducaoPrevia() {
   const vd = $("videoPrevia");
@@ -1179,8 +439,7 @@ function configurarTrechoVideo() {
   const vd = $("videoPrevia"); if (!vd) return;
   vd.addEventListener("loadedmetadata", () => {
     if (Number.isFinite(vd.duration) && vd.duration > 0) {
-      duracaoOriginal = vd.duration;
-      inicioTrecho = 0;
+      duracaoOriginal = vd.duration; inicioTrecho = 0;
       duracaoTrecho = Math.min(25, duracaoOriginal);
       if (duracaoTrecho < 1) duracaoTrecho = duracaoOriginal;
       vd.currentTime = 0; vd.muted = !somPreviaAtivado; vd.volume = 1;
@@ -1194,8 +453,6 @@ function configurarTrechoVideo() {
   vd.addEventListener("play", atualizarBotaoReproducaoPrevia);
   vd.addEventListener("pause", atualizarBotaoReproducaoPrevia);
 }
-
-// ---------- API ----------
 
 async function api(url, opt = {}) {
   const c = { ...opt, headers: { ...(opt.headers || {}) } };
@@ -1213,8 +470,6 @@ function mensagem(id, txt, err = false) {
   e.textContent = txt; e.style.color = err ? "#ff6b6b" : "#65d69a";
 }
 
-// ---------- VISIBILIDADE ----------
-
 function atualizarBotaoModerador() {
   const b = $("btnModerador"); if (!b) return;
   b.style.setProperty("display", usuarioAtual?.tipo === "moderador" ? "inline-block" : "none", "important");
@@ -1228,8 +483,6 @@ function atualizarBotoesConta() {
   if (n) n.hidden = !(l && usuarioAtual.tipo === "usuario");
 }
 
-// ---------- PAINÉIS ----------
-
 function abrirPainel(id) {
   const e = $(id); if (!e) return;
   e.hidden = false;
@@ -1242,8 +495,6 @@ function fecharPainel(id) {
   e.hidden = true; e.removeAttribute("aria-hidden");
   if (e.classList.contains("painel")) { e.style.removeProperty("display"); e.style.removeProperty("visibility"); e.style.removeProperty("opacity"); }
 }
-
-// ---------- CONTA ----------
 
 function atualizarConta() {
   const t1 = $("tituloConta"), b = $("enviarConta"), tr = $("trocarConta");
@@ -1271,27 +522,21 @@ function criarBotaoMostrarSenhaConta() {
   s.insertAdjacentElement("afterend", b);
 }
 
-// ---------- CARREGAR USUÁRIO ----------
-
 async function carregarUsuario() {
   try {
     const d = await api("/api/eu");
     usuarioAtual = d.usuario || null;
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); atualizarInterfacePerfil();
     if (!usuarioAtual) return;
-
     if (usuarioAtual.tipo === "moderador") {
       if ($("formModerador")) $("formModerador").hidden = true;
       if ($("painelPendentes")) $("painelPendentes").hidden = false;
       abrirPainel("moderacao");
-      await carregarPendentes();
-      await carregarHistoricoModeracao();
+      await carregarPendentes(); await carregarHistoricoModeracao();
       return;
     }
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
-    await carregarResumoMeuPerfil();
-    await carregarMinhasFigurinhas();
-    await carregarNotificacoes();
+    await carregarResumoMeuPerfil(); await carregarMinhasFigurinhas(); await carregarNotificacoes();
   } catch (e) {
     usuarioAtual = null;
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
@@ -1313,8 +558,6 @@ function atualizarInterfacePerfil() {
     }
   }
 }
-
-// ---------- EDITAR PERFIL ----------
 
 $("btnEditarPerfil")?.addEventListener("click", () => {
   if (!usuarioAtual) return;
@@ -1359,8 +602,6 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
   finally { b.disabled = false; b.textContent = t("salvar"); }
 });
 
-// ---------- LOGIN / CADASTRO ----------
-
 async function entrarOuCadastrar(e) {
   e.preventDefault();
   const u = $("username")?.value.trim(), p = $("password")?.value;
@@ -1374,14 +615,11 @@ async function entrarOuCadastrar(e) {
       if (usuarioAtual?.tipo !== "moderador") { fecharPainel("areaConta"); abrirPainel("perfil"); }
     } else {
       await api("/api/cadastro", { method: "POST", body: { username: u, password: p } });
-      mensagem("mensagemConta", t("contaCriada"));
-      modoConta = "login"; atualizarConta();
+      mensagem("mensagemConta", t("contaCriada")); modoConta = "login"; atualizarConta();
     }
   } catch (err) { mensagem("mensagemConta", err.message, true); }
   finally { if (b) { b.disabled = false; b.textContent = modoConta === "login" ? t("botaoConta_login") : t("botaoConta_cadastro"); } }
 }
-
-// ---------- LOGIN MODERADOR ----------
 
 async function loginModerador(e) {
   e.preventDefault();
@@ -1398,29 +636,21 @@ async function loginModerador(e) {
     if ($("formModerador")) $("formModerador").hidden = true;
     if ($("painelPendentes")) $("painelPendentes").hidden = false;
     mensagem("mensagemModerador", t("logado"));
-    await carregarPendentes();
-    await carregarHistoricoModeracao();
-    await carregarStatusManutencaoModerador();
+    await carregarPendentes(); await carregarHistoricoModeracao(); await carregarStatusManutencaoModerador();
   } catch (err) { mensagem("mensagemModerador", err.message, true); }
   finally { if (b) { b.disabled = false; b.textContent = t("entrarModeracao"); } }
 }
-
-// ---------- SAIR ----------
 
 async function sair() {
   try { await api("/api/logout", { method: "POST" }); location.reload(); }
   catch (e) { alert(e.message); }
 }
 
-// ---------- TEXTO ----------
-
 function criarTexto(txt, c) {
   const e = document.createElement("p");
   e.textContent = txt; if (c) e.className = c;
   return e;
 }
-
-// ---------- REPRODUÇÃO ----------
 
 function pararOutrosVideos(v) {
   document.querySelectorAll(".video-figurinha-publica").forEach(x => {
@@ -1437,8 +667,7 @@ function criarBotaoSom(video, titulo) {
   b.addEventListener("click", async () => {
     const ep = video === $("videoPrevia");
     if (video.paused) {
-      pararOutrosVideos(video);
-      video.currentTime = 0; video.muted = false; video.volume = 1;
+      pararOutrosVideos(video); video.currentTime = 0; video.muted = false; video.volume = 1;
       if (ep) { somPreviaAtivado = true; atualizarBotaoSomPrevia(); }
       try { await video.play(); b.classList.add("tocando"); b.setAttribute("aria-pressed", "true"); b.title = t("pausar"); }
       catch (e) { console.error(e); }
@@ -1451,13 +680,10 @@ function criarBotaoSom(video, titulo) {
   return b;
 }
 
-// ---------- CARDS ----------
-
 function criarCard(figurinha, tipo = "publica") {
   const c = document.createElement("article");
   c.className = "figurinha-card card";
   if (tipo === "moderacao") c.classList.add("card-moderacao");
-
   const tEl = document.createElement("h3");
   tEl.textContent = figurinha.title || figurinha.nome || t("figurinha");
   const vU = figurinha.video_url || figurinha.video;
@@ -1472,9 +698,7 @@ function criarCard(figurinha, tipo = "publica") {
       v.src = vU; v.playsInline = true; v.preload = "metadata"; v.controls = false; v.muted = false; v.volume = 1;
       v.poster = iU || ""; v.className = "video-figurinha-publica";
       v.setAttribute("disablepictureinpicture", ""); v.setAttribute("controlslist", "nodownload noplaybackrate");
-      am.appendChild(v);
-      am.appendChild(criarBotaoSom(v, tEl.textContent));
-      c.appendChild(am);
+      am.appendChild(v); am.appendChild(criarBotaoSom(v, tEl.textContent)); c.appendChild(am);
       c.appendChild(criarIndicadorDuracao(v));
     } else if (aU) {
       if (iU) { const i = document.createElement("img"); i.src = iU; i.alt = tEl.textContent; i.style.width = "90px"; i.style.height = "90px"; i.style.objectFit = "contain"; i.style.display = "block"; i.style.margin = "10px auto"; c.appendChild(i); }
@@ -1487,9 +711,7 @@ function criarCard(figurinha, tipo = "publica") {
     v.src = vU; v.playsInline = true; v.preload = "metadata"; v.controls = false; v.muted = false; v.volume = 1;
     v.poster = iU || ""; v.className = "video-figurinha-publica";
     v.setAttribute("disablepictureinpicture", ""); v.setAttribute("controlslist", "nodownload noplaybackrate");
-    am.appendChild(v);
-    am.appendChild(criarBotaoSom(v, tEl.textContent));
-    c.appendChild(am);
+    am.appendChild(v); am.appendChild(criarBotaoSom(v, tEl.textContent)); c.appendChild(am);
     c.appendChild(criarIndicadorDuracao(v));
   } else {
     c.appendChild(tEl);
@@ -1503,9 +725,7 @@ function criarCard(figurinha, tipo = "publica") {
     } else if (figurinha.status === "rejected") {
       c.appendChild(criarTexto(t("recusada"), "status-recusada"));
       if (figurinha.rejection_reason) c.appendChild(criarTexto(`${t("motivo")}: ${figurinha.rejection_reason}`, "motivo-recusa"));
-    } else {
-      c.appendChild(criarTexto(t("pendente"), "status-pendente"));
-    }
+    } else { c.appendChild(criarTexto(t("pendente"), "status-pendente")); }
     if (figurinha.status === "approved" || figurinha.status === "rejected") {
       const apagar = document.createElement("button");
       apagar.type = "button"; apagar.textContent = t("apagar"); apagar.className = "botao-apagar-figurinha";
@@ -1514,9 +734,7 @@ function criarCard(figurinha, tipo = "publica") {
         apagar.disabled = true; apagar.textContent = t("apagando");
         try {
           await api(`/api/minhas-figurinhas/${encodeURIComponent(figurinha.id)}`, { method: "DELETE" });
-          await carregarMinhasFigurinhas();
-          await carregarNotificacoes();
-          await carregarResumoMeuPerfil();
+          await carregarMinhasFigurinhas(); await carregarNotificacoes(); await carregarResumoMeuPerfil();
         } catch (e) { alert(e.message); apagar.disabled = false; apagar.textContent = t("apagar"); }
       });
       c.appendChild(apagar);
@@ -1525,10 +743,7 @@ function criarCard(figurinha, tipo = "publica") {
 
   if (tipo === "moderacao" && (figurinha.status === "approved" || figurinha.status === "rejected")) {
     const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = "🗑️ " + t("apagarFigurinhaMod");
-    btn.className = "botao-apagar-figurinha";
-    btn.style.marginTop = "8px";
+    btn.type = "button"; btn.textContent = "🗑️ " + t("apagarFigurinhaMod"); btn.className = "botao-apagar-figurinha"; btn.style.marginTop = "8px";
     btn.addEventListener("click", async () => {
       if (!confirm(`${t("apagarFigurinha")} "${figurinha.title}"?`)) return;
       btn.disabled = true; btn.textContent = t("apagando");
@@ -1539,11 +754,8 @@ function criarCard(figurinha, tipo = "publica") {
     });
     c.appendChild(btn);
   }
-
   return c;
 }
-
-// ---------- FIGURINHAS ----------
 
 async function carregarFigurinhas() {
   const l = $("lista"), v = $("vazio"), c = $("contador");
@@ -1570,8 +782,6 @@ async function carregarMinhasFigurinhas() {
   } catch (e) { l.textContent = e.message; }
 }
 
-// ---------- NOTIFICAÇÕES ----------
-
 function atualizarVisibilidadeNotificacoes() {
   const a = $("areaNotificacoes"); if (!a) return;
   const m = usuarioAtual && usuarioAtual.tipo === "usuario";
@@ -1590,9 +800,7 @@ function mostrarListaNotificacoes() {
   const l = $("listaNotificacoes"); if (!l) return;
   l.replaceChildren();
   if (!notificacoesCarregadas.length) { l.appendChild(criarTexto(t("nenhumaNotificacao"), "notificacoes-vazias")); return; }
-
   const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
-
   notificacoesCarregadas.forEach(n => {
     const i = document.createElement("article");
     i.className = "notificacao-item";
@@ -1649,8 +857,6 @@ async function abrirNotificacoes() {
   }
 }
 
-// ---------- SEGURANÇA (MODERADOR) ----------
-
 $("btnVerSeguranca")?.addEventListener("click", async () => {
   const p = $("painelSeguranca"); if (!p) return;
   p.hidden = !p.hidden;
@@ -1663,20 +869,15 @@ async function carregarLogsSeguranca() {
   try {
     const logs = await api("/api/moderador/seguranca/logs");
     l.replaceChildren();
-
     const ignorar = ["127.0.0.1", "::1", "10.", "192.168.", "172."];
     const filtrados = logs.filter(x => !x.ip || !ignorar.some(p => x.ip.startsWith(p)));
-
     if (!filtrados.length) { l.textContent = t("nenhumaSuspeita"); return; }
-
     const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
-
     filtrados.forEach(x => {
       const i = document.createElement("div");
       i.style.cssText = "border:1px solid var(--border);padding:10px;border-radius:6px;font-size:12px;";
       const d = new Date(x.criado_em).toLocaleString(loc);
       i.innerHTML = `<div style="color:#ff9da8;font-weight:bold;">${x.acao}</div><div style="color:var(--text-dim);margin:4px 0;">${x.detalhes}</div><div style="color:var(--text-mute);font-size:11px;">IP: ${x.ip} | ${x.username || '?'} | ${d}</div>`;
-
       const b = document.createElement("div"); b.style.cssText = "margin-top:8px;display:flex;gap:5px;";
       if (x.ip) {
         const bp = document.createElement("button"); bp.textContent = t("banirIP"); bp.style.cssText = "background:#e65a68;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;cursor:pointer;";
@@ -1700,8 +901,6 @@ async function banir(valor, tipo) {
   } catch (e) { alert(e.message); }
 }
 
-// ---------- SENHA MODERADOR ----------
-
 function alternarVisibilidadeSenha() {
   const s = $("senhaModerador"), b = $("mostrarSenhaModerador");
   if (!s || !b) return;
@@ -1710,8 +909,6 @@ function alternarVisibilidadeSenha() {
   b.textContent = m ? t("pararMostrarSenha") : t("mostrarSenha");
   b.setAttribute("aria-pressed", String(m));
 }
-
-// ---------- ZOOM ----------
 
 function atualizarZoom() {
   const v = $("videoPrevia"), c = $("controleZoom"), n = $("nivelZoom"), val = $("valorZoom");
@@ -1726,12 +923,7 @@ function atualizarZoom() {
   }
 }
 
-function alterarZoom(v) {
-  zoomPercent = Math.max(0, Math.min(100, Number(v) || 0));
-  atualizarZoom();
-}
-
-// ---------- VÍDEO ----------
+function alterarZoom(v) { zoomPercent = Math.max(0, Math.min(100, Number(v) || 0)); atualizarZoom(); }
 
 function esperarEventoVideo(v, ev, t = 5000) {
   return new Promise((res, rej) => {
@@ -1743,8 +935,6 @@ function esperarEventoVideo(v, ev, t = 5000) {
     v.addEventListener("error", fail, { once: true });
   });
 }
-
-// ---------- FOCO ----------
 
 async function analisarFocoAutomatico() {
   const v = $("videoPrevia");
@@ -1794,13 +984,10 @@ async function analisarFocoAutomatico() {
   }
 }
 
-// ---------- ENQUADRAMENTO ----------
-
 async function atualizarEnquadramento() {
   const v = $("videoPrevia"), e = $("enquadramento")?.value || "preencher";
   atualizarZoom();
   if (!v || !tokenVideo) return;
-
   if (e === "inteiro") {
     modoMover = false; posicaoVideo = { x: 50, y: 50 };
     v.style.objectFit = "contain"; v.style.objectPosition = "50% 50%"; v.style.transform = "scale(1)";
@@ -1816,8 +1003,6 @@ async function atualizarEnquadramento() {
   if (e === "zoom") mensagem("mensagemEditor", t("ajusteZoom"));
   else mensagem("mensagemEditor", t("preenchidoAjuste"));
 }
-
-// ---------- LIMPAR EDITOR ----------
 
 function limparEditor() {
   tokenVideo = null; posicaoVideo = { x: 50, y: 50 }; modoMover = false; arrastando = false;
@@ -1840,8 +1025,6 @@ function limparEditor() {
   atualizarModoMover();
 }
 
-// ---------- BUSCAR VÍDEO ----------
-
 async function buscarVideo(e) {
   e.preventDefault();
   if (!usuarioAtual || usuarioAtual.tipo === "moderador") { mensagem("resultadoLink", t("entreComoUsuario"), true); return; }
@@ -1862,16 +1045,13 @@ async function buscarVideo(e) {
     posicaoVideo = { x: 50, y: 50 }; zoomPercent = 0;
     if ($("enquadramento")) $("enquadramento").value = "preencher";
     if ($("nivelZoom")) $("nivelZoom").value = "0";
-    atualizarZoom();
-    abrirPainel("editorFigurinha");
+    atualizarZoom(); abrirPainel("editorFigurinha");
     if ($("enviarParaFila")) $("enviarParaFila").hidden = false;
     v.load(); atualizarEnquadramento(); atualizarBotaoSomPrevia();
     mensagem("resultadoLink", t("carregado"));
   } catch (err) { mensagem("resultadoLink", err.message, true); limparEditor(); }
   finally { if (b) { b.disabled = false; b.textContent = t("buscarVideo"); } }
 }
-
-// ---------- PREENCHER ----------
 
 function preencherVideo() {
   const v = $("videoPrevia"); if (!v || !tokenVideo) return;
@@ -1882,8 +1062,6 @@ function preencherVideo() {
   if ($("btnPreencher")) $("btnPreencher").classList.add("ativo");
   mensagem("mensagemEditor", t("preenchido"));
 }
-
-// ---------- MODO MOVER ----------
 
 function atualizarModoMover() {
   const a = $("areaPrevia"), b = $("btnMoverVideo"), e = $("enquadramento")?.value || "preencher";
@@ -1905,8 +1083,6 @@ function alternarMoverVideo() {
   modoMover = !modoMover; atualizarModoMover();
   mensagem("mensagemEditor", modoMover ? t("arraste") : t("concluido"));
 }
-
-// ---------- ARRASTAR ----------
 
 function iniciarArrasto(e) {
   if (!modoMover || !tokenVideo) return;
@@ -1932,18 +1108,14 @@ function finalizarArrasto(e) {
   arrastando = false; ponteiroId = null; inicioArrasto = null;
 }
 
-// ---------- ENVIAR PARA FILA ----------
-
 async function enviarParaFila() {
   if (!tokenVideo) { mensagem("mensagemEditor", t("busqueUmVideo"), true); return; }
   const b = $("enviarParaFila"), tt = $("tituloFigurinha")?.value.trim() || t("figurinha");
   const f = $("enquadramento")?.value || "preencher", a = $("autorizadoVideo")?.checked === true;
   if (!a) { mensagem("mensagemEditor", t("confirmeAutorizacao"), true); return; }
   if (!Number.isFinite(inicioTrecho) || !Number.isFinite(duracaoTrecho) || inicioTrecho < 0 || duracaoTrecho < 1 || duracaoTrecho > 25 || inicioTrecho + duracaoTrecho > duracaoOriginal + 0.05) { mensagem("mensagemEditor", t("confiraTrecho"), true); return; }
-
   if (b) { b.disabled = true; b.textContent = t("processando"); }
   mensagem("mensagemEditor", t("criandoFigurinha"), true);
-
   try {
     await api("/api/enviar-para-fila", { method: "POST", body: { token: tokenVideo, title: tt, framing: f, zoom: zoomPercent, start: inicioTrecho, duration: duracaoTrecho, position: { x: posicaoVideo.x, y: posicaoVideo.y }, autorizado: true } });
     mensagem("mensagemEditor", t("enviadaSucesso"));
@@ -1954,8 +1126,6 @@ async function enviarParaFila() {
   finally { if (b) { b.disabled = false; b.textContent = t("enviarParaFila"); } }
 }
 
-// ---------- MODERAÇÃO ----------
-
 async function carregarPendentes() {
   const l = $("listaPendentes"); if (!l) return;
   try {
@@ -1963,7 +1133,6 @@ async function carregarPendentes() {
     const f = Array.isArray(r) ? r : r.figurinhas || [];
     l.replaceChildren();
     if (!f.length) { l.textContent = t("nenhumaAguardando"); return; }
-
     f.forEach(fig => {
       const c = criarCard(fig, "moderacao");
       const b = document.createElement("div"); b.className = "botoes-moderacao";
@@ -1988,8 +1157,6 @@ async function carregarPendentes() {
     });
   } catch (e) { l.textContent = e.message; }
 }
-
-// ---------- HISTÓRICO ----------
 
 function criarAreaHistoricoModeracao() {
   const f = $("figurinhas"); if (!f || $("historicoModeracao")) return;
@@ -2017,7 +1184,6 @@ async function carregarHistoricoModeracao() {
     const la = f.filter(i => i.status === "approved");
     const lr = f.filter(i => i.status === "rejected");
     const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
-
     function add(l, d, rj = false) {
       if (!l.length) { d.textContent = t("nenhuma"); return; }
       l.forEach(i => {
@@ -2030,8 +1196,6 @@ async function carregarHistoricoModeracao() {
     add(la, ap); add(lr, rc, true);
   } catch (e) { ap.textContent = e.message; rc.textContent = e.message; }
 }
-
-// ---------- WHATSAPP ----------
 
 async function enviarFigurinhaParaWhatsApp(id, b) {
   if (b) { b.disabled = true; b.textContent = t("adicionando"); }
@@ -2057,41 +1221,27 @@ async function marcarComoPublicada(id, b) {
   } catch (e) { alert(e.message); if (b) { b.disabled = false; b.textContent = t("marcarPublicada"); } }
 }
 
-// ---------- MODERAR ----------
-
 let figurinhaParaRejeitar = null;
 let motivoSelecionado = "";
 
 function abrirPainelMotivoRecusa(id) {
   figurinhaParaRejeitar = id;
   motivoSelecionado = "";
-
   if ($("detalheMotivo")) $("detalheMotivo").value = "";
   if ($("motivoSelecionado")) $("motivoSelecionado").textContent = "";
-
   document.querySelectorAll(".motivo-opcao").forEach(btn => {
-    btn.style.background = "";
-    btn.style.borderColor = "";
-    btn.style.color = "";
+    btn.style.background = ""; btn.style.borderColor = ""; btn.style.color = "";
   });
-
   abrirPainel("painelMotivoRecusa");
 }
 
 document.querySelectorAll(".motivo-opcao").forEach(btn => {
   btn.addEventListener("click", () => {
     motivoSelecionado = btn.getAttribute("data-motivo");
-
     document.querySelectorAll(".motivo-opcao").forEach(b => {
-      b.style.background = "";
-      b.style.borderColor = "";
-      b.style.color = "";
+      b.style.background = ""; b.style.borderColor = ""; b.style.color = "";
     });
-
-    btn.style.background = "rgba(124, 92, 255, 0.2)";
-    btn.style.borderColor = "var(--primary)";
-    btn.style.color = "#fff";
-
+    btn.style.background = "rgba(124, 92, 255, 0.2)"; btn.style.borderColor = "var(--primary)"; btn.style.color = "#fff";
     if ($("motivoSelecionado")) {
       $("motivoSelecionado").textContent = `${t("motivoSelecionadoPrefix")}${motivoSelecionado}`;
       $("motivoSelecionado").style.color = "var(--primary-2)";
@@ -2099,74 +1249,31 @@ document.querySelectorAll(".motivo-opcao").forEach(btn => {
   });
 });
 
-$("fecharMotivoRecusa")?.addEventListener("click", () => {
-  fecharPainel("painelMotivoRecusa");
-});
-
-$("cancelarRecusa")?.addEventListener("click", () => {
-  fecharPainel("painelMotivoRecusa");
-});
+$("fecharMotivoRecusa")?.addEventListener("click", () => { fecharPainel("painelMotivoRecusa"); });
+$("cancelarRecusa")?.addEventListener("click", () => { fecharPainel("painelMotivoRecusa"); });
 
 $("confirmarRecusa")?.addEventListener("click", async () => {
-  if (!motivoSelecionado) {
-    alert(t("escolhaMotivo"));
-    return;
-  }
-
+  if (!motivoSelecionado) { alert(t("escolhaMotivo")); return; }
   if (!figurinhaParaRejeitar) return;
-
   const detalhe = $("detalheMotivo")?.value.trim() || "";
   const motivoFinal = detalhe ? `${motivoSelecionado} — ${detalhe}` : motivoSelecionado;
-
   const botao = $("confirmarRecusa");
-  if (botao) {
-    botao.disabled = true;
-    botao.textContent = t("recusando");
-  }
-
+  if (botao) { botao.disabled = true; botao.textContent = t("recusando"); }
   try {
-    await api(`/api/moderador/figurinhas/${encodeURIComponent(figurinhaParaRejeitar)}/rejeitar`, {
-      method: "POST",
-      body: { reason: motivoFinal }
-    });
-
+    await api(`/api/moderador/figurinhas/${encodeURIComponent(figurinhaParaRejeitar)}/rejeitar`, { method: "POST", body: { reason: motivoFinal } });
     fecharPainel("painelMotivoRecusa");
-
-    await carregarPendentes();
-    await carregarFigurinhas();
-    await carregarHistoricoModeracao();
-
-  } catch (erro) {
-    alert(erro.message);
-  } finally {
-    if (botao) {
-      botao.disabled = false;
-      botao.textContent = t("confirmarRecusa");
-    }
-  }
+    await carregarPendentes(); await carregarFigurinhas(); await carregarHistoricoModeracao();
+  } catch (erro) { alert(erro.message); }
+  finally { if (botao) { botao.disabled = false; botao.textContent = t("confirmarRecusa"); } }
 });
 
 async function moderar(id, acao) {
-  if (acao === "rejeitar") {
-    abrirPainelMotivoRecusa(id);
-    return;
-  }
-
+  if (acao === "rejeitar") { abrirPainelMotivoRecusa(id); return; }
   try {
-    await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/aprovar`, {
-      method: "POST"
-    });
-
-    await carregarPendentes();
-    await carregarFigurinhas();
-    await carregarHistoricoModeracao();
-
-  } catch (erro) {
-    alert(erro.message);
-  }
+    await api(`/api/moderador/figurinhas/${encodeURIComponent(id)}/aprovar`, { method: "POST" });
+    await carregarPendentes(); await carregarFigurinhas(); await carregarHistoricoModeracao();
+  } catch (erro) { alert(erro.message); }
 }
-
-// ---------- PESQUISA ----------
 
 function filtrarFigurinhas() {
   const c = $("pesquisa"); if (!c) return;
@@ -2177,95 +1284,55 @@ function filtrarFigurinhas() {
   });
 }
 
-// ---------- INICIALIZAÇÃO ----------
-
 function inicializarSite() {
-  adicionarEstiloBotaoSom();
-  adicionarLinkTermosUso();
-  adicionarEstiloPerfilPublico();
-  criarBotoesIdioma();
-  applyTranslations();
-
-  atualizarBotaoModerador();
-  atualizarBotoesConta();
-
+  adicionarEstiloBotaoSom(); adicionarLinkTermosUso(); adicionarEstiloPerfilPublico(); criarBotoesIdioma(); applyTranslations();
+  atualizarBotaoModerador(); atualizarBotoesConta();
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
   $("formCriar")?.addEventListener("submit", buscarVideo);
   $("formModerador")?.addEventListener("submit", loginModerador);
-
   $("btnEntrar")?.addEventListener("click", () => {
-    modoConta = "login";
-    atualizarConta();
-    fecharPainel("moderacao"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil");
-    abrirPainel("areaConta");
+    modoConta = "login"; atualizarConta();
+    fecharPainel("moderacao"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); abrirPainel("areaConta");
   });
-
   $("btnModerador")?.addEventListener("click", () => {
     if (usuarioAtual?.tipo !== "moderador") return;
-    fecharPainel("areaConta"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil");
-    abrirPainel("moderacao");
-    carregarHistoricoModeracao();
-    carregarStatusManutencaoModerador();
+    fecharPainel("areaConta"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); abrirPainel("moderacao");
+    carregarHistoricoModeracao(); carregarStatusManutencaoModerador();
   });
-
-  $("linkPerfil")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    abrirPainel("perfil"); carregarMinhasFigurinhas();
-  });
-
+  $("linkPerfil")?.addEventListener("click", (e) => { e.preventDefault(); abrirPainel("perfil"); carregarMinhasFigurinhas(); });
   $("criarFigurinha")?.addEventListener("click", () => { fecharPainel("perfil"); abrirPainel("criar"); });
   $("sairConta")?.addEventListener("click", sair);
   $("sairModerador")?.addEventListener("click", sair);
   $("fecharConta")?.addEventListener("click", () => { fecharPainel("areaConta"); });
   $("fecharCriar")?.addEventListener("click", () => { fecharPainel("criar"); limparEditor(); });
   $("fecharModeracao")?.addEventListener("click", () => { fecharPainel("moderacao"); });
-
   $("btnNotificacoes")?.addEventListener("click", abrirNotificacoes);
   $("fecharNotificacoes")?.addEventListener("click", () => { fecharPainel("painelNotificacoes"); $("btnNotificacoes")?.setAttribute("aria-expanded", "false"); });
-
   $("mostrarSenhaModerador")?.addEventListener("click", alternarVisibilidadeSenha);
   $("pesquisa")?.addEventListener("input", filtrarFigurinhas);
-
   $("btnPreencher")?.addEventListener("click", preencherVideo);
   $("btnMoverVideo")?.addEventListener("click", alternarMoverVideo);
   $("enviarParaFila")?.addEventListener("click", enviarParaFila);
-
   $("enquadramento")?.addEventListener("change", atualizarEnquadramento);
   $("nivelZoom")?.addEventListener("input", (e) => alterarZoom(e.target.value));
   $("inicioTrecho")?.addEventListener("input", (e) => alterarInicioTrecho(e.target.value));
   $("duracaoTrecho")?.addEventListener("input", (e) => alterarDuracaoTrecho(e.target.value));
   $("btnPausarPrevia")?.addEventListener("click", alternarReproducaoPrevia);
   $("btnSomPrevia")?.addEventListener("click", alternarSomPrevia);
-
   configurarTrechoVideo();
-
   const a = $("areaPrevia");
   a?.addEventListener("pointerdown", iniciarArrasto);
   a?.addEventListener("pointermove", moverArrasto);
   a?.addEventListener("pointerup", finalizarArrasto);
   a?.addEventListener("pointercancel", finalizarArrasto);
-
-  criarBotaoMostrarSenhaConta();
-  atualizarConta();
-  atualizarVisibilidadeNotificacoes();
-  atualizarZoom();
-  atualizarControlesTrecho();
-  atualizarBotaoReproducaoPrevia();
-  atualizarBotaoSomPrevia();
-
+  criarBotaoMostrarSenhaConta(); atualizarConta(); atualizarVisibilidadeNotificacoes();
+  atualizarZoom(); atualizarControlesTrecho(); atualizarBotaoReproducaoPrevia(); atualizarBotaoSomPrevia();
   const p = new URLSearchParams(window.location.search).get("perfil");
   if (p) abrirPerfilPublico(p);
-
-  carregarUsuario().then(async () => {
-    await verificarManutencao();
-    await carregarStatusManutencaoModerador();
-  });
+  carregarUsuario().then(async () => { await verificarManutencao(); await carregarStatusManutencaoModerador(); });
   carregarFigurinhas();
-
   setInterval(verificarManutencao, 30000);
 }
-
-// ---------- INICIAR ----------
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
