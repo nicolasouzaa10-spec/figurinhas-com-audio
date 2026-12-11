@@ -585,7 +585,11 @@ async function carregarUsuario() {
       usuarioAtual = d.usuario || null;
     }
 
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); atualizarInterfacePerfil();
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); 
+    
+    // ATUALIZA O PERFIL ASSIM QUE CARREGA O USUÁRIO
+    atualizarInterfacePerfil();
+
     if (!usuarioAtual) return;
     if (usuarioAtual.tipo === "moderador") {
       if ($("formModerador")) $("formModerador").hidden = true;
@@ -602,17 +606,34 @@ async function carregarUsuario() {
   }
 }
 
+// FUNÇÃO CORRIGIDA PARA MOSTRAR O NOME E A LETRA
 function atualizarInterfacePerfil() {
-  if (!usuarioAtual) return;
-  if ($("nomePerfil")) $("nomePerfil").textContent = usuarioAtual.nome_exibicao || formatarNomeUsuario(usuarioAtual.username);
+  const user = usuarioAtual || window.usuarioAtualLocal;
+  if (!user) return;
+
+  // 1. ATUALIZAR O NOME
+  const nomePerfil = $("nomePerfil");
+  if (nomePerfil) {
+    const nomeFinal = user.nome_exibicao || user.username;
+    if (nomeFinal) {
+      const n = String(nomeFinal).replace(/^@/, "").trim();
+      nomePerfil.textContent = "@" + n.charAt(0).toUpperCase() + n.slice(1);
+    } else {
+      nomePerfil.textContent = "@usuario";
+    }
+  }
+
+  // 2. ATUALIZAR O AVATAR
   const a = $("avatarUsuario");
   if (a) {
-    if (usuarioAtual.foto_perfil) {
-      a.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
-      a.style.backgroundSize = "cover"; a.style.backgroundPosition = "center"; a.textContent = "";
+    if (user.foto_perfil) {
+      a.style.backgroundImage = `url(${user.foto_perfil})`;
+      a.style.backgroundSize = "cover"; 
+      a.style.backgroundPosition = "center"; 
+      a.textContent = "";
     } else {
       a.style.backgroundImage = "none";
-      const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+      const n = String(user.username || "").replace(/^@/, "").trim();
       a.textContent = n ? n.charAt(0).toUpperCase() : "?";
     }
   }
@@ -661,14 +682,10 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
   finally { b.disabled = false; b.textContent = t("salvar"); }
 });
 
-// A função entrarOuCadastrar original foi substituída pelo script do index.html
-// Por isso, deixei esta função apenas como fallback.
 async function entrarOuCadastrar(e) {
   e.preventDefault();
 }
 
-// A função loginModerador original foi substituída pelo script do index.html
-// Por isso, deixei esta função apenas como fallback.
 async function loginModerador(e) {
   e.preventDefault();
 }
@@ -1389,6 +1406,10 @@ function inicializarSite() {
   a?.addEventListener("pointercancel", finalizarArrasto);
   
   criarBotaoMostrarSenhaConta(); atualizarConta(); atualizarVisibilidadeNotificacoes();
+  
+  // ATUALIZA O PERFIL ASSIM QUE A PÁGINA ABRE
+  atualizarInterfacePerfil();
+
   atualizarZoom(); atualizarControlesTrecho(); atualizarBotaoReproducaoPrevia(); atualizarBotaoSomPrevia();
   const p = new URLSearchParams(window.location.search).get("perfil");
   if (p) abrirPerfilPublico(p);
@@ -1401,4 +1422,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-      }
+    }
