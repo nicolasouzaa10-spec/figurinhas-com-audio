@@ -91,7 +91,8 @@
     </div>
 
     <button type="button" id="btnTema" class="botao-tema" aria-label="Ativar modo claro" aria-pressed="false">☀️</button>
-    <button id="btnEntrar" type="button" data-i18n="botaoConta_login">Entrar</button>
+    <button id="btnEntrar" type="button" data-i18n="botaoConta_login"
+      onclick="const p=document.getElementById('areaConta'); if(p){p.hidden=false;p.style.display='flex';p.style.visibility='visible';p.style.opacity='1';} const u=document.getElementById('username'); if(u)u.focus();">Entrar</button>
     <button id="btnModerador" type="button" data-i18n="moderador">Moderador</button>
   </nav>
 </header>
@@ -416,7 +417,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261211-login-perfil"></script>
+<script src="script.js?v=20261211-login-click-fix"></script>
 <script src="idiomas.js"></script>
 
 
