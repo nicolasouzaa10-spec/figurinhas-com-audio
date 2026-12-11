@@ -83,7 +83,7 @@
 
     <a href="#" id="linkPerfil" hidden data-i18n="perfil">Perfil</a>
     
-    <!-- BOTÕES DE IDIOMA ADICIONADOS AQUI DIRETO NO HTML -->
+    <!-- BOTÕES DE IDIOMA -->
     <div class="lang-switcher-inline" style="display: flex; gap: 4px; align-items: center; margin-right: 8px;">
       <button type="button" class="btn-lang" data-lang="pt" style="background: rgba(0,0,0,.3); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px;">🇧🇷 PT</button>
       <button type="button" class="btn-lang" data-lang="en" style="background: rgba(0,0,0,.3); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px;">🇺🇸 EN</button>
@@ -418,6 +418,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
+<!-- NOVO ARQUIVO DE IDIOMAS -->
+<script src="idiomas.js"></script>
+
 <!-- SCRIPT DE CONTROLE DO MODERADOR E PAINÉIS (VIA SUPABASE) -->
 <script>
 (() => {
@@ -542,22 +545,5 @@
 })();
 </script>
 
-<!-- SCRIPT PARA CONSERTAR OS BOTÕES DE IDIOMA -->
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.btn-lang').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const idioma = btn.getAttribute('data-lang');
-        if (typeof setLanguage === 'function') {
-          setLanguage(idioma);
-        } else {
-          console.error("A função setLanguage não foi encontrada no script.js");
-        }
-      });
-    });
-  });
-</script>
-
 </body>
-            </html>
+  </html>
