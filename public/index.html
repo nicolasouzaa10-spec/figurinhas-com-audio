@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Crie, publique e compartilhe figurinhas com áudio.">
   <title>Figurinhas com áudio</title>
+
+  <script>
+    try {
+      if (localStorage.getItem("tema-nicolas-figurinhas") === "claro") {
+        document.documentElement.dataset.tema = "claro";
+      }
+    } catch (erro) {}
+  </script>
+
   <link rel="stylesheet" href="style.css">
 
   <style>
@@ -192,6 +201,15 @@
     </div>
 
     <a href="#" id="linkPerfil" hidden>Perfil</a>
+
+    <button
+      type="button"
+      id="btnTema"
+      class="botao-tema"
+      aria-label="Ativar modo claro"
+      aria-pressed="false"
+    >☀️</button>
+
     <button id="btnEntrar" type="button">Entrar</button>
     <button id="btnModerador" type="button">Moderador</button>
   </nav>
@@ -402,7 +420,7 @@
         <h3>Figurinhas aguardando aprovação</h3>
         <button id="sairModerador" class="botao-sair" type="button">Sair da moderação</button>
         <div id="listaPendentes"></div>
-        
+
         <hr style="margin: 24px 0; border-color: var(--border);">
         <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;">🛡️ Ver Logs de Segurança</button>
         <div id="painelSeguranca" hidden style="margin-top: 16px; background: var(--bg-1); padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
@@ -592,5 +610,45 @@
 })();
 </script>
 
+<!-- MODO CLARO E ESCURO -->
+<script>
+(() => {
+  const botao = document.getElementById("btnTema");
+  if (!botao) return;
+
+  let tema = "escuro";
+
+  try {
+    tema = localStorage.getItem("tema-nicolas-figurinhas") || "escuro";
+  } catch (erro) {}
+
+  function aplicarTema(novoTema) {
+    const claro = novoTema === "claro";
+
+    document.documentElement.dataset.tema = novoTema;
+
+    botao.textContent = claro ? "🌙" : "☀️";
+
+    botao.setAttribute(
+      "aria-label",
+      claro ? "Ativar modo escuro" : "Ativar modo claro"
+    );
+
+    botao.setAttribute("aria-pressed", String(claro));
+
+    try {
+      localStorage.setItem("tema-nicolas-figurinhas", novoTema);
+    } catch (erro) {}
+  }
+
+  aplicarTema(tema);
+
+  botao.addEventListener("click", () => {
+    const atual = document.documentElement.dataset.tema;
+    aplicarTema(atual === "claro" ? "escuro" : "claro");
+  });
+})();
+</script>
+
 </body>
-  </html>
+                                                                                                               </html>
