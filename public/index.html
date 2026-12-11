@@ -410,7 +410,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
-<!-- SCRIPT DE CONTROLE DO MODERADOR (VALIDAÇÃO VIA SUPABASE) -->
+<!-- SCRIPT DE CONTROLE DO MODERADOR E PAINÉIS (VIA SUPABASE) -->
 <script>
 (() => {
   // 1. BOTÃO X (FECHAR MODERAÇÃO)
@@ -457,61 +457,81 @@
     if (areaMod) { areaMod.hidden = false; areaMod.style.display = "flex"; }
   }
 
-  // 5. LOGIN DO MODERADOR VIA SUPABASE (BLOQUEIA SENHA ERRADA)
+  // 5. LOGIN DO MODERADOR VIA SUPABASE
   const supabaseUrl = 'https://uornduywsaxzmeqkwndd.supabase.co';
   const supabaseKey = 'sb_publishable_3plM0Ts2VoxSSN_UgsX3gQ_-WWe3Jk4';
   const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
   document.addEventListener('submit', async function(e) {
     if (e.target && e.target.id === 'formModerador') {
-      e.preventDefault(); // Impede o script.js original de rodar
-      
+      e.preventDefault();
       const senhaInput = document.getElementById('senhaModerador');
       const senha = senhaInput ? senhaInput.value : '';
       const botao = e.target.querySelector('button[type="submit"]');
       
       if (!senha) return;
-
       if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
 
       try {
-        // Consulta a tabela 'moderadores' no Supabase
-        const { data, error } = await supabase
-          .from('moderadores')
-          .select('*')
-          .eq('senha', senha)
-          .limit(1);
-
+        const { data, error } = await supabase.from('moderadores').select('*').eq('senha', senha).limit(1);
         if (error) throw error;
 
         if (data && data.length > 0) {
-          // SENHA CORRETA: Libera o painel
           if (document.getElementById('formModerador')) document.getElementById('formModerador').hidden = true;
           if (document.getElementById('painelPendentes')) document.getElementById('painelPendentes').hidden = false;
           if (document.getElementById('mensagemModerador')) document.getElementById('mensagemModerador').textContent = "Logado com sucesso!";
           if (senhaInput) senhaInput.value = '';
-
-          // Avisa o script.js que o usuário é moderador (para carregar dados)
-          window.dispatchEvent(new CustomEvent('moderadorLogado'));
           
-          // Simula o clique que o script.js faria
           if (typeof carregarPendentes === 'function') carregarPendentes();
           if (typeof carregarHistoricoModeracao === 'function') carregarHistoricoModeracao();
-          
         } else {
-          // SENHA ERRADA: Bloqueia
           alert('Senha incorreta! Tente novamente.');
           if (senhaInput) senhaInput.value = '';
         }
-      } catch (err) {
-        console.error(err);
-        alert("Erro ao conectar com o banco. Verifique o console.");
-      } finally {
-        if (botao) { botao.disabled = false; botao.textContent = "Entrar na moderação"; }
+      } catch (err) { console.error(err); alert("Erro ao conectar."); }
+      finally { if (botao) { botao.disabled = false; botao.textContent = "Entrar na moderação"; } }
+    }
+  }, true);
+
+  // 6. ABRIR CENTRAL DE PERSONALIZAÇÃO
+  document.addEventListener('click', function(e) {
+    if (e.target && (e.target.id === 'btnAbrirPersonalizacao' || e.target.closest('#btnAbrirPersonalizacao'))) {
+      const painel = document.getElementById('painelPersonalizacao');
+      if (painel) {
+        painel.hidden = false;
+        painel.style.display = 'flex';
+        painel.style.visibility = 'visible';
+        painel.style.opacity = '1';
       }
     }
-  }, true); // O 'true' aqui faz ele interceptar ANTES do script.js original!
+  });
+
+  // 7. ABRIR LOGS DE SEGURANÇA
+  document.addEventListener('click', async function(e) {
+    if (e.target && (e.target.id === 'btnVerSeguranca' || e.target.closest('#btnVerSeguranca'))) {
+      const painel = document.getElementById('painelSeguranca');
+      if (painel) {
+        painel.hidden = !painel.hidden;
+        if (!painel.hidden) {
+          const lista = document.getElementById('listaLogs');
+          if (lista) {
+            lista.innerHTML = 'Carregando...';
+            const { data, error } = await supabase.from('logs_seguranca').select('*').order('criado_em', { ascending: false }).limit(20);
+            if (error || !data || data.length === 0) {
+              lista.innerHTML = 'Nenhuma tentativa suspeita.';
+            } else {
+              lista.innerHTML = data.map(log => `<div style="padding:10px; border:1px solid var(--border); margin-bottom:8px; border-radius:6px; font-size:12px;">
+                <strong>${log.acao}</strong><br>
+                <span style="color:var(--text-mute)">${log.detalhes}</span><br>
+                IP: ${log.ip} | ${new Date(log.criado_em).toLocaleString()}
+              </div>`).join('');
+            }
+          }
+        }
+      }
+    }
+  });
 })();
 </script>
 </body>
-  </html>
+                </html>
