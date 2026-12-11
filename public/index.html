@@ -419,6 +419,31 @@
 <script src="script.js"></script>
 <script src="idiomas.js"></script>
 
+<!-- ABERTURA DIRETA DO FORMULÁRIO DE LOGIN -->
+<script>
+(() => {
+  const botao = document.getElementById("btnEntrar");
+  const area = document.getElementById("areaConta");
+  const titulo = document.getElementById("tituloConta");
+  const formulario = document.getElementById("formConta");
+  if (!botao || !area) return;
+
+  botao.addEventListener("click", (evento) => {
+    evento.preventDefault();
+    if (titulo) titulo.textContent = "Entrar";
+    if (formulario) formulario.reset();
+    const mensagem = document.getElementById("mensagemConta");
+    if (mensagem) mensagem.textContent = "";
+    area.hidden = false;
+    area.style.setProperty("display", "flex", "important");
+    area.style.setProperty("visibility", "visible", "important");
+    area.style.setProperty("opacity", "1", "important");
+    area.setAttribute("aria-hidden", "false");
+    area.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+})();
+</script>
+
 <!-- CONTROLE DO TEMA: autenticação e perfil são controlados exclusivamente pelo script.js -->
 <script>
 (() => {
@@ -443,4 +468,4 @@
 </script>
 
 </body>
-        </html>
+                </html>
