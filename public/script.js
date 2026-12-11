@@ -91,7 +91,6 @@ function updateLangButtons() {
   });
 }
 
-// Criação de botões via JS desativada para usar os do HTML
 function criarBotoesIdioma() {}
 
 // ============================================================
@@ -576,18 +575,20 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    // Carrega o usuário local salvo no login via Supabase
     if (window.usuarioAtualLocal) {
-      usuarioAtual = { tipo: "usuario", username: window.usuarioAtualLocal.username, id: window.usuarioAtualLocal.id };
+      usuarioAtual = { 
+        tipo: "usuario", 
+        username: window.usuarioAtualLocal.username, 
+        id: window.usuarioAtualLocal.id,
+        nome_exibicao: window.usuarioAtualLocal.nome_exibicao,
+        foto_perfil: window.usuarioAtualLocal.foto_perfil
+      };
     } else {
-      // Se não tiver ninguém logado no navegador, tenta a API
       const d = await api("/api/eu");
       usuarioAtual = d.usuario || null;
     }
 
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta(); 
-    
-    // ATUALIZA O PERFIL ASSIM QUE CARREGA O USUÁRIO
     atualizarInterfacePerfil();
 
     if (!usuarioAtual) return;
@@ -601,17 +602,16 @@ async function carregarUsuario() {
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
     await carregarResumoMeuPerfil(); await carregarMinhasFigurinhas(); await carregarNotificacoes();
   } catch (e) {
+    console.error("Erro ao carregar usuário:", e);
     usuarioAtual = null;
     atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
   }
 }
 
-// FUNÇÃO CORRIGIDA PARA MOSTRAR O NOME E A LETRA
 function atualizarInterfacePerfil() {
   const user = usuarioAtual || window.usuarioAtualLocal;
   if (!user) return;
 
-  // 1. ATUALIZAR O NOME
   const nomePerfil = $("nomePerfil");
   if (nomePerfil) {
     const nomeFinal = user.nome_exibicao || user.username;
@@ -623,7 +623,6 @@ function atualizarInterfacePerfil() {
     }
   }
 
-  // 2. ATUALIZAR O AVATAR
   const a = $("avatarUsuario");
   if (a) {
     if (user.foto_perfil) {
@@ -1342,7 +1341,6 @@ function inicializarSite() {
   adicionarEstiloBotaoSom(); adicionarLinkTermosUso(); adicionarEstiloPerfilPublico(); criarBotoesIdioma(); applyTranslations();
   atualizarBotaoModerador(); atualizarBotoesConta();
   
-  // Carrega as configurações do Supabase na inicialização
   carregarConfiguracoes();
 
   $("formConta")?.addEventListener("submit", entrarOuCadastrar);
@@ -1360,11 +1358,10 @@ function inicializarSite() {
     carregarHistoricoModeracao(); carregarStatusManutencaoModerador();
   });
 
-  // Eventos da Central de Personalização
   $("btnAbrirPersonalizacao")?.addEventListener("click", () => {
     fecharPainel("moderacao");
     abrirPainel("painelPersonalizacao");
-    carregarConfiguracoes(); // Garante que os campos estejam atualizados
+    carregarConfiguracoes();
   });
   $("fecharPersonalizacao")?.addEventListener("click", () => { fecharPainel("painelPersonalizacao"); abrirPainel("moderacao"); });
   $("btnSalvarPersonalizacao")?.addEventListener("click", salvarConfiguracoes);
@@ -1380,7 +1377,6 @@ function inicializarSite() {
   $("btnNotificacoes")?.addEventListener("click", abrirNotificacoes);
   $("fecharNotificacoes")?.addEventListener("click", () => { fecharPainel("painelNotificacoes"); $("btnNotificacoes")?.setAttribute("aria-expanded", "false"); });
   
-  // CONSERTO DO BOTÃO DE MOSTRAR SENHA DO MODERADOR
   document.body.addEventListener("click", (e) => {
     if (e.target && e.target.id === "mostrarSenhaModerador") {
       alternarVisibilidadeSenha();
@@ -1406,8 +1402,6 @@ function inicializarSite() {
   a?.addEventListener("pointercancel", finalizarArrasto);
   
   criarBotaoMostrarSenhaConta(); atualizarConta(); atualizarVisibilidadeNotificacoes();
-  
-  // ATUALIZA O PERFIL ASSIM QUE A PÁGINA ABRE
   atualizarInterfacePerfil();
 
   atualizarZoom(); atualizarControlesTrecho(); atualizarBotaoReproducaoPrevia(); atualizarBotaoSomPrevia();
