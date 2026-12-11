@@ -13,19 +13,6 @@ const translations = {
     motivoRecusaTitulo: "Motivo da Recusa", motivoRecusaSubtitulo: "Escolha um motivo ou escreva um personalizado.", motivo1: "🎵 Áudio de baixa qualidade", motivo2: "📐 Vídeo fora do formato", motivo3: "🚫 Conteúdo impróprio", motivo4: "⏱️ Vídeo muito longo", motivo5: "📷 Qualidade de imagem baixa", motivo6: "🔁 Figurinha duplicada", motivo7: "©️ Direitos autorais", motivo8: "❓ Não é uma figurinha válida", motivo9: "✏️ Outro motivo", labelDetalheMotivo: "Detalhe extra (opcional)", placeholderDetalheMotivo: "Ex: O áudio está cortado no final", escolhaMotivo: "Escolha um motivo antes de confirmar.", confirmarRecusa: "Confirmar Recusa", recusando: "Recusando...", motivoSelecionadoPrefix: "✅ Motivo selecionado: ",
     figurinha: "Figurinha", carregando: "Carregando...", nenhumaFigurinha: "Nenhuma figurinha.", erro: "Erro", figurinhasCount: "figurinha(s)", aprovada: "aprovada", recusada: "recusada", pendente: "pendente", publicadaNoCanal: "Publicada no canal", motivo: "Motivo", apagar: "Apagar", apagando: "Apagando...", apagarFigurinha: "Apagar esta figurinha?", apagarFigurinhaMod: "Apagar Figurinha", decididoEm: "Decisão", aprovadasPorMim: "Aprovadas por mim", recusadasPorMim: "Recusadas por mim", meuHistorico: "Meu histórico de moderação", nenhumaAguardando: "Nenhuma figurinha aguardando.", aprovar: "Aprovar", rejeitar: "Rejeitar", marcarPublicada: "Marcar como publicada", enviarWhats: "Enviar para meu WhatsApp 🔊", aprovadaAguardando: "Aprovada — aguardando publicação.", adicionando: "Adicionando...", enviado: "Enviado ✓", registrando: "Registrando...", publicada: "Publicada!", adicionei: "Adicionado!", coleLinkPublicacao: "Cole o link da publicação:", linkInvalido: "Link inválido.", nenhumaNotificacao: "Nenhuma notificação.", figPublicada: "Figurinha publicada! 🎉", figAprovada: "Figurinha aprovada!", figRecusada: "Figurinha recusada", suaFigurinha: "Sua figurinha", publicadaNoCanalWA: "Publicada no canal do WhatsApp.", verNoCanal: "Ver no canal", publicadaEm: "Publicada", carregandoLogs: "Carregando...", nenhumaSuspeita: "Nenhuma tentativa suspeita.", banirIP: "Banir IP", banirConta: "Banir Conta", banirPor10Anos: "Banir por 10 anos. Motivo:", banido: "Banido!", idioma: "Idioma",
     figurinhasDisponiveis: "Figurinhas disponíveis", nenhumaFigurinhaEncontrada: "Nenhuma figurinha encontrada", tentePesquisar: "Tente pesquisar por outro nome.", sobreTitulo: "Sobre o site", sobreTexto: "Crie e compartilhe figurinhas com áudio com a comunidade.", atualizacoesTitulo: "📢 Registro de atualizações", atualizacoesSubtitulo: "Acompanhe as novidades e melhorias do site.",
-    
-    // NOVAS CHAVES DE CONVITES
-    btnConvites: "🎟️ Convites",
-    convitesTitulo: "🎟️ Convites",
-    convitesSubtitulo: "Gere um link exclusivo para convidar seus amigos para o site!",
-    seuLinkConvite: "Seu link de convite:",
-    copiarLink: "📋 Copiar Link",
-    gerarNovoConvite: "🔄 Gerar Novo",
-    conviteAviso: "Cada link pode ser usado apenas 1 vez. Compartilhe com sabedoria!",
-    copiadoSucesso: "Link copiado!",
-    gerandoConvite: "Gerando...",
-
-    v140Titulo: "🎟️ Sistema de Convites", v140Item1: "Adicionado sistema de convites exclusivos.", v140Item2: "Gere um link para convidar seus amigos para o site.", v140Item3: "Cada link de convite pode ser usado apenas 1 vez.",
     v130Titulo: "🌎 Suporte a vários idiomas", v130Item1: "Adicionado suporte para Português, Inglês e Espanhol.", v130Item2: "Agora você pode trocar o idioma do site usando os botões no topo da página.", v130Item3: "O idioma escolhido fica salvo no seu navegador.",
     v120Titulo: "🚀 Novidades e melhorias", v120Item1: "Adicionado modo claro e escuro.", v120Item2: "Melhorias na navegação.", v120Item3: "Ajustes na experiência do usuário.", versaoAnterior: "Versão anterior", v110Titulo: "✨ Melhorias gerais", v110Item1: "Melhorias na reprodução de áudio.", v110Item2: "Ajustes no visual do site.", primeiraVersao: "Primeira versão", v100Titulo: "🎉 Lançamento oficial", v100Item1: "Primeiro lançamento do site.", v100Item2: "Sistema de figurinhas com áudio.", rodapeCopyright: "© 2026 Figurinhas com áudio"
   },
@@ -38,10 +25,6 @@ const translations = {
     motivoRecusaTitulo: "Rejection Reason", motivoRecusaSubtitulo: "Choose a reason or write a custom one.", motivo1: "🎵 Low audio quality", motivo2: "📐 Video out of format", motivo3: "🚫 Inappropriate content", motivo4: "⏱️ Video too long", motivo5: "📷 Low image quality", motivo6: "🔁 Duplicated sticker", motivo7: "©️ Copyright", motivo8: "❓ Not a valid sticker", motivo9: "✏️ Other reason", labelDetalheMotivo: "Extra detail (optional)", placeholderDetalheMotivo: "Ex: The audio is cut at the end", escolhaMotivo: "Choose a reason before confirming.", confirmarRecusa: "Confirm Rejection", recusando: "Rejecting...", motivoSelecionadoPrefix: "✅ Selected reason: ",
     figurinha: "Sticker", carregando: "Loading...", nenhumaFigurinha: "No stickers.", erro: "Error", figurinhasCount: "sticker(s)", aprovada: "approved", recusada: "rejected", pendente: "pending", publicadaNoCanal: "Posted on channel", motivo: "Reason", apagar: "Delete", apagando: "Deleting...", apagarFigurinha: "Delete this sticker?", apagarFigurinhaMod: "Delete Sticker", decididoEm: "Decision", aprovadasPorMim: "Approved by me", recusadasPorMim: "Rejected by me", meuHistorico: "My moderation history", nenhumaAguardando: "No stickers waiting.", aprovar: "Approve", rejeitar: "Reject", marcarPublicada: "Mark as posted", enviarWhats: "Send to my WhatsApp 🔊", aprovadaAguardando: "Approved — waiting for posting.", adicionando: "Adding...", enviado: "Sent ✓", registrando: "Registering...", publicada: "Posted!", adicionei: "Added!", coleLinkPublicacao: "Paste the post link:", linkInvalido: "Invalid link.", nenhumaNotificacao: "No notifications.", figPublicada: "Sticker posted! 🎉", figAprovada: "Sticker approved!", figRecusada: "Sticker rejected", suaFigurinha: "Your sticker", publicadaNoCanalWA: "Posted on the WhatsApp channel.", verNoCanal: "View on channel", publicadaEm: "Posted", carregandoLogs: "Loading...", nenhumaSuspeita: "No suspicious attempts.", banirIP: "Ban IP", banirConta: "Ban Account", banirPor10Anos: "Ban for 10 years. Reason:", banido: "Banned!", idioma: "Language",
     figurinhasDisponiveis: "Available stickers", nenhumaFigurinhaEncontrada: "No stickers found", tentePesquisar: "Try searching for another name.", sobreTitulo: "About the site", sobreTexto: "Create and share stickers with audio with the community.", atualizacoesTitulo: "📢 Update log", atualizacoesSubtitulo: "Follow the news and improvements of the site.",
-    
-    btnConvites: "🎟️ Invites", convitesTitulo: "🎟️ Invites", convitesSubtitulo: "Generate an exclusive link to invite your friends to the site!", seuLinkConvite: "Your invite link:", copiarLink: "📋 Copy Link", gerarNovoConvite: "🔄 Generate New", conviteAviso: "Each link can be used only once. Share wisely!", copiadoSucesso: "Link copied!", gerandoConvite: "Generating...",
-
-    v140Titulo: "🎟️ Invite System", v140Item1: "Added exclusive invite system.", v140Item2: "Generate a link to invite your friends to the site.", v140Item3: "Each invite link can be used only once.",
     v130Titulo: "🌎 Multi-language support", v130Item1: "Added support for Portuguese, English, and Spanish.", v130Item2: "You can now change the site's language using the buttons at the top of the page.", v130Item3: "Your chosen language is saved in your browser.",
     v120Titulo: "🚀 News and improvements", v120Item1: "Added light and dark mode.", v120Item2: "Navigation improvements.", v120Item3: "User experience adjustments.", versaoAnterior: "Previous version", v110Titulo: "✨ General improvements", v110Item1: "Audio playback improvements.", v110Item2: "Site visual adjustments.", primeiraVersao: "First version", v100Titulo: "🎉 Official launch", v100Item1: "First site release.", v100Item2: "Sticker system with audio.", rodapeCopyright: "© 2026 Stickers with audio"
   },
@@ -54,10 +37,6 @@ const translations = {
     motivoRecusaTitulo: "Motivo del Rechazo", motivoRecusaSubtitulo: "Elige un motivo o escribe uno personalizado.", motivo1: "🎵 Audio de baja calidad", motivo2: "📐 Video fuera de formato", motivo3: "🚫 Contenido inapropiado", motivo4: "⏱️ Video demasiado largo", motivo5: "📷 Calidad de imagen baja", motivo6: "🔁 Figurita duplicada", motivo7: "©️ Derechos de autor", motivo8: "❓ No es una figurita válida", motivo9: "✏️ Otro motivo", labelDetalheMotivo: "Detalle adicional (opcional)", placeholderDetalheMotivo: "Ej: El audio está cortado al final", escolhaMotivo: "Elige un motivo antes de confirmar.", confirmarRecusa: "Confirmar Rechazo", recusando: "Rechazando...", motivoSelecionadoPrefix: "✅ Motivo seleccionado: ",
     figurinha: "Figurita", carregando: "Cargando...", nenhumaFigurinha: "Ninguna figurita.", erro: "Error", figurinhasCount: "figurita(s)", aprovada: "aprobada", recusada: "rechazada", pendente: "pendiente", publicadaNoCanal: "Publicada en el canal", motivo: "Motivo", apagar: "Borrar", apagando: "Borrando...", apagarFigurinha: "¿Borrar esta figurita?", apagarFigurinhaMod: "Borrar Figurita", decididoEm: "Decisión", aprovadasPorMim: "Aprobadas por mí", recusadasPorMim: "Rechazadas por mí", meuHistorico: "Mi historial de moderación", nenhumaAguardando: "Ninguna figurita esperando.", aprovar: "Aprobar", rejeitar: "Rechazar", marcarPublicada: "Marcar como publicada", enviarWhats: "Enviar a mi WhatsApp 🔊", aprovadaAguardando: "Aprobada — esperando publicación.", adicionando: "Añadiendo...", enviado: "Enviado ✓", registrando: "Registrando...", publicada: "¡Publicada!", adicionei: "¡Añadido!", coleLinkPublicacao: "Pega el enlace de la publicación:", linkInvalido: "Enlace inválido.", nenhumaNotificacao: "Ninguna notificación.", figPublicada: "¡Figurita publicada! 🎉", figAprovada: "¡Figurita aprobada!", figRecusada: "Figurita rechazada", suaFigurinha: "Tu figurita", publicadaNoCanalWA: "Publicada en el canal de WhatsApp.", verNoCanal: "Ver en el canal", publicadaEm: "Publicada", carregandoLogs: "Cargando...", nenhumaSuspeita: "Ningún intento sospechoso.", banirIP: "Banear IP", banirConta: "Banear Cuenta", banirPor10Anos: "Banear por 10 años. Motivo:", banido: "¡Baneado!", idioma: "Idioma",
     figurinhasDisponiveis: "Figuritas disponibles", nenhumaFigurinhaEncontrada: "Ninguna figurita encontrada", tentePesquisar: "Intenta buscar otro nombre.", sobreTitulo: "Acerca del sitio", sobreTexto: "Crea y comparte figuritas con audio con la comunidad.", atualizacoesTitulo: "📢 Registro de actualizaciones", atualizacoesSubtitulo: "Sigue las novedades y mejoras del sitio.",
-    
-    btnConvites: "🎟️ Invitaciones", convitesTitulo: "🎟️ Invitaciones", convitesSubtitulo: "¡Genera un enlace exclusivo para invitar a tus amigos al sitio!", seuLinkConvite: "Tu enlace de invitación:", copiarLink: "📋 Copiar Enlace", gerarNovoConvite: "🔄 Generar Nuevo", conviteAviso: "Cada enlace se puede usar solo 1 vez. ¡Comparte con sabiduría!", copiadoSucesso: "¡Enlace copiado!", gerandoConvite: "Generando...",
-
-    v140Titulo: "🎟️ Sistema de Invitaciones", v140Item1: "Añadido sistema de invitaciones exclusivas.", v140Item2: "Genera un enlace para invitar a tus amigos al sitio.", v140Item3: "Cada enlace de invitación se puede usar solo 1 vez.",
     v130Titulo: "🌎 Soporte para varios idiomas", v130Item1: "Añadido soporte para Portugués, Inglés y Español.", v130Item2: "Ahora puedes cambiar el idioma del sitio usando los botones en la parte superior de la página.", v130Item3: "El idioma elegido se guarda en tu navegador.",
     v120Titulo: "🚀 Novedades y mejoras", v120Item1: "Añadido modo claro y oscuro.", v120Item2: "Mejoras en la navegación.", v120Item3: "Ajustes en la experiencia del usuario.", versaoAnterior: "Versión anterior", v110Titulo: "✨ Mejoras generales", v110Item1: "Mejoras en la reproducción de audio.", v110Item2: "Ajustes visuales del sitio.", primeiraVersao: "Primera versión", v100Titulo: "🎉 Lanzamiento oficial", v100Item1: "Primer lanzamiento del sitio.", v100Item2: "Sistema de figuritas con audio.", rodapeCopyright: "© 2026 Figuritas con audio"
   }
@@ -156,62 +135,6 @@ window.obterSomPreviaAtivado = () => somPreviaAtivado;
 let notificacoesCarregadas = [];
 let fotoBase64Temp = null;
 let modoManutencaoAtivo = false;
-
-// ---------- SISTEMA DE CONVITES ----------
-
-function gerarCodigoConvite() {
-  // Gera um código aleatório de 8 caracteres
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let code = '';
-  for (let i = 0; i < 8; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return code;
-}
-
-async function gerarConvite() {
-  const inputLink = $("inputLinkConvite");
-  const btn = $("btnGerarNovoConvite");
-  if (!inputLink) return;
-  
-  if (btn) { btn.disabled = true; btn.textContent = t("gerandoConvite"); }
-  
-  try {
-    // Em um sistema real, aqui você faria uma chamada para o backend
-    // para salvar o código gerado no banco de dados.
-    // Exemplo: await api("/api/convites/gerar", { method: "POST" });
-    
-    const codigo = gerarCodigoConvite();
-    const urlBase = window.location.origin;
-    inputLink.value = `${urlBase}/?convite=${codigo}`;
-    
-    // Salva no localStorage para persistir no navegador do usuário (temporário)
-    localStorage.setItem("ultimoConvite", inputLink.value);
-    
-  } catch (e) {
-    alert(t("erro") + ": " + e.message);
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = t("gerarNovoConvite"); }
-  }
-}
-
-function copiarConvite() {
-  const input = $("inputLinkConvite");
-  if (!input || !input.value) return;
-  
-  input.select();
-  input.setSelectionRange(0, 99999);
-  
-  try {
-    navigator.clipboard.writeText(input.value).then(() => {
-      alert(t("copiadoSucesso"));
-    });
-  } catch (e) {
-    // Fallback para navegadores antigos
-    document.execCommand("copy");
-    alert(t("copiadoSucesso"));
-  }
-}
 
 // ---------- TERMOS ----------
 
@@ -369,7 +292,7 @@ function criarAreaPerfilPublico() {
 async function abrirPerfilPublico(username) {
   const area = criarAreaPerfilPublico();
   if (!area) return;
-  fecharPainel("areaConta"); fecharPainel("perfil"); fecharPainel("criar"); fecharPainel("moderacao"); fecharPainel("editarPerfil"); fecharPainel("painelConvites");
+  fecharPainel("areaConta"); fecharPainel("perfil"); fecharPainel("criar"); fecharPainel("moderacao"); fecharPainel("editarPerfil");
   area.hidden = false; area.replaceChildren();
   const topo = document.createElement("div"); topo.className = "perfil-publico-topo";
   const titulo = document.createElement("h2"); titulo.textContent = formatarNomeUsuario(username);
@@ -1373,32 +1296,18 @@ function inicializarSite() {
   
   $("btnEntrar")?.addEventListener("click", () => {
     modoConta = "login"; atualizarConta();
-    fecharPainel("moderacao"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); fecharPainel("painelConvites"); abrirPainel("areaConta");
+    fecharPainel("moderacao"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); abrirPainel("areaConta");
   });
   
   $("btnModerador")?.addEventListener("click", () => {
     if (usuarioAtual?.tipo !== "moderador") return;
-    fecharPainel("areaConta"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); fecharPainel("painelConvites"); abrirPainel("moderacao");
+    fecharPainel("areaConta"); fecharPainel("criar"); fecharPainel("perfil"); fecharPainel("editarPerfil"); abrirPainel("moderacao");
     carregarHistoricoModeracao(); carregarStatusManutencaoModerador();
   });
   
   $("linkPerfil")?.addEventListener("click", (e) => { e.preventDefault(); abrirPainel("perfil"); carregarMinhasFigurinhas(); });
   $("criarFigurinha")?.addEventListener("click", () => { fecharPainel("perfil"); abrirPainel("criar"); });
   
-  // Eventos do painel de convites
-  $("btnConvites")?.addEventListener("click", () => { 
-    fecharPainel("perfil"); 
-    abrirPainel("painelConvites"); 
-    
-    const saved = localStorage.getItem("ultimoConvite");
-    if (saved && $("inputLinkConvite")) $("inputLinkConvite").value = saved;
-    else if ($("inputLinkConvite")) gerarConvite();
-  });
-  
-  $("fecharConvites")?.addEventListener("click", () => { fecharPainel("painelConvites"); abrirPainel("perfil"); });
-  $("btnCopiarConvite")?.addEventListener("click", copiarConvite);
-  $("btnGerarNovoConvite")?.addEventListener("click", gerarConvite);
-
   $("sairConta")?.addEventListener("click", sair);
   $("sairModerador")?.addEventListener("click", sair);
   $("fecharConta")?.addEventListener("click", () => { fecharPainel("areaConta"); });
