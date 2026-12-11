@@ -506,26 +506,34 @@ app.post("/api/logout", (req, res) => { limparCookie(res); res.json({ mensagem: 
 // ---------- USUÁRIO LOGADO ----------
 
 app.get("/api/eu", autenticar, async (req, res) => {
-  if (req.usuario.tipo !== "usuario") return res.json({ usuario: req.usuario });
   try {
-    // Sempre busca o perfil atual no banco; o username do cookie pode estar desatualizado.
+    if (req.usuario.tipo !== "usuario") {
+      return res.json({ usuario: req.usuario });
+    }
+
     const { data, error } = await supabase
       .from("profiles")
       .select("id, username, nome_exibicao, foto_perfil, created_at")
       .eq("id", req.usuario.id)
       .single();
-    if (error) throw error;
-    res.json({ usuario: {
-      id: data.id,
-      username: data.username,
-      tipo: "usuario",
-      nome_exibicao: data.nome_exibicao || null,
-      foto_perfil: data.foto_perfil || null,
-      created_at: data.created_at || null
-    }});
-  } catch (erro) {
-    console.error("Erro ao carregar perfil do usuário:", erro);
-    res.status(500).json({ erro: "Não foi possível carregar seu perfil." });
+
+    if (error || !data) {
+      return res.status(404).json({ erro: "Perfil não encontrado." });
+    }
+
+    res.json({
+      usuario: {
+        id: data.id,
+        username: data.username,
+        nome_exibicao: data.nome_exibicao,
+        foto_perfil: data.foto_perfil,
+        created_at: data.created_at,
+        tipo: req.usuario.tipo
+      }
+    });
+  } catch (error) {
+    console.error("Erro ao carregar perfil:", error);
+    res.status(500).json({ erro: "Erro ao carregar perfil." });
   }
 });
 
