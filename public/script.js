@@ -1,3 +1,4 @@
+// CORRECAO_PERFIL_NICOLAS_V2_20261211
 const $ = (id) => document.getElementById(id);
 
 // ============================================================
@@ -580,12 +581,14 @@ function criarBotaoMostrarSenhaConta() {
 }
 
 async function carregarUsuario() {
-  let d;
+  let resposta;
+
+  // Primeiro confirma a sessão. Erros ao carregar figurinhas/notificações
+  // não podem apagar uma sessão válida.
   try {
-    // A autenticação é verificada separadamente das demais chamadas.
-    d = await api("/api/eu", { cache: "no-store" });
-  } catch (e) {
-    console.error("Erro ao verificar a sessão (/api/eu):", e);
+    resposta = await api("/api/eu", { cache: "no-store" });
+  } catch (erro) {
+    console.error("Erro ao verificar a sessão (/api/eu):", erro);
     usuarioAtual = null;
     window.usuarioAtualLocal = null;
     atualizarBotaoModerador();
@@ -594,7 +597,7 @@ async function carregarUsuario() {
     return;
   }
 
-  const recebido = d?.usuario || null;
+  const recebido = resposta?.usuario || null;
   if (recebido) {
     const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
     usuarioAtual = {
@@ -613,30 +616,25 @@ async function carregarUsuario() {
 
   if (!usuarioAtual) return;
 
-  // Falhas ao carregar conteúdo secundário não encerram a sessão.
+  // As tarefas secundárias são independentes da autenticação.
   if (usuarioAtual.tipo === "moderador") {
     if ($("formModerador")) $("formModerador").hidden = true;
     if ($("painelPendentes")) $("painelPendentes").hidden = false;
     abrirPainel("moderacao");
-    try { await carregarPendentes(); } catch (e) {
-      console.error("Erro ao carregar pendências:", e);
-    }
-    try { await carregarHistoricoModeracao(); } catch (e) {
-      console.error("Erro ao carregar histórico:", e);
-    }
+    try { await carregarPendentes(); }
+    catch (erro) { console.error("Erro ao carregar pendências:", erro); }
+    try { await carregarHistoricoModeracao(); }
+    catch (erro) { console.error("Erro ao carregar histórico:", erro); }
     return;
   }
 
   if ($("linkPerfil")) $("linkPerfil").hidden = false;
-  try { await carregarResumoMeuPerfil(); } catch (e) {
-    console.error("Erro ao carregar resumo do perfil:", e);
-  }
-  try { await carregarMinhasFigurinhas(); } catch (e) {
-    console.error("Erro ao carregar figurinhas do usuário:", e);
-  }
-  try { await carregarNotificacoes(); } catch (e) {
-    console.error("Erro ao carregar notificações:", e);
-  }
+  try { await carregarResumoMeuPerfil(); }
+  catch (erro) { console.error("Erro ao carregar resumo do perfil:", erro); }
+  try { await carregarMinhasFigurinhas(); }
+  catch (erro) { console.error("Erro ao carregar figurinhas:", erro); }
+  try { await carregarNotificacoes(); }
+  catch (erro) { console.error("Erro ao carregar notificações:", erro); }
 }
 
 function atualizarInterfacePerfil() {
@@ -670,35 +668,38 @@ function atualizarInterfacePerfil() {
 }
 
 $("btnEditarPerfil")?.addEventListener("click", async () => {
-  // Se a sessão ainda não foi carregada, tenta consultá-la novamente.
-  if (!usuarioAtual) await carregarUsuario();
-
+  // Se a página ainda não terminou de recuperar a sessão, consulta a API agora.
   if (!usuarioAtual) {
-    alert("Não foi possível confirmar sua sessão. Atualize a página e tente novamente.");
+    await carregarUsuario();
+  }
+
+  if (!usuarioAtual || usuarioAtual.tipo !== "usuario") {
+    alert("Não foi possível confirmar sua conta. Atualize a página e tente novamente.");
     return;
   }
 
   const campoNome = $("nomeExibicao");
   const campoUsername = $("usernameExibicao");
-  const ae = $("avatarEditar");
-  if (!campoNome || !campoUsername || !ae) {
-    console.error("Formulário de edição de perfil incompleto no HTML.");
-    alert("Não foi possível abrir a edição do perfil. Recarregue a página.");
+  const avatarEditar = $("avatarEditar");
+
+  if (!campoNome || !campoUsername || !avatarEditar) {
+    console.error("Não encontrei os campos do formulário de edição no HTML.");
+    alert("O formulário de edição não foi encontrado. Confira se o index.html publicado é o correto.");
     return;
   }
 
   campoNome.value = usuarioAtual.nome_exibicao || usuarioAtual.nome || "";
-  campoUsername.value = usuarioAtual.username || "";
-  const n = String(usuarioAtual.username || "").replace(/^@/, "").trim();
+  campoUsername.value = String(usuarioAtual.username || "").replace(/^@/, "");
 
+  const username = String(usuarioAtual.username || "").replace(/^@/, "").trim();
   if (usuarioAtual.foto_perfil) {
-    ae.style.backgroundImage = `url(${usuarioAtual.foto_perfil})`;
-    ae.style.backgroundSize = "cover";
-    ae.style.backgroundPosition = "center";
-    ae.textContent = "";
+    avatarEditar.style.backgroundImage = `url("${usuarioAtual.foto_perfil}")`;
+    avatarEditar.style.backgroundSize = "cover";
+    avatarEditar.style.backgroundPosition = "center";
+    avatarEditar.textContent = "";
   } else {
-    ae.style.backgroundImage = "none";
-    ae.textContent = n ? n.charAt(0).toUpperCase() : "?";
+    avatarEditar.style.backgroundImage = "none";
+    avatarEditar.textContent = username ? username.charAt(0).toUpperCase() : "N";
   }
 
   fotoBase64Temp = null;
