@@ -435,6 +435,45 @@
     if (p) { p.hidden = true; p.style.display = 'none'; }
   }
 
+  // Abre a tela de senha do moderador pelo botão ou por ?acesso=moderador.
+  function abrirTelaSenhaModerador() {
+    const painel = document.getElementById("moderacao");
+    const formulario = document.getElementById("formModerador");
+    const pendentes = document.getElementById("painelPendentes");
+    const campoSenha = document.getElementById("senhaModerador");
+
+    if (!painel || !formulario || !campoSenha) {
+      console.error("Área do moderador: elementos do formulário não encontrados.");
+      return;
+    }
+
+    esconderPainel("areaConta");
+    esconderPainel("perfil");
+    esconderPainel("editarPerfil");
+    esconderPainel("criar");
+
+    formulario.hidden = false;
+    formulario.style.display = "block";
+    if (pendentes) pendentes.hidden = true;
+
+    const mensagem = document.getElementById("mensagemModerador");
+    if (mensagem) mensagem.textContent = "";
+
+    mostrarPainel("moderacao");
+    window.setTimeout(() => campoSenha.focus(), 100);
+  }
+
+  document.addEventListener("click", function(e) {
+    if (e.target && (e.target.id === "btnSouModerador" || e.target.closest("#btnSouModerador"))) {
+      abrirTelaSenhaModerador();
+    }
+  });
+
+  // O parâmetro da URL abre a tela, mas nunca contém nem revela a senha.
+  if (new URLSearchParams(window.location.search).get("acesso") === "moderador") {
+    abrirTelaSenhaModerador();
+  }
+
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'btnEntrar' || e.target.closest('#btnEntrar'))) {
       mostrarPainel('areaConta');
@@ -602,4 +641,4 @@
 </script>
 
 </body>
-            </html>
+        </html>
