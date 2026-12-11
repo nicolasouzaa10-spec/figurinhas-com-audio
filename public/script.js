@@ -261,16 +261,18 @@ $("btnVerificarManutencao")?.addEventListener("click", async () => {
   if (!modoManutencaoAtivo) location.reload();
 });
 
-$("btnSouModerador")?.addEventListener("click", async () => {
-  const senha = prompt(t("digiteSenhaModerador"));
-  if (!senha) return;
-  try {
-    await api("/api/moderador/login", { method: "POST", body: { password: senha } });
-    const d = await api("/api/eu");
-    if (d.usuario?.tipo === "moderador") {
-      usuarioAtual = d.usuario; await verificarManutencao(); location.reload();
-    } else { alert(t("senhaIncorreta")); }
-  } catch (e) { alert(t("senhaIncorreta")); }
+$("btnSouModerador")?.addEventListener("click", () => {
+  fecharPainel("areaConta");
+  fecharPainel("perfil");
+  fecharPainel("criar");
+  abrirPainel("moderacao");
+
+  const form = $("formModerador");
+  const pendentes = $("painelPendentes");
+  if (form) form.hidden = false;
+  if (pendentes) pendentes.hidden = true;
+
+  $("senhaModerador")?.focus();
 });
 
 function formatarNomeUsuario(u) {
@@ -575,44 +577,41 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    usuarioAtual = null;
+    // Sempre tenta primeiro buscar o perfil atualizado no servidor/Supabase.
+    // O objeto local só é usado como alternativa se a API não estiver disponível.
+    try {
+      const d = await api("/api/eu", { cache: "no-store" });
+      usuarioAtual = d.usuario || null;
+    } catch (erroApi) {
+      console.warn("Não foi possível carregar /api/eu; tentando dados locais:", erroApi);
+      const local = window.usuarioAtualLocal;
+      usuarioAtual = local ? {
+        tipo: "usuario",
+        username: local.username,
+        id: local.id,
+        nome: local.nome,
+        nome_exibicao: local.nome_exibicao,
+        foto_perfil: local.foto_perfil
+      } : null;
+    }
 
-    // Busca sempre os dados atuais no servidor
-    const d = await api("/api/eu", {
-      cache: "no-store"
-    });
-
-    usuarioAtual = d.usuario || null;
-
-    // Atualiza o perfil com os dados recebidos
-    atualizarBotaoModerador();
-    atualizarVisibilidadeNotificacoes();
-    atualizarBotoesConta();
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
     atualizarInterfacePerfil();
 
     if (!usuarioAtual) return;
-
     if (usuarioAtual.tipo === "moderador") {
       if ($("formModerador")) $("formModerador").hidden = true;
       if ($("painelPendentes")) $("painelPendentes").hidden = false;
       abrirPainel("moderacao");
-      await carregarPendentes();
-      await carregarHistoricoModeracao();
+      await carregarPendentes(); await carregarHistoricoModeracao();
       return;
     }
-
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
-
-    await carregarResumoMeuPerfil();
-    await carregarMinhasFigurinhas();
-    await carregarNotificacoes();
-
+    await carregarResumoMeuPerfil(); await carregarMinhasFigurinhas(); await carregarNotificacoes();
   } catch (e) {
     console.error("Erro ao carregar usuário:", e);
     usuarioAtual = null;
-    atualizarBotaoModerador();
-    atualizarVisibilidadeNotificacoes();
-    atualizarBotoesConta();
+    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
   }
 }
 
@@ -696,6 +695,52 @@ async function entrarOuCadastrar(e) {
 
 async function loginModerador(e) {
   e.preventDefault();
+
+  const campo = $("senhaModerador");
+  const botao = $("enviarSenhaModerador") || $("entrarModerador");
+  const senha = campo?.value || "";
+
+  if (!senha.trim()) {
+    alert(t("digiteSenha"));
+    campo?.focus();
+    return;
+  }
+
+  if (botao) botao.disabled = true;
+
+  try {
+    await api("/api/moderador/login", {
+      method: "POST",
+      body: { password: senha }
+    });
+
+    const d = await api("/api/eu", { cache: "no-store" });
+
+    if (d.usuario?.tipo !== "moderador") {
+      throw new Error(t("sessaoInvalida"));
+    }
+
+    usuarioAtual = d.usuario;
+    if (campo) campo.value = "";
+
+    atualizarBotaoModerador();
+    atualizarBotoesConta();
+
+    if ($("formModerador")) $("formModerador").hidden = true;
+    if ($("painelPendentes")) $("painelPendentes").hidden = false;
+
+    abrirPainel("moderacao");
+    await carregarPendentes();
+    await carregarHistoricoModeracao();
+    await carregarStatusManutencaoModerador();
+    await verificarManutencao();
+  } catch (erro) {
+    console.error("Erro no login do moderador:", erro);
+    alert(erro.message || t("senhaIncorreta"));
+    campo?.focus();
+  } finally {
+    if (botao) botao.disabled = false;
+  }
 }
 
 async function sair() {
@@ -1414,9 +1459,32 @@ function inicializarSite() {
   atualizarInterfacePerfil();
 
   atualizarZoom(); atualizarControlesTrecho(); atualizarBotaoReproducaoPrevia(); atualizarBotaoSomPrevia();
-  const p = new URLSearchParams(window.location.search).get("perfil");
+  const params = new URLSearchParams(window.location.search);
+  const p = params.get("perfil");
   if (p) abrirPerfilPublico(p);
-  carregarUsuario().then(async () => { await verificarManutencao(); await carregarStatusManutencaoModerador(); });
+
+  // O link ?acesso=moderador abre o formulário de senha.
+  if (params.get("acesso") === "moderador" && usuarioAtual?.tipo !== "moderador") {
+    fecharPainel("areaConta");
+    fecharPainel("perfil");
+    fecharPainel("criar");
+    abrirPainel("moderacao");
+    if ($("formModerador")) $("formModerador").hidden = false;
+    if ($("painelPendentes")) $("painelPendentes").hidden = true;
+    $("senhaModerador")?.focus();
+  }
+
+  carregarUsuario().then(async () => {
+    if (usuarioAtual?.tipo === "moderador") {
+      if ($("formModerador")) $("formModerador").hidden = true;
+      if ($("painelPendentes")) $("painelPendentes").hidden = false;
+      abrirPainel("moderacao");
+      await carregarPendentes();
+      await carregarHistoricoModeracao();
+      await carregarStatusManutencaoModerador();
+    }
+    await verificarManutencao();
+  });
   carregarFigurinhas();
   setInterval(verificarManutencao, 30000);
 }
