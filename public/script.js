@@ -1,164 +1,4 @@
-// CORRECAO DIRETA DO PERFIL - 11/12/2026
-// Esta rotina consulta /api/eu diretamente, sem depender da variável usuarioAtual.
-(() => {
-  async function buscarUsuarioDoServidor() {
-    const resposta = await fetch("/api/eu", {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store",
-      headers: { "Accept": "application/json" }
-    });
-
-    if (!resposta.ok) {
-      throw new Error("A API /api/eu respondeu HTTP " + resposta.status);
-    }
-
-    const dados = await resposta.json();
-    if (!dados || !dados.usuario) {
-      throw new Error("A API não retornou um usuário autenticado.");
-    }
-    return dados.usuario;
-  }
-
-  function atualizarCabecalhoPerfil(usuario) {
-    const nome = String(
-      usuario.nome_exibicao || usuario.username || usuario.nome || ""
-    ).replace(/^@/, "").trim();
-
-    const titulo = document.getElementById("nomePerfil");
-    if (titulo && nome) {
-      titulo.textContent = "@" + nome.charAt(0).toUpperCase() + nome.slice(1);
-    }
-
-    const avatar = document.getElementById("avatarUsuario");
-    if (avatar) {
-      if (usuario.foto_perfil) {
-        avatar.style.backgroundImage = 'url("' + usuario.foto_perfil + '")';
-        avatar.style.backgroundSize = "cover";
-        avatar.style.backgroundPosition = "center";
-        avatar.textContent = "";
-      } else {
-        avatar.style.backgroundImage = "none";
-        avatar.textContent = nome ? nome.charAt(0).toUpperCase() : "?";
-      }
-    }
-
-    const entrar = document.getElementById("btnEntrar");
-    if (entrar) entrar.style.setProperty("display", "none", "important");
-  }
-
-  function mostrarPainelEdicao(usuario) {
-    const nome = document.getElementById("nomeExibicao");
-    const username = document.getElementById("usernameExibicao");
-    const avatar = document.getElementById("avatarEditar");
-    const painel = document.getElementById("editarPerfil");
-    const perfil = document.getElementById("perfil");
-
-    if (!nome || !username || !avatar || !painel) {
-      alert("O formulário de edição não foi encontrado no HTML publicado.");
-      return;
-    }
-
-    nome.value = usuario.nome_exibicao || usuario.nome || "";
-    username.value = String(usuario.username || "").replace(/^@/, "");
-
-    const inicial = String(usuario.username || usuario.nome_exibicao || "N")
-      .replace(/^@/, "").trim();
-
-    if (usuario.foto_perfil) {
-      avatar.style.backgroundImage = 'url("' + usuario.foto_perfil + '")';
-      avatar.style.backgroundSize = "cover";
-      avatar.style.backgroundPosition = "center";
-      avatar.textContent = "";
-    } else {
-      avatar.style.backgroundImage = "none";
-      avatar.textContent = inicial ? inicial.charAt(0).toUpperCase() : "N";
-    }
-
-    if (perfil) {
-      perfil.hidden = true;
-      perfil.setAttribute("aria-hidden", "true");
-      perfil.style.removeProperty("display");
-      perfil.style.removeProperty("visibility");
-      perfil.style.removeProperty("opacity");
-    }
-
-    painel.hidden = false;
-    painel.style.setProperty("display", "flex", "important");
-    painel.style.setProperty("visibility", "visible", "important");
-    painel.style.setProperty("opacity", "1", "important");
-    painel.setAttribute("aria-hidden", "false");
-    painel.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
-  async function atualizarPerfilNaTela() {
-    try {
-      const usuario = await buscarUsuarioDoServidor();
-      if (usuario.tipo === "usuario") atualizarCabecalhoPerfil(usuario);
-    } catch (erro) {
-      console.warn("Não foi possível atualizar o perfil pela API:", erro);
-    }
-  }
-
-  // Captura o clique antes dos outros handlers antigos do botão.
-  document.addEventListener("click", async (evento) => {
-    const alvo = evento.target instanceof Element
-      ? evento.target.closest("#btnEditarPerfil")
-      : null;
-
-    if (alvo) {
-      evento.preventDefault();
-      evento.stopPropagation();
-      evento.stopImmediatePropagation();
-
-      try {
-        const usuario = await buscarUsuarioDoServidor();
-        if (usuario.tipo !== "usuario") {
-          alert("A API não identificou esta sessão como uma conta de usuário.");
-          return;
-        }
-        atualizarCabecalhoPerfil(usuario);
-        mostrarPainelEdicao(usuario);
-      } catch (erro) {
-        console.error("Erro ao abrir edição do perfil:", erro);
-        alert("Não consegui carregar sua conta: " + erro.message);
-      }
-      return;
-    }
-
-    const fechar = evento.target instanceof Element
-      ? evento.target.closest("#fecharEditarPerfil, #cancelarEditarPerfil")
-      : null;
-
-    if (fechar) {
-      evento.preventDefault();
-      const painel = document.getElementById("editarPerfil");
-      const perfil = document.getElementById("perfil");
-      if (painel) {
-        painel.hidden = true;
-        painel.removeAttribute("aria-hidden");
-        painel.style.removeProperty("display");
-        painel.style.removeProperty("visibility");
-        painel.style.removeProperty("opacity");
-      }
-      if (perfil) {
-        perfil.hidden = false;
-        perfil.style.setProperty("display", "block", "important");
-        perfil.removeAttribute("aria-hidden");
-      }
-    }
-  }, true);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", atualizarPerfilNaTela, { once: true });
-  } else {
-    atualizarPerfilNaTela();
-  }
-
-  window.addEventListener("pageshow", atualizarPerfilNaTela);
-})();
-
-// CORRECAO_PERFIL_NICOLAS_V2_20261211
+// Script corrigido: aceita a resposta direta da API e mantém o evento original do botão de perfil.
 const $ = (id) => document.getElementById(id);
 
 // ============================================================
@@ -757,7 +597,8 @@ async function carregarUsuario() {
     return;
   }
 
-  const recebido = resposta?.usuario || null;
+  // A API /api/eu pode retornar { usuario: {...} } ou os dados do usuário diretamente.
+  const recebido = resposta?.usuario || (resposta?.tipo ? resposta : null);
   if (recebido) {
     const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
     usuarioAtual = {
@@ -1783,4 +1624,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+      }
