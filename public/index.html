@@ -417,13 +417,15 @@
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
-
-<!-- NOVO ARQUIVO DE IDIOMAS -->
 <script src="idiomas.js"></script>
 
-<!-- SCRIPT DE CONTROLE (MODERADOR E LOGIN DO USUÁRIO) -->
+<!-- SCRIPT DE CONTROLE UNIFICADO -->
 <script>
 (() => {
+  const supabaseUrl = 'https://uornduywsaxzmeqkwndd.supabase.co';
+  const supabaseKey = 'sb_publishable_3plM0Ts2VoxSSN_UgsX3gQ_-WWe3Jk4';
+  const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
   function mostrarPainel(id) {
     const p = document.getElementById(id);
     if (p) { p.hidden = false; p.style.display = 'flex'; p.style.visibility = 'visible'; p.style.opacity = '1'; }
@@ -433,7 +435,6 @@
     if (p) { p.hidden = true; p.style.display = 'none'; }
   }
 
-  // 1. BOTÃO ENTRAR
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'btnEntrar' || e.target.closest('#btnEntrar'))) {
       mostrarPainel('areaConta');
@@ -441,7 +442,6 @@
     }
   });
 
-  // 2. BOTÕES X
   document.addEventListener('click', function(e) {
     const id = e.target ? e.target.id : '';
     if (id === 'fecharConta') esconderPainel('areaConta');
@@ -453,7 +453,6 @@
     if (id === 'fecharNotificacoes') esconderPainel('painelNotificacoes');
   });
 
-  // 3. MOSTRAR SENHA MODERADOR
   document.addEventListener('click', function(e) {
     if (e.target && (e.target.id === 'mostrarSenhaModerador' || e.target.closest('#mostrarSenhaModerador'))) {
       const input = document.getElementById('senhaModerador');
@@ -465,7 +464,6 @@
     }
   });
 
-  // 4. TEMA
   const btnTema = document.getElementById("btnTema");
   if (btnTema) {
     let tema = "escuro";
@@ -482,16 +480,6 @@
     });
   }
 
-  // 5. ACESSO VIA URL (?acesso=moderador)
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("acesso") === "moderador") mostrarPainel("moderacao");
-
-  // 6. SUPABASE
-  const supabaseUrl = 'https://uornduywsaxzmeqkwndd.supabase.co';
-  const supabaseKey = 'sb_publishable_3plM0Ts2VoxSSN_UgsX3gQ_-WWe3Jk4';
-  const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
-
-  // 7. LOGIN DO MODERADOR
   document.addEventListener('submit', async function(e) {
     if (e.target && e.target.id === 'formModerador') {
       e.preventDefault();
@@ -505,7 +493,6 @@
           document.getElementById('painelPendentes').hidden = false;
           document.getElementById('mensagemModerador').textContent = "Logado com sucesso!";
           if (typeof carregarPendentes === 'function') carregarPendentes();
-          if (typeof carregarHistoricoModeracao === 'function') carregarHistoricoModeracao();
         } else {
           alert('Senha incorreta!');
         }
@@ -514,7 +501,9 @@
     }
   }, true);
 
-  // 8. LOGIN DO USUÁRIO COMUM
+  // ==========================================
+  // LOGIN DO USUÁRIO COMUM (AQUI ESTÁ A CORREÇÃO)
+  // ==========================================
   document.addEventListener('submit', async function(e) {
     if (e.target && e.target.id === 'formConta') {
       e.preventDefault();
@@ -530,7 +519,6 @@
         const modo = document.getElementById('tituloConta').textContent.toLowerCase();
         
         if (modo.includes("criar")) {
-           // Cadastro
            const { error } = await supabase.from('usuarios').insert([{ username: u, senha: p }]);
            if (error) throw new Error("Este usuário já existe ou dados inválidos.");
            if (msg) { msg.textContent = "Conta criada! Faça login."; msg.style.color = "#65d69a"; }
@@ -539,33 +527,48 @@
            const alternar = document.getElementById('alternarConta');
            if(alternar) alternar.textContent = "Criar conta";
         } else {
-           // Login
            const { data, error } = await supabase.from('usuarios').select('*').eq('username', u).eq('senha', p).limit(1);
            if (error) throw error;
            
            if (data && data.length > 0) {
-             // SALVA OS DADOS DO USUÁRIO NA MEMÓRIA GLOBAL
-             window.usuarioAtualLocal = data[0]; 
+             const user = data[0];
              
-             // ATUALIZA A VARIÁVEL DO SCRIPT.JS
-             usuarioAtual = { 
-               tipo: "usuario", 
-               username: data[0].username, 
-               id: data[0].id,
-               nome_exibicao: data[0].nome_exibicao || null,
-               foto_perfil: data[0].foto_perfil || null
-             };
+             // Salva na memória do navegador
+             window.usuarioAtualLocal = user; 
+             
+             // O SEGREDO: Puxa a coluna "nome" (se existir), ou "username", ou "nome_exibicao"
+             const nomeBanco = user.nome || user.username || user.nome_exibicao || "usuario";
 
-             // FORÇA A ATUALIZAÇÃO VISUAL NA TELA
-             if (typeof atualizarBotoesConta === 'function') {
-               atualizarBotoesConta(); 
-               atualizarInterfacePerfil(); // <--- ISSO FAZ O NOME E A LETRA APARECEREM
+             if (typeof usuarioAtual !== 'undefined') {
+                usuarioAtual = { 
+                  tipo: "usuario", 
+                  username: nomeBanco, // Passa o nome correto para a variável global
+                  id: user.id,
+                  nome_exibicao: user.nome_exibicao || null,
+                  foto_perfil: user.foto_perfil || null
+                };
              }
+
+             // 1. Esconde o botão "Entrar" e mostra o link "Perfil"
+             const btnEntrar = document.getElementById('btnEntrar');
+             if (btnEntrar) btnEntrar.style.display = 'none';
              
+             const linkPerfil = document.getElementById('linkPerfil');
+             if (linkPerfil) linkPerfil.hidden = false;
+
+             // 2. Atualiza o nome e a letra na tela de perfil
+             if (typeof atualizarInterfacePerfil === 'function') {
+               atualizarInterfacePerfil(); 
+             }
+
+             // 3. Fecha a tela de login e abre o perfil
              esconderPainel('areaConta');
              mostrarPainel('perfil');
              
-             if (typeof carregarMinhasFigurinhas === 'function') carregarMinhasFigurinhas();
+             // 4. Carrega as figurinhas do usuário
+             if (typeof carregarMinhasFigurinhas === 'function') {
+               carregarMinhasFigurinhas();
+             }
            } else {
              throw new Error("Usuário ou senha incorretos.");
            }
@@ -578,8 +581,25 @@
       }
     }
   }, true);
+
+  document.addEventListener('click', async function(e) {
+    if (e.target && e.target.id === 'sairConta') {
+      window.usuarioAtualLocal = null;
+      if (typeof usuarioAtual !== 'undefined') usuarioAtual = null;
+      
+      const btnEntrar = document.getElementById('btnEntrar');
+      if (btnEntrar) btnEntrar.style.display = 'inline-block';
+      
+      const linkPerfil = document.getElementById('linkPerfil');
+      if (linkPerfil) linkPerfil.hidden = true;
+      
+      esconderPainel('perfil');
+      window.location.reload();
+    }
+  });
+
 })();
 </script>
 
 </body>
-  </html>
+            </html>
