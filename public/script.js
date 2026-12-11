@@ -512,7 +512,11 @@ async function api(url, opt = {}) {
   if (c.body && typeof c.body !== "string" && !(c.body instanceof FormData)) {
     c.headers["Content-Type"] = "application/json"; c.body = JSON.stringify(c.body);
   }
-  const r = await fetch(url, { cache: "no-store", ...c });
+  const r = await fetch(url, {
+    cache: "no-store",
+    credentials: "include",
+    ...c
+  });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.erro || d.error || t("erro"));
   return d;
@@ -577,28 +581,48 @@ function criarBotaoMostrarSenhaConta() {
 
 async function carregarUsuario() {
   try {
-    // A sessão e o perfil vêm exclusivamente do servidor.
+    // Recupera a sessão do servidor enviando também os cookies de autenticação.
     const d = await api("/api/eu", { cache: "no-store" });
-    usuarioAtual = d.usuario || null;
-    window.usuarioAtualLocal = null;
+    const recebido = d?.usuario || null;
 
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
+    if (recebido) {
+      // O username salvo no login é apenas um fallback caso a API não o devolva.
+      const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
+      usuarioAtual = {
+        ...recebido,
+        username: recebido.username || usernameSalvo || null
+      };
+    } else {
+      usuarioAtual = null;
+    }
+
+    window.usuarioAtualLocal = null;
+    atualizarBotaoModerador();
+    atualizarVisibilidadeNotificacoes();
+    atualizarBotoesConta();
     atualizarInterfacePerfil();
 
     if (!usuarioAtual) return;
+
     if (usuarioAtual.tipo === "moderador") {
       if ($("formModerador")) $("formModerador").hidden = true;
       if ($("painelPendentes")) $("painelPendentes").hidden = false;
       abrirPainel("moderacao");
-      await carregarPendentes(); await carregarHistoricoModeracao();
+      await carregarPendentes();
+      await carregarHistoricoModeracao();
       return;
     }
+
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
-    await carregarResumoMeuPerfil(); await carregarMinhasFigurinhas(); await carregarNotificacoes();
+    await carregarResumoMeuPerfil();
+    await carregarMinhasFigurinhas();
+    await carregarNotificacoes();
   } catch (e) {
-    console.error("Erro ao carregar usuário:", e);
+    console.error("Erro ao carregar usuário (/api/eu):", e);
     usuarioAtual = null;
-    atualizarBotaoModerador(); atualizarVisibilidadeNotificacoes(); atualizarBotoesConta();
+    atualizarBotaoModerador();
+    atualizarVisibilidadeNotificacoes();
+    atualizarBotoesConta();
   }
 }
 
@@ -606,29 +630,28 @@ function atualizarInterfacePerfil() {
   const user = usuarioAtual || window.usuarioAtualLocal;
   if (!user) return;
 
+  // O nome de exibição tem prioridade; se estiver vazio, usa o username.
+  const nomeFinal = String(
+    user.nome_exibicao || user.username || user.nome || ""
+  ).replace(/^@/, "").trim();
+
   const nomePerfil = $("nomePerfil");
   if (nomePerfil) {
-    const nomeFinal = user.username || user.nome_exibicao || user.nome;
-    if (nomeFinal) {
-      const n = String(nomeFinal).replace(/^@/, "").trim();
-      nomePerfil.textContent = "@" + n.charAt(0).toUpperCase() + n.slice(1);
-    } else {
-      nomePerfil.textContent = "@usuario";
-    }
+    nomePerfil.textContent = nomeFinal
+      ? "@" + nomeFinal.charAt(0).toUpperCase() + nomeFinal.slice(1)
+      : "@usuario";
   }
 
-  const a = $("avatarUsuario");
-  if (a) {
+  const avatar = $("avatarUsuario");
+  if (avatar) {
     if (user.foto_perfil) {
-      a.style.backgroundImage = `url(${user.foto_perfil})`;
-      a.style.backgroundSize = "cover"; 
-      a.style.backgroundPosition = "center"; 
-      a.textContent = "";
+      avatar.style.backgroundImage = `url("${user.foto_perfil}")`;
+      avatar.style.backgroundSize = "cover";
+      avatar.style.backgroundPosition = "center";
+      avatar.textContent = "";
     } else {
-      a.style.backgroundImage = "none";
-      const nomeAvatar = user.username || user.nome_exibicao || user.nome || "?";
-      const n = String(nomeAvatar).replace(/^@/, "").trim();
-      a.textContent = n ? n.charAt(0).toUpperCase() : "?";
+      avatar.style.backgroundImage = "none";
+      avatar.textContent = nomeFinal ? nomeFinal.charAt(0).toUpperCase() : "?";
     }
   }
 }
@@ -708,7 +731,14 @@ async function entrarOuCadastrar(e) {
       throw new Error("Não foi possível carregar seu perfil após o login.");
     }
 
-    usuarioAtual = atual.usuario;
+    usuarioAtual = {
+      ...atual.usuario,
+      username: atual.usuario.username || username.replace(/^@/, "").trim()
+    };
+    localStorage.setItem(
+      "figurinhas_username",
+      String(usuarioAtual.username || "").replace(/^@/, "").trim()
+    );
     window.usuarioAtualLocal = null;
 
     atualizarBotaoModerador();
@@ -793,6 +823,7 @@ async function sair() {
   try { 
     window.usuarioAtualLocal = null;
     usuarioAtual = null;
+    localStorage.removeItem("figurinhas_username");
     await api("/api/logout", { method: "POST" }).catch(()=>{});
     location.reload(); 
   }
