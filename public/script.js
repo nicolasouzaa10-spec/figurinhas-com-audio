@@ -867,14 +867,37 @@ async function loginModerador(e) {
 }
 
 async function sair() {
-  try { 
-    window.usuarioAtualLocal = null;
-    usuarioAtual = null;
-    localStorage.removeItem("figurinhas_username");
-    await api("/api/logout", { method: "POST" }).catch(()=>{});
-    location.reload(); 
+  const botoes = [$("sairConta"), $("sairModerador")].filter(Boolean);
+  botoes.forEach((botao) => {
+    botao.disabled = true;
+    botao.textContent = t("salvando") || "Saindo...";
+  });
+
+  // Atualiza a interface imediatamente para não deixar a conta aparentando estar ativa.
+  window.usuarioAtualLocal = null;
+  usuarioAtual = null;
+  try { localStorage.removeItem("figurinhas_username"); } catch (erro) {
+    console.warn("Não foi possível limpar o nome salvo:", erro);
   }
-  catch (e) { alert(e.message); }
+  atualizarBotaoModerador();
+  atualizarVisibilidadeNotificacoes();
+  atualizarBotoesConta();
+
+  // A requisição de logout não pode bloquear a saída indefinidamente.
+  const controlador = new AbortController();
+  const limite = setTimeout(() => controlador.abort(), 5000);
+  try {
+    await api("/api/logout", {
+      method: "POST",
+      signal: controlador.signal,
+      keepalive: true
+    });
+  } catch (erro) {
+    console.warn("A solicitação ao servidor para encerrar a sessão falhou:", erro);
+  } finally {
+    clearTimeout(limite);
+    window.location.reload();
+  }
 }
 
 function criarTexto(txt, c) {
