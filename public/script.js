@@ -639,20 +639,27 @@ async function carregarUsuario() {
 
 function atualizarInterfacePerfil() {
   const user = usuarioAtual || window.usuarioAtualLocal;
-  if (!user) return;
-
-  // O nome de exibição tem prioridade; se estiver vazio, usa o username.
-  const nomeFinal = String(
-    (typeof user.nome_exibicao === "string" && user.nome_exibicao.trim()) ||
-    user.username || user.nome || ""
-  ).replace(/^@/, "").trim();
-
   const nomePerfil = $("nomePerfil");
-  if (nomePerfil) {
-    nomePerfil.textContent = nomeFinal
-      ? "@" + nomeFinal.charAt(0).toUpperCase() + nomeFinal.slice(1)
-      : "@usuario";
+  if (!nomePerfil) return;
+
+  if (!user) {
+    nomePerfil.textContent = "@usuario";
+    return;
   }
+
+  // Usa primeiro o nome de exibição retornado pela API; depois o username.
+  const nomeBruto =
+    (typeof user.nome_exibicao === "string" && user.nome_exibicao.trim()) ||
+    (typeof user.username === "string" && user.username.trim()) ||
+    (typeof user.nome === "string" && user.nome.trim()) || "";
+  const nomeFinal = String(nomeBruto).replace(/^@+/, "").trim();
+  const nomeFormatado = nomeFinal
+    ? "@" + nomeFinal.charAt(0).toUpperCase() + nomeFinal.slice(1)
+    : "@usuario";
+
+  // Atualiza diretamente o título do perfil após recuperar a sessão.
+  nomePerfil.textContent = nomeFormatado;
+  nomePerfil.setAttribute("aria-label", nomeFormatado);
 
   const avatar = $("avatarUsuario");
   if (avatar) {
