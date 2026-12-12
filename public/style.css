@@ -2213,3 +2213,9 @@ section#perfil.perfil {
   font-weight: 800 !important;
   color: #fff !important;
    }
+
+/* CORREÇÃO: não mostrar o perfil quando o usuário estiver deslogado.
+   Esta regra precisa ficar no final para vencer o display:flex !important acima. */
+section#perfil.perfil[hidden] {
+  display: none !important;
+}
