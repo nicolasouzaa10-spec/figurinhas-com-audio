@@ -593,6 +593,7 @@ async function carregarUsuario() {
     atualizarBotaoModerador();
     atualizarVisibilidadeNotificacoes();
     atualizarBotoesConta();
+    atualizarInterfacePerfil();
     return;
   }
 
@@ -643,7 +644,13 @@ function atualizarInterfacePerfil() {
   if (!nomePerfil) return;
 
   if (!user) {
-    nomePerfil.textContent = "@usuario";
+    nomePerfil.textContent = "";
+    nomePerfil.removeAttribute("aria-label");
+    const avatar = $("avatarUsuario");
+    if (avatar) {
+      avatar.style.backgroundImage = "none";
+      avatar.textContent = "";
+    }
     return;
   }
 
@@ -867,13 +874,15 @@ async function loginModerador(e) {
 }
 
 async function sair() {
+  if (sair.emAndamento) return;
+  sair.emAndamento = true;
+
   const botoes = [$("sairConta"), $("sairModerador")].filter(Boolean);
   botoes.forEach((botao) => {
     botao.disabled = true;
-    botao.textContent = t("salvando") || "Saindo...";
+    botao.textContent = "Saindo...";
   });
 
-  // Atualiza a interface imediatamente para não deixar a conta aparentando estar ativa.
   window.usuarioAtualLocal = null;
   usuarioAtual = null;
   try { localStorage.removeItem("figurinhas_username"); } catch (erro) {
@@ -882,18 +891,25 @@ async function sair() {
   atualizarBotaoModerador();
   atualizarVisibilidadeNotificacoes();
   atualizarBotoesConta();
+  atualizarInterfacePerfil();
 
-  // A requisição de logout não pode bloquear a saída indefinidamente.
   const controlador = new AbortController();
-  const limite = setTimeout(() => controlador.abort(), 5000);
+  const limite = setTimeout(() => controlador.abort(), 8000);
+
   try {
-    await api("/api/logout", {
+    const resposta = await fetch("/api/logout", {
       method: "POST",
-      signal: controlador.signal,
-      keepalive: true
+      credentials: "include",
+      cache: "no-store",
+      headers: { "Accept": "application/json" },
+      keepalive: true,
+      signal: controlador.signal
     });
+    if (!resposta.ok) {
+      console.error("O servidor respondeu ao logout com status:", resposta.status);
+    }
   } catch (erro) {
-    console.warn("A solicitação ao servidor para encerrar a sessão falhou:", erro);
+    console.error("Não foi possível confirmar o logout no servidor:", erro);
   } finally {
     clearTimeout(limite);
     window.location.reload();
@@ -1539,6 +1555,17 @@ function filtrarFigurinhas() {
 }
 
 function inicializarSite() {
+  // Captura o clique de sair mesmo se o painel for alterado na página.
+  if (!document.documentElement.dataset.logoutHandler) {
+    document.documentElement.dataset.logoutHandler = "1";
+    document.addEventListener("click", (evento) => {
+      const botaoSair = evento.target?.closest?.("#sairConta, #sairModerador");
+      if (!botaoSair) return;
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      sair();
+    }, true);
+  }
   // Registra primeiro os eventos essenciais da conta.
   const botaoEntrarTopo = $("btnEntrar");
   if (botaoEntrarTopo && !botaoEntrarTopo.dataset.contaHandler) {
@@ -1587,8 +1614,6 @@ function inicializarSite() {
   $("linkPerfil")?.addEventListener("click", (e) => { e.preventDefault(); abrirPainel("perfil"); carregarMinhasFigurinhas(); });
   $("criarFigurinha")?.addEventListener("click", () => { fecharPainel("perfil"); abrirPainel("criar"); });
   
-  $("sairConta")?.addEventListener("click", sair);
-  $("sairModerador")?.addEventListener("click", sair);
   $("fecharConta")?.addEventListener("click", () => { fecharPainel("areaConta"); });
   $("fecharCriar")?.addEventListener("click", () => { fecharPainel("criar"); limparEditor(); });
   $("fecharModeracao")?.addEventListener("click", () => { fecharPainel("moderacao"); });
@@ -1657,4 +1682,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-    }
+      }
