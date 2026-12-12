@@ -446,25 +446,13 @@
 
 <!-- CONTROLE DO TEMA: autenticação e perfil são controlados exclusivamente pelo script.js -->
 <script>
-(() => {
-  const btnTema = document.getElementById("btnTema");
-  if (!btnTema) return;
+document.addEventListener("click", function(evento) {
+  const botao = evento.target.closest("#btnEditarPerfil");
 
-  let tema = "escuro";
-  try { tema = localStorage.getItem("tema-nicolas-figurinhas") || "escuro"; } catch (e) {}
-
-  function aplicarTema(novoTema) {
-    document.documentElement.dataset.tema = novoTema;
-    btnTema.textContent = novoTema === "claro" ? "🌙" : "☀️";
-    btnTema.setAttribute("aria-pressed", String(novoTema === "claro"));
-    try { localStorage.setItem("tema-nicolas-figurinhas", novoTema); } catch (e) {}
+  if (botao) {
+    alert("TESTE OK: o clique no botão Editar perfil está chegando ao HTML!");
   }
-
-  aplicarTema(tema);
-  btnTema.addEventListener("click", () => {
-    aplicarTema(document.documentElement.dataset.tema === "claro" ? "escuro" : "claro");
-  });
-})();
+}, true);
 </script>
 
 </body>
