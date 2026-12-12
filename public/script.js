@@ -594,6 +594,7 @@ async function carregarUsuario() {
     atualizarVisibilidadeNotificacoes();
     atualizarBotoesConta();
     atualizarInterfacePerfil();
+    fecharPainel("perfil");
     return;
   }
 
@@ -615,7 +616,19 @@ async function carregarUsuario() {
   atualizarBotoesConta();
   atualizarInterfacePerfil();
 
-  if (!usuarioAtual) return;
+  if (!usuarioAtual) {
+    fecharPainel("perfil");
+    return;
+  }
+
+  // Ao recuperar uma sessão válida após recarregar o site, mostra o perfil.
+  // Sem esta chamada, o atributo hidden do HTML mantém a seção invisível.
+  if (usuarioAtual.tipo === "usuario") {
+    if ($("linkPerfil")) $("linkPerfil").hidden = false;
+    abrirPainel("perfil");
+  } else {
+    fecharPainel("perfil");
+  }
 
   // As tarefas secundárias são independentes da autenticação.
   if (usuarioAtual.tipo === "moderador") {
