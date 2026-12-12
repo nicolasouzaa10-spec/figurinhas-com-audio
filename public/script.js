@@ -643,7 +643,8 @@ function atualizarInterfacePerfil() {
 
   // O nome de exibição tem prioridade; se estiver vazio, usa o username.
   const nomeFinal = String(
-    user.nome_exibicao || user.username || user.nome || ""
+    (typeof user.nome_exibicao === "string" && user.nome_exibicao.trim()) ||
+    user.username || user.nome || ""
   ).replace(/^@/, "").trim();
 
   const nomePerfil = $("nomePerfil");
@@ -763,13 +764,15 @@ async function entrarOuCadastrar(e) {
 
     // Busca novamente o perfil autenticado para garantir dados atuais.
     const atual = await api("/api/eu", { cache: "no-store" });
-    if (!atual.usuario || atual.usuario.tipo !== "usuario") {
+    // /api/eu pode devolver o perfil diretamente ou dentro de { usuario }.
+    const perfilAtual = atual?.usuario || (atual?.tipo ? atual : null);
+    if (!perfilAtual || perfilAtual.tipo !== "usuario") {
       throw new Error("Não foi possível carregar seu perfil após o login.");
     }
 
     usuarioAtual = {
-      ...atual.usuario,
-      username: atual.usuario.username || username.replace(/^@/, "").trim()
+      ...perfilAtual,
+      username: perfilAtual.username || username.replace(/^@/, "").trim()
     };
     localStorage.setItem(
       "figurinhas_username",
@@ -828,11 +831,12 @@ async function loginModerador(e) {
 
     const d = await api("/api/eu", { cache: "no-store" });
 
-    if (d.usuario?.tipo !== "moderador") {
+    const perfilModerador = d?.usuario || (d?.tipo ? d : null);
+    if (perfilModerador?.tipo !== "moderador") {
       throw new Error(t("sessaoInvalida"));
     }
 
-    usuarioAtual = d.usuario;
+    usuarioAtual = perfilModerador;
     if (campo) campo.value = "";
 
     atualizarBotaoModerador();
@@ -1623,4 +1627,4 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", inicializarSite);
 } else {
   inicializarSite();
-  }
+    }
