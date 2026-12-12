@@ -475,7 +475,13 @@ app.post("/api/login", async (req, res) => {
     const p = String(req.body?.password || "");
     const { data, error } = await supabase.from("profiles").select("id, username, password_hash, nome_exibicao, foto_perfil").eq("username", u).single();
     if (error || !data) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
-    if (!(await bcrypt.compare(p, data.password_hash))) return res.status(401).json({ erro: "Usuário ou senha incorretos." });
+    const senhaValida = await bcrypt.compare(p, data.password_hash);
+
+    console.log("[LOGIN] Resultado da validação:", senhaValida);
+
+    if (!senhaValida) {
+      return res.status(401).json({ erro: "Usuário ou senha incorretos." });
+    }
     criarCookie(res, { id: data.id, username: data.username, tipo: "usuario" });
     const nomeSalvo = String(data.nome_exibicao || "").trim();
     const nomeUsuario = String(data.username || "").replace(/^@/, "").trim();
