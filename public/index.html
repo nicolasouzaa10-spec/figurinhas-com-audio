@@ -448,10 +448,22 @@
 <script>
 document.addEventListener("click", function(evento) {
   const botao = evento.target.closest("#btnEditarPerfil");
+  if (!botao) return;
 
-  if (botao) {
-    alert("TESTE OK: o clique no botão Editar perfil está chegando ao HTML!");
+  const perfil = document.getElementById("perfil");
+  const formulario = document.getElementById("editarPerfil");
+
+  if (!formulario) {
+    alert("ERRO: formulário não encontrado!");
+    return;
   }
+
+  if (perfil) perfil.hidden = true;
+
+  formulario.hidden = false;
+  formulario.style.setProperty("display", "flex", "important");
+  formulario.style.setProperty("visibility", "visible", "important");
+  formulario.style.setProperty("opacity", "1", "important");
 }, true);
 </script>
 
