@@ -448,29 +448,54 @@
 
 <script>
 document.addEventListener("click", function(evento) {
-  const fechar = evento.target.closest(
-    "#fecharEditarPerfil, #cancelarEditarPerfil"
-  );
+  const alvo = evento.target;
+  if (!(alvo instanceof Element)) return;
 
-  if (!fechar) return;
+  const abrir = alvo.closest("#btnEditarPerfil");
+  const fechar = alvo.closest("#fecharEditarPerfil, #cancelarEditarPerfil");
 
   const formulario = document.getElementById("editarPerfil");
   const perfil = document.getElementById("perfil");
 
-  if (formulario) {
-    formulario.hidden = true;
-    formulario.style.setProperty("display", "none", "important");
+  if (!formulario) {
+    if (abrir) alert("ERRO: a seção #editarPerfil não foi encontrada.");
+    return;
   }
 
-  if (perfil) {
-    perfil.hidden = false;
-    perfil.style.removeProperty("display");
-    perfil.style.removeProperty("visibility");
-    perfil.style.removeProperty("opacity");
+  if (abrir) {
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+
+    if (perfil) {
+      perfil.hidden = true;
+      perfil.style.setProperty("display", "none", "important");
+    }
+
+    formulario.hidden = false;
+    formulario.style.setProperty("display", "block", "important");
+    formulario.style.setProperty("visibility", "visible", "important");
+    formulario.style.setProperty("opacity", "1", "important");
+    formulario.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  if (fechar) {
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+
+    formulario.hidden = true;
+    formulario.style.setProperty("display", "none", "important");
+
+    if (perfil) {
+      perfil.hidden = false;
+      perfil.style.removeProperty("display");
+      perfil.style.removeProperty("visibility");
+      perfil.style.removeProperty("opacity");
+    }
   }
 }, true);
 </script>
 
 
 </body>
-                </html>
+        </html>
