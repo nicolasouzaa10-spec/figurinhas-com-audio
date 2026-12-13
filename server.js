@@ -470,6 +470,8 @@ app.post("/api/cadastro", async (req, res) => {
 // ---------- LOGIN ----------
 
 app.post("/api/login", async (req, res) => {
+  console.log("[LOGIN] Rota recebida pelo Render");
+
   try {
     const u = "@" + String(req.body?.username || "").trim().replace(/^@/, "").toLowerCase();
     const p = String(req.body?.password || "");
