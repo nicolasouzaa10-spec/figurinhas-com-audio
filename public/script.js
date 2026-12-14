@@ -764,6 +764,7 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
 });
 
 async function entrarOuCadastrar(e) {
+  alert("TESTE: a função de login foi executada!");
   e.preventDefault();
 
   const username = $("username")?.value.trim() || "";
