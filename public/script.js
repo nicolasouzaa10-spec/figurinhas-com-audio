@@ -1569,6 +1569,7 @@ function filtrarFigurinhas() {
 }
 
 function inicializarSite() {
+  alert("TESTE: JavaScript inicializado!");
   // Captura o clique de sair mesmo se o painel for alterado na página.
   if (!document.documentElement.dataset.logoutHandler) {
     document.documentElement.dataset.logoutHandler = "1";
