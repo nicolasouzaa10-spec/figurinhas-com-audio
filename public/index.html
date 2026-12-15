@@ -396,6 +396,13 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div id="statusSupabase" style="position:fixed;top:65px;left:10px;right:10px;z-index:999999;background:#555;color:white;padding:12px;text-align:center;">
+VERIFICANDO SUPABASE...
+</div>
+<script>
+document.getElementById("statusSupabase").textContent =
+  "SUPABASE: " + typeof window.supabase;
+</script>
 <div id="statusScript" style="position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#555;color:white;padding:12px;text-align:center;">
 AGUARDANDO CARREGAMENTO DO JAVASCRIPT
 </div>
