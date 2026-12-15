@@ -1,5 +1,22 @@
 const $ = (id) => document.getElementById(id);
 
+// CAPTURADOR GLOBAL DE ERROS
+window.addEventListener("error", (evento) => {
+  console.error("[ERRO GLOBAL]", {
+    mensagem: evento.message,
+    arquivo: evento.filename,
+    linha: evento.lineno,
+    coluna: evento.colno,
+    erro: evento.error
+  });
+});
+
+window.addEventListener("unhandledrejection", (evento) => {
+  console.error("[PROMISE REJEITADA]", evento.reason);
+});
+
+
+
 // ============================================================
 // ---------- CONFIGURAÇÃO DO SUPABASE ----------
 // ============================================================
