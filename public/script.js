@@ -1,5 +1,14 @@
 const $ = (id) => document.getElementById(id);
 
+// TESTE VISUAL DE EXECUCAO
+document.addEventListener("DOMContentLoaded", () => {
+  const aviso = document.createElement("div");
+  aviso.textContent = "DIAGNÓSTICO: JAVASCRIPT ESTÁ EXECUTANDO";
+  aviso.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#075;color:white;padding:14px;border-radius:8px;text-align:center;font-weight:bold";
+  document.body.appendChild(aviso);
+});
+
+
 // CAPTURADOR GLOBAL DE ERROS
 (() => {
   const chave = "figurinhas_erros_debug";
