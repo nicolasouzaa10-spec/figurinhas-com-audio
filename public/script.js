@@ -68,37 +68,13 @@ const translations = {
     motivoRecusaTitulo: "Motivo da Recusa", motivoRecusaSubtitulo: "Escolha um motivo ou escreva um personalizado.", motivo1: "🎵 Áudio de baixa qualidade", motivo2: "📐 Vídeo fora do formato", motivo3: "🚫 Conteúdo impróprio", motivo4: "⏱️ Vídeo muito longo", motivo5: "📷 Qualidade de imagem baixa", motivo6: "🔁 Figurinha duplicada", motivo7: "©️ Direitos autorais", motivo8: "❓ Não é uma figurinha válida", motivo9: "✏️ Outro motivo", labelDetalheMotivo: "Detalhe extra (opcional)", placeholderDetalheMotivo: "Ex: O áudio está cortado no final", escolhaMotivo: "Escolha um motivo antes de confirmar.", confirmarRecusa: "Confirmar Recusa", recusando: "Recusando...", motivoSelecionadoPrefix: "✅ Motivo selecionado: ",
     figurinha: "Figurinha", carregando: "Carregando...", nenhumaFigurinha: "Nenhuma figurinha.", erro: "Erro", figurinhasCount: "figurinha(s)", aprovada: "aprovada", recusada: "recusada", pendente: "pendente", publicadaNoCanal: "Publicada no canal", motivo: "Motivo", apagar: "Apagar", apagando: "Apagando...", apagarFigurinha: "Apagar esta figurinha?", apagarFigurinhaMod: "Apagar Figurinha", decididoEm: "Decisão", aprovadasPorMim: "Aprovadas por mim", recusadasPorMim: "Recusadas por mim", meuHistorico: "Meu histórico de moderação", nenhumaAguardando: "Nenhuma figurinha aguardando.", aprovar: "Aprovar", rejeitar: "Rejeitar", marcarPublicada: "Marcar como publicada", enviarWhats: "Enviar para meu WhatsApp 🔊", aprovadaAguardando: "Aprovada — aguardando publicação.", adicionando: "Adicionando...", enviado: "Enviado ✓", registrando: "Registrando...", publicada: "Publicada!", adicionei: "Adicionado!", coleLinkPublicacao: "Cole o link da publicação:", linkInvalido: "Link inválido.", nenhumaNotificacao: "Nenhuma notificação.", figPublicada: "Figurinha publicada! 🎉", figAprovada: "Figurinha aprovada!", figRecusada: "Figurinha recusada", suaFigurinha: "Sua figurinha", publicadaNoCanalWA: "Publicada no canal do WhatsApp.", verNoCanal: "Ver no canal", publicadaEm: "Publicada", carregandoLogs: "Carregando...", nenhumaSuspeita: "Nenhuma tentativa suspeita.", banirIP: "Banir IP", banirConta: "Banir Conta", banirPor10Anos: "Banir por 10 anos. Motivo:", banido: "Banido!", idioma: "Idioma",
     figurinhasDisponiveis: "Figurinhas disponíveis", nenhumaFigurinhaEncontrada: "Nenhuma figurinha encontrada", tentePesquisar: "Tente pesquisar por outro nome.", sobreTitulo: "Sobre o site", sobreTexto: "Crie e compartilhe figurinhas com áudio com a comunidade.", atualizacoesTitulo: "📢 Registro de atualizações", atualizacoesSubtitulo: "Acompanhe as novidades e melhorias do site.",
-    v130Titulo: "🌎 Suporte a vários idiomas", v130Item1: "Adicionado suporte para Português, Inglês e Espanhol.", v130Item2: "Agora você pode trocar o idioma do site usando os botões no topo da página.", v130Item3: "O idioma escolhido fica salvo no seu navegador.",
+    v130Titulo: "🌎 Português (Brasil)", v130Item1: "Site disponível em Português (Brasil).", v130Item2: "Interface e funcionalidades em Português.", v130Item3: "Idioma padrão: Português (Brasil).",
     v120Titulo: "🚀 Novidades e melhorias", v120Item1: "Adicionado modo claro e escuro.", v120Item2: "Melhorias na navegação.", v120Item3: "Ajustes na experiência do usuário.", versaoAnterior: "Versão anterior", v110Titulo: "✨ Melhorias gerais", v110Item1: "Melhorias na reprodução de áudio.", v110Item2: "Ajustes no visual do site.", primeiraVersao: "Primeira versão", v100Titulo: "🎉 Lançamento oficial", v100Item1: "Primeiro lançamento do site.", v100Item2: "Sistema de figurinhas com áudio.", rodapeCopyright: "© 2026 Figurinhas com áudio"
   },
-  en: {
-    logo: "🔊 Stickers with audio", navFigurinhas: "Stickers", navSobre: "About", navAtualizacoes: "📢 Updates", moderador: "Moderator", perfil: "Profile", notificacoes: "Notifications", pesquisaPlaceholder: "🔎 Search sticker...", badgeHero: "🔊 STICKERS WITH AUDIO", heroTitulo: "Your favorite stickers in one place", heroSubtitulo: "Listen, create and share stickers with audio.",
-    labelNomeUsuario: "Username", labelSenha: "Password", tituloConta_login: "Sign in", tituloConta_cadastro: "Create account", botaoConta_login: "Sign in", botaoConta_cadastro: "Create account", trocarConta_naoTem: "Don't have an account? ", trocarConta_tem: "Already have an account? ", trocarConta_criar: "Create account", trocarConta_entrar: "Sign in", mostrarSenha: "Show password", pararMostrarSenha: "Stop showing", preenchaTudo: "Fill in everything.", aguarde: "Please wait...", contaCriada: "Created! Please sign in.", senhaIncorreta: "Incorrect password.", digiteSenha: "Enter the password.", digiteSenhaModerador: "Enter the moderator password:", sessaoInvalida: "Invalid session.", logado: "Logged in!", entrarModeracao: "Enter moderation", verificando: "Checking...",
-    meuPerfil: "My profile", criarFigurinhaBotao: "+ Create Sticker", editarPerfilBotao: "✏️ Edit profile", sairContaBotao: "Sign out", minhasFigurinhas: "My stickers", editarPerfilTitulo: "Edit profile", escolherFoto: "📷 Choose photo", avisoFoto: "Only appears on your profile page.", labelNome: "Name", placeholderNome: "Your name (optional)", labelUsername: "@ (username)", placeholderUsername: "Ex: nicolass", avisoUsername: "Changes your profile link (the old one redirects for 30 days). You can change it once every 7 days.", salvar: "Save", salvando: "Saving...", cancelar: "Cancel", figurinhasAprovadas: "Approved stickers", contaCriadaEm: "Account created on", indisponivel: "Unavailable", carregandoPerfil: "Loading profile...", perfilNaoEncontrado: "Profile not found.", privacidade: "Privacy", figurinhasPrivadas: "Stickers are private.", voltar: "Back", usernameVazio: "Empty username.", max2mb: "Max 2MB.",
-    criarTitulo: "Create Sticker", criarSubtitulo: "Paste a public TikTok or Instagram link to create your sticker with audio.", labelTituloFigurinha: "Sticker name (optional)", placeholderTituloFigurinha: "Ex: Funny meme", labelLinkVideo: "TikTok or Instagram link", placeholderLinkVideo: "Paste link here", editarFigurinhaTitulo: "Edit your sticker", editarFigurinhaSubtitulo: "Preview how your video will look before sending.", trechoTitulo: "VIDEO CLIP", labelInicio: "Start", labelDuracao: "Duration", textoEditor: "Choose how the video will fit the sticker format.", botaoPreencher: "Fill", botaoMoverVideo: "↔ Move video", mensagemEditorPadrao: "Choose an option to adjust your video.", labelEnquadramento: "Framing", opcPreencher: "Fill", opcZoom: "Zoom", opcFoco: "Auto focus", opcInteiro: "Full video", labelNivelZoom: "Zoom level:", textoZoom: "Drag to increase or decrease your sticker's zoom.", avisoAutorizacao: "I confirm I created this video or have the creator's permission to use it.", avisoCriar: "Choose the start and duration of the clip you want to turn into a sticker. Duration can be from 1 to 25 seconds, limited by the video's available time. Only public and compatible links may work. The sticker will be pending until moderator approval.", entreComoUsuario: "Sign in as user.", coleLink: "Paste the link.", confirmeAutorizacao: "Confirm authorization.", buscando: "Searching...", buscarVideo: "Search video", carregado: "Loaded!", servidorNaoRetornou: "Server returned no data.", aguardeVideo: "Wait for the video.", analisando: "Analyzing...", focoAplicado: "Focus applied!", falhaUsandoCentro: "Failed. Using center.", videoInteiro: "Full video.", ajusteZoom: "Adjust zoom.", preenchidoAjuste: "Filled. Adjust position.", preenchido: "Filled.", soEmPreencherZoom: "Only in Fill/Zoom.", arraste: "Drag.", concluido: "Done.", moverVideo: "Move video", concluir: "Done", tirarSom: "Mute", ouvirSom: "Unmute", tocar: "Play", pausar: "Pause", naoFoiPossivel: "Could not.", confiraTrecho: "Check the clip.", processando: "Processing...", criandoFigurinha: "Creating your sticker. This can take up to 7 minutes. Don't close the page!", enviadaSucesso: "Sticker sent successfully!", enviarParaFila: "Send to Queue", busqueUmVideo: "Search a video.",
-    areaModeradorTitulo: "Moderator area", labelSenhaModerador: "Moderator password", placeholderSenhaModerador: "Enter password", aguardandoAprovacao: "Stickers awaiting approval", sairModeracao: "Leave moderation", verLogs: "🛡️ View Security Logs", logsSeguranca: "Security Logs", logsDescricao: "Intrusion attempts or unauthorized access.", modoManutencao: "🔧 Maintenance Mode", modoManutencaoDescricao: "When enabled, the entire site is blocked for all users. Only the moderator can access.", manutAtivado: "🔧 Enabled", manutDesativado: "✅ Disabled", manutDesativar: "🛑 Disable", manutAtivar: "🚀 Enable", manutAlterando: "Changing...", manutConfirmar: "⚠️ Are you sure you want to enable maintenance mode?\n\nThe entire site will be blocked for all users.", manutVerificarNovamente: "🔄 Check again", verificandoTrintaSeg: "Checking every 30 seconds...",
-    motivoRecusaTitulo: "Rejection Reason", motivoRecusaSubtitulo: "Choose a reason or write a custom one.", motivo1: "🎵 Low audio quality", motivo2: "📐 Video out of format", motivo3: "🚫 Inappropriate content", motivo4: "⏱️ Video too long", motivo5: "📷 Low image quality", motivo6: "🔁 Duplicated sticker", motivo7: "©️ Copyright", motivo8: "❓ Not a valid sticker", motivo9: "✏️ Other reason", labelDetalheMotivo: "Extra detail (optional)", placeholderDetalheMotivo: "Ex: The audio is cut at the end", escolhaMotivo: "Choose a reason before confirming.", confirmarRecusa: "Confirm Rejection", recusando: "Rejecting...", motivoSelecionadoPrefix: "✅ Selected reason: ",
-    figurinha: "Sticker", carregando: "Loading...", nenhumaFigurinha: "No stickers.", erro: "Error", figurinhasCount: "sticker(s)", aprovada: "approved", recusada: "rejected", pendente: "pending", publicadaNoCanal: "Posted on channel", motivo: "Reason", apagar: "Delete", apagando: "Deleting...", apagarFigurinha: "Delete this sticker?", apagarFigurinhaMod: "Delete Sticker", decididoEm: "Decision", aprovadasPorMim: "Approved by me", recusadasPorMim: "Rejected by me", meuHistorico: "My moderation history", nenhumaAguardando: "No stickers waiting.", aprovar: "Approve", rejeitar: "Reject", marcarPublicada: "Mark as posted", enviarWhats: "Send to my WhatsApp 🔊", aprovadaAguardando: "Approved — waiting for posting.", adicionando: "Adding...", enviado: "Sent ✓", registrando: "Registering...", publicada: "Posted!", adicionei: "Added!", coleLinkPublicacao: "Paste the post link:", linkInvalido: "Invalid link.", nenhumaNotificacao: "No notifications.", figPublicada: "Sticker posted! 🎉", figAprovada: "Sticker approved!", figRecusada: "Sticker rejected", suaFigurinha: "Your sticker", publicadaNoCanalWA: "Posted on the WhatsApp channel.", verNoCanal: "View on channel", publicadaEm: "Posted", carregandoLogs: "Loading...", nenhumaSuspeita: "No suspicious attempts.", banirIP: "Ban IP", banirConta: "Ban Account", banirPor10Anos: "Ban for 10 years. Reason:", banido: "Banned!", idioma: "Language",
-    figurinhasDisponiveis: "Available stickers", nenhumaFigurinhaEncontrada: "No stickers found", tentePesquisar: "Try searching for another name.", sobreTitulo: "About the site", sobreTexto: "Create and share stickers with audio with the community.", atualizacoesTitulo: "📢 Update log", atualizacoesSubtitulo: "Follow the news and improvements of the site.",
-    v130Titulo: "🌎 Multi-language support", v130Item1: "Added support for Portuguese, English, and Spanish.", v130Item2: "You can now change the site's language using the buttons at the top of the page.", v130Item3: "Your chosen language is saved in your browser.",
-    v120Titulo: "🚀 News and improvements", v120Item1: "Added light and dark mode.", v120Item2: "Navigation improvements.", v120Item3: "User experience adjustments.", versaoAnterior: "Previous version", v110Titulo: "✨ General improvements", v110Item1: "Audio playback improvements.", v110Item2: "Site visual adjustments.", primeiraVersao: "First version", v100Titulo: "🎉 Official launch", v100Item1: "First site release.", v100Item2: "Sticker system with audio.", rodapeCopyright: "© 2026 Stickers with audio"
-  },
-  es: {
-    logo: "🔊 Figuritas con audio", navFigurinhas: "Figuritas", navSobre: "Acerca de", navAtualizacoes: "📢 Actualizaciones", moderador: "Moderador", perfil: "Perfil", notificacoes: "Notificaciones", pesquisaPlaceholder: "🔎 Buscar figurita...", badgeHero: "🔊 FIGURITAS CON AUDIO", heroTitulo: "Tus figuritas favoritas en un solo lugar", heroSubtitulo: "Escucha, crea y comparte figuritas con audio.",
-    labelNomeUsuario: "Nombre de usuario", labelSenha: "Contraseña", tituloConta_login: "Iniciar sesión", tituloConta_cadastro: "Crear cuenta", botaoConta_login: "Iniciar sesión", botaoConta_cadastro: "Crear cuenta", trocarConta_naoTem: "¿No tienes cuenta? ", trocarConta_tem: "¿Ya tienes cuenta? ", trocarConta_criar: "Crear cuenta", trocarConta_entrar: "Iniciar sesión", mostrarSenha: "Mostrar contraseña", pararMostrarSenha: "Dejar de mostrar", preenchaTudo: "Completa todo.", aguarde: "Espera...", contaCriada: "¡Creada! Inicia sesión.", senhaIncorreta: "Contraseña incorrecta.", digiteSenha: "Ingresa la contraseña.", digiteSenhaModerador: "Ingresa la contraseña del moderador:", sessaoInvalida: "Sesión inválida.", logado: "¡Conectado!", entrarModeracao: "Entrar a moderación", verificando: "Verificando...",
-    meuPerfil: "Mi perfil", criarFigurinhaBotao: "+ Crear Figurita", editarPerfilBotao: "✏️ Editar perfil", sairContaBotao: "Cerrar sesión", minhasFigurinhas: "Mis figuritas", editarPerfilTitulo: "Editar perfil", escolherFoto: "📷 Elegir foto", avisoFoto: "Solo aparece en tu página de perfil.", labelNome: "Nombre", placeholderNome: "Tu nombre (opcional)", labelUsername: "@ (nombre de usuario)", placeholderUsername: "Ej: nicolass", avisoUsername: "Cambia el enlace de tu perfil (el antiguo redirige por 30 días). Puedes cambiarlo una vez cada 7 días.", salvar: "Guardar", salvando: "Guardando...", cancelar: "Cancelar", figurinhasAprovadas: "Figuritas aprobadas", contaCriadaEm: "Cuenta creada el", indisponivel: "No disponible", carregandoPerfil: "Cargando perfil...", perfilNaoEncontrado: "Perfil no encontrado.", privacidade: "Privacidad", figurinhasPrivadas: "Las figuritas son privadas.", voltar: "Volver", usernameVazio: "Usuario vacío.", max2mb: "Máx 2MB.",
-    criarTitulo: "Crear Figurita", criarSubtitulo: "Pega un enlace público de TikTok o Instagram para crear tu figurita con audio.", labelTituloFigurinha: "Nombre de la figurita (opcional)", placeholderTituloFigurinha: "Ej: Meme divertido", labelLinkVideo: "Enlace de TikTok o Instagram", placeholderLinkVideo: "Pega el enlace aquí", editarFigurinhaTitulo: "Editar tu figurita", editarFigurinhaSubtitulo: "Mira cómo quedará tu video antes de enviar.", trechoTitulo: "FRAGMENTO DEL VIDEO", labelInicio: "Inicio", labelDuracao: "Duración", textoEditor: "Elige cómo se verá el video en el formato de la figurita.", botaoPreencher: "Rellenar", botaoMoverVideo: "↔ Mover video", mensagemEditorPadrao: "Elige una opción para ajustar tu video.", labelEnquadramento: "Encuadre", opcPreencher: "Rellenar", opcZoom: "Zoom", opcFoco: "Enfoque automático", opcInteiro: "Video completo", labelNivelZoom: "Nivel de zoom:", textoZoom: "Arrastra para aumentar o disminuir el zoom de tu figurita.", avisoAutorizacao: "Confirmo que creé este video o tengo autorización del creador para usarlo.", avisoCriar: "Elige el inicio y la duración del fragmento que quieres convertir en figurita. La duración puede ser de 1 a 25 segundos, limitada al tiempo disponible en el video. Solo enlaces públicos y compatibles pueden funcionar. La figurita quedará pendiente hasta la aprobación del moderador.", entreComoUsuario: "Inicia sesión como usuario.", coleLink: "Pega el enlace.", confirmeAutorizacao: "Confirma la autorización.", buscando: "Buscando...", buscarVideo: "Buscar video", carregado: "¡Cargado!", servidorNaoRetornou: "El servidor no devolvió datos.", aguardeVideo: "Espera el video.", analisando: "Analizando...", focoAplicado: "¡Foco aplicado!", falhaUsandoCentro: "Fallo. Usando centro.", videoInteiro: "Video completo.", ajusteZoom: "Ajusta el zoom.", preenchidoAjuste: "Relleno. Ajusta la posición.", preenchido: "Relleno.", soEmPreencherZoom: "Solo en Rellenar/Zoom.", arraste: "Arrastra.", concluido: "Listo.", moverVideo: "Mover video", concluir: "Listo", tirarSom: "Silenciar", ouvirSom: "Activar sonido", tocar: "Reproducir", pausar: "Pausar", naoFoiPossivel: "No fue posible.", confiraTrecho: "Revisa el fragmento.", processando: "Procesando...", criandoFigurinha: "Creando tu figurita. Esto puede tardar hasta 7 minutos. ¡No cierres la página!", enviadaSucesso: "¡Figurita enviada con éxito!", enviarParaFila: "Enviar a la fila", busqueUmVideo: "Busca un video.",
-    areaModeradorTitulo: "Área del moderador", labelSenhaModerador: "Contraseña del moderador", placeholderSenhaModerador: "Ingresa la contraseña", aguardandoAprovacao: "Figuritas esperando aprobación", sairModeracao: "Salir de moderación", verLogs: "🛡️ Ver Registros de Seguridad", logsSeguranca: "Registros de Seguridad", logsDescricao: "Intentos de intrusión o accesos no autorizados.", modoManutencao: "🔧 Modo Mantenimiento", modoManutencaoDescricao: "Cuando está activado, todo el sitio queda bloqueado para todos los usuarios. Solo el moderador puede acceder.", manutAtivado: "🔧 Activado", manutDesativado: "✅ Desactivado", manutDesativar: "🛑 Desactivar", manutAtivar: "🚀 Activar", manutAlterando: "Cambiando...", manutConfirmar: "⚠️ ¿Seguro que quieres activar el modo mantenimiento?\n\nTodo el sitio quedará bloqueado para todos los usuarios.", manutVerificarNovamente: "🔄 Verificar de nuevo", verificandoTrintaSeg: "Verificando cada 30 segundos...",
-    motivoRecusaTitulo: "Motivo del Rechazo", motivoRecusaSubtitulo: "Elige un motivo o escribe uno personalizado.", motivo1: "🎵 Audio de baja calidad", motivo2: "📐 Video fuera de formato", motivo3: "🚫 Contenido inapropiado", motivo4: "⏱️ Video demasiado largo", motivo5: "📷 Calidad de imagen baja", motivo6: "🔁 Figurita duplicada", motivo7: "©️ Derechos de autor", motivo8: "❓ No es una figurita válida", motivo9: "✏️ Otro motivo", labelDetalheMotivo: "Detalle adicional (opcional)", placeholderDetalheMotivo: "Ej: El audio está cortado al final", escolhaMotivo: "Elige un motivo antes de confirmar.", confirmarRecusa: "Confirmar Rechazo", recusando: "Rechazando...", motivoSelecionadoPrefix: "✅ Motivo seleccionado: ",
-    figurinha: "Figurita", carregando: "Cargando...", nenhumaFigurinha: "Ninguna figurita.", erro: "Error", figurinhasCount: "figurita(s)", aprovada: "aprobada", recusada: "rechazada", pendente: "pendiente", publicadaNoCanal: "Publicada en el canal", motivo: "Motivo", apagar: "Borrar", apagando: "Borrando...", apagarFigurinha: "¿Borrar esta figurita?", apagarFigurinhaMod: "Borrar Figurita", decididoEm: "Decisión", aprovadasPorMim: "Aprobadas por mí", recusadasPorMim: "Rechazadas por mí", meuHistorico: "Mi historial de moderación", nenhumaAguardando: "Ninguna figurita esperando.", aprovar: "Aprobar", rejeitar: "Rechazar", marcarPublicada: "Marcar como publicada", enviarWhats: "Enviar a mi WhatsApp 🔊", aprovadaAguardando: "Aprobada — esperando publicación.", adicionando: "Añadiendo...", enviado: "Enviado ✓", registrando: "Registrando...", publicada: "¡Publicada!", adicionei: "¡Añadido!", coleLinkPublicacao: "Pega el enlace de la publicación:", linkInvalido: "Enlace inválido.", nenhumaNotificacao: "Ninguna notificación.", figPublicada: "¡Figurita publicada! 🎉", figAprovada: "¡Figurita aprobada!", figRecusada: "Figurita rechazada", suaFigurinha: "Tu figurita", publicadaNoCanalWA: "Publicada en el canal de WhatsApp.", verNoCanal: "Ver en el canal", publicadaEm: "Publicada", carregandoLogs: "Cargando...", nenhumaSuspeita: "Ningún intento sospechoso.", banirIP: "Banear IP", banirConta: "Banear Cuenta", banirPor10Anos: "Banear por 10 años. Motivo:", banido: "¡Baneado!", idioma: "Idioma",
-    figurinhasDisponiveis: "Figuritas disponibles", nenhumaFigurinhaEncontrada: "Ninguna figurita encontrada", tentePesquisar: "Intenta buscar otro nombre.", sobreTitulo: "Acerca del sitio", sobreTexto: "Crea y comparte figuritas con audio con la comunidad.", atualizacoesTitulo: "📢 Registro de actualizaciones", atualizacoesSubtitulo: "Sigue las novedades y mejoras del sitio.",
-    v130Titulo: "🌎 Soporte para varios idiomas", v130Item1: "Añadido soporte para Portugués, Inglés y Español.", v130Item2: "Ahora puedes cambiar el idioma del sitio usando los botones en la parte superior de la página.", v130Item3: "El idioma elegido se guarda en tu navegador.",
-    v120Titulo: "🚀 Novedades y mejoras", v120Item1: "Añadido modo claro y oscuro.", v120Item2: "Mejoras en la navegación.", v120Item3: "Ajustes en la experiencia del usuario.", versaoAnterior: "Versión anterior", v110Titulo: "✨ Mejoras generales", v110Item1: "Mejoras en la reproducción de audio.", v110Item2: "Ajustes visuales del sitio.", primeiraVersao: "Primera versión", v100Titulo: "🎉 Lanzamiento oficial", v100Item1: "Primer lanzamiento del sitio.", v100Item2: "Sistema de figuritas con audio.", rodapeCopyright: "© 2026 Figuritas con audio"
-  }
+
 };
 
-let currentLang = localStorage.getItem("lang") || "pt";
-if (!translations[currentLang]) currentLang = "pt";
+let currentLang = "pt";
 
 function t(key) {
   return (translations[currentLang] && translations[currentLang][key]) || key;
@@ -114,29 +90,7 @@ function applyTranslations() {
       el.textContent = txt;
     }
   });
-  document.documentElement.lang = currentLang === "pt" ? "pt-BR" : currentLang;
-}
-
-function setLanguage(lang) {
-  if (!translations[lang]) return;
-  currentLang = lang;
-  localStorage.setItem("lang", lang);
-  applyTranslations();
-  updateLangButtons();
-  try { atualizarConta(); } catch {}
-  try { mostrarListaNotificacoes(); } catch {}
-  try { atualizarBotaoSomPrevia(); } catch {}
-  try { atualizarBotaoReproducaoPrevia(); } catch {}
-  try { atualizarModoMover(); } catch {}
-  try { if (usuarioAtual?.tipo === "moderador") { carregarPendentes(); carregarHistoricoModeracao(); } } catch {}
-  try { if (usuarioAtual?.tipo === "usuario") { carregarMinhasFigurinhas(); } } catch {}
-}
-
-function updateLangButtons() {
-  document.querySelectorAll("[data-lang]").forEach(btn => {
-    btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
-    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang") === currentLang));
-  });
+  document.documentElement.lang = "pt-BR";
 }
 
 function criarBotoesIdioma() {}
@@ -246,7 +200,7 @@ function adicionarLinkTermosUso() {
   const l = document.createElement("a");
   l.id = "linkTermosUso";
   l.href = "/termos-de-uso";
-  l.textContent = currentLang === "en" ? "Terms of use" : currentLang === "es" ? "Términos de uso" : "Termos de uso";
+  l.textContent = "Termos de uso";
   l.setAttribute("data-i18n", "termosUso");
   r.appendChild(l);
   document.body.appendChild(r);
@@ -332,7 +286,7 @@ function formatarDataConta(d) {
   if (!d) return t("indisponivel");
   const dd = new Date(d);
   if (Number.isNaN(dd.getTime())) return t("indisponivel");
-  const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
+  const loc = "pt-BR";
   return dd.toLocaleDateString(loc);
 }
 
@@ -479,18 +433,18 @@ function atualizarControlesTrecho() {
   if (ini) { ini.min = "0"; ini.max = String(Math.max(0, duracaoOriginal - 1)); ini.step = "0.1"; ini.value = String(inicioTrecho); }
   if (dur) { dur.min = "1"; dur.max = String(mx); dur.step = "0.1"; dur.value = String(duracaoTrecho); dur.disabled = !duracaoOriginal || duracaoOriginal < 1; }
   if (tI) {
-    const labelIni = currentLang === "en" ? "Start" : currentLang === "es" ? "Inicio" : "Início";
-    const labelDe = currentLang === "en" ? "of" : currentLang === "es" ? "de" : "de";
+    const labelIni = "Início";
+    const labelDe = "de";
     tI.textContent = `${labelIni} ${labelDe} ${formatarTempoTrecho(inicioTrecho)} ${labelDe} ${formatarDuracaoVideo(duracaoOriginal)}`;
   }
   if (tD) {
-    const labelDur = currentLang === "en" ? "Duration" : currentLang === "es" ? "Duración" : "Duração";
-    const labelMax = currentLang === "en" ? "max" : currentLang === "es" ? "máx" : "máx";
+    const labelDur = "Duração";
+    const labelMax = "máx";
     tD.textContent = `${labelDur} ${labelDe2()} ${formatarDuracaoVideo(duracaoTrecho)} (${labelMax}: ${formatarDuracaoVideo(mx)})`;
   }
 }
 
-function labelDe2() { return currentLang === "en" ? "of" : "de"; }
+function labelDe2() { return "de"; }
 
 function alterarInicioTrecho(v) {
   const n = Number(v); if (!Number.isFinite(n)) return;
@@ -1132,7 +1086,7 @@ function mostrarListaNotificacoes() {
   const l = $("listaNotificacoes"); if (!l) return;
   l.replaceChildren();
   if (!notificacoesCarregadas.length) { l.appendChild(criarTexto(t("nenhumaNotificacao"), "notificacoes-vazias")); return; }
-  const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
+  const loc = "pt-BR";
   notificacoesCarregadas.forEach(n => {
     const i = document.createElement("article");
     i.className = "notificacao-item";
@@ -1204,7 +1158,7 @@ async function carregarLogsSeguranca() {
     const ignorar = ["127.0.0.1", "::1", "10.", "192.168.", "172."];
     const filtrados = logs.filter(x => !x.ip || !ignorar.some(p => x.ip.startsWith(p)));
     if (!filtrados.length) { l.textContent = t("nenhumaSuspeita"); return; }
-    const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
+    const loc = "pt-BR";
     filtrados.forEach(x => {
       const i = document.createElement("div");
       i.style.cssText = "border:1px solid var(--border);padding:10px;border-radius:6px;font-size:12px;";
@@ -1515,7 +1469,7 @@ async function carregarHistoricoModeracao() {
     ap.replaceChildren(); rc.replaceChildren();
     const la = f.filter(i => i.status === "approved");
     const lr = f.filter(i => i.status === "rejected");
-    const loc = currentLang === "pt" ? "pt-BR" : currentLang === "en" ? "en-US" : "es-ES";
+    const loc = "pt-BR";
     function add(l, d, rj = false) {
       if (!l.length) { d.textContent = t("nenhuma"); return; }
       l.forEach(i => {
