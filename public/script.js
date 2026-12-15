@@ -1,21 +1,43 @@
 const $ = (id) => document.getElementById(id);
 
 // CAPTURADOR GLOBAL DE ERROS
-window.addEventListener("error", (evento) => {
-  console.error("[ERRO GLOBAL]", {
-    mensagem: evento.message,
-    arquivo: evento.filename,
-    linha: evento.lineno,
-    coluna: evento.colno,
-    erro: evento.error
+(() => {
+  const chave = "figurinhas_erros_debug";
+
+  function registrar(tipo, detalhe) {
+    const registros = JSON.parse(localStorage.getItem(chave) || "[]");
+
+    registros.push({
+      tipo,
+      detalhe: String(detalhe),
+      data: new Date().toLocaleString("pt-BR")
+    });
+
+    localStorage.setItem(chave, JSON.stringify(registros.slice(-20)));
+
+    let painel = document.getElementById("painelErrosDebug");
+
+    if (!painel) {
+      painel = document.createElement("pre");
+      painel.id = "painelErrosDebug";
+      painel.style.cssText =
+        "position:fixed;z-index:999999;bottom:5px;left:5px;right:5px;max-height:40vh;overflow:auto;background:#210000;color:#fff;padding:12px;font:12px monospace;white-space:pre-wrap;border:2px solid red;border-radius:8px;";
+      document.body.appendChild(painel);
+    }
+
+    painel.textContent =
+      "ERROS DETECTADOS:\n" +
+      registros.map(r => r.data + " | " + r.tipo + "\n" + r.detalhe).join("\n\n");
+  }
+
+  window.addEventListener("error", evento => {
+    registrar("ERRO", evento.message + " | " + evento.filename + ":" + evento.lineno);
   });
-});
 
-window.addEventListener("unhandledrejection", (evento) => {
-  console.error("[PROMISE REJEITADA]", evento.reason);
-});
-
-
+  window.addEventListener("unhandledrejection", evento => {
+    registrar("PROMISE", evento.reason?.stack || evento.reason?.message || evento.reason);
+  });
+})();
 
 // ============================================================
 // ---------- CONFIGURAÇÃO DO SUPABASE ----------
