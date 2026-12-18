@@ -83,7 +83,7 @@
 
     <a href="#" id="linkPerfil" hidden data-i18n="perfil">Perfil</a>
     <button type="button" id="btnTema" class="botao-tema" aria-label="Ativar modo claro" aria-pressed="false">☀️</button>
-    <button id="btnEntrar" type="button" data-i18n="botaoConta_login">Entrar</button>
+    <button id="btnEntrar" type="button" onclick="abrirLogin()" data-i18n="botaoConta_login">Entrar</button>
     <button id="btnModerador" type="button" data-i18n="moderador">Moderador</button>
   </nav>
 </header>
@@ -395,7 +395,20 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261221"></script>
+<script src="script.js?v=20261222"></script>
+
+<script>
+  function abrirLogin() {
+    const area = document.getElementById("areaConta");
+    if (!area) return;
+    area.hidden = false;
+    area.style.setProperty("display", "flex", "important");
+    area.style.setProperty("visibility", "visible", "important");
+    area.style.setProperty("opacity", "1", "important");
+    area.setAttribute("aria-hidden", "false");
+    document.getElementById("username")?.focus();
+  }
+</script>
 
 </body>
             </html>
