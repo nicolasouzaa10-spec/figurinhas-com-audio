@@ -106,7 +106,7 @@
     <div class="painel-conteudo">
       <button class="fechar" id="fecharConta" type="button">✕</button>
       <h2 id="tituloConta">Entrar</h2>
-      <form id="formConta">
+      <form id="formConta" onsubmit="entrarOuCadastrar(event)">
         <label for="username" data-i18n="labelNomeUsuario">Nome de usuário</label>
         <input id="username" name="username" placeholder="@seuusuario" maxlength="21" required>
         <label for="password" data-i18n="labelSenha">Senha</label>
@@ -395,7 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261220"></script>
+<script src="script.js?v=20261221"></script>
 
 </body>
             </html>
