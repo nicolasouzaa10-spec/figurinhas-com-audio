@@ -111,7 +111,7 @@
         <input id="username" name="username" placeholder="@seuusuario" maxlength="21" required>
         <label for="password" data-i18n="labelSenha">Senha</label>
         <input id="password" name="password" type="password" minlength="8" required>
-        <button class="botao-principal" id="enviarConta" type="button" onclick="entrarOuCadastrar(event)">Entrar</button>
+        <button class="botao-principal" id="enviarConta" type="button" onclick="loginDireto(event)">Entrar</button>
       </form>
       <p id="trocarConta">Não tem conta? <button id="alternarConta" type="button">Criar conta</button></p>
       <p id="mensagemConta" role="status"></p>
@@ -395,7 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261225"></script>
+<script src="script.js?v=20261226"></script>
 
 <script>
   function abrirLogin() {
@@ -407,6 +407,49 @@
     area.style.setProperty("opacity", "1", "important");
     area.setAttribute("aria-hidden", "false");
     document.getElementById("username")?.focus();
+  }
+
+  async function loginDireto(evento) {
+    if (evento && evento.preventDefault) evento.preventDefault();
+
+    const username = (document.getElementById("username")?.value || "").trim().replace(/^@/, "");
+    const password = document.getElementById("password")?.value || "";
+    const msg = document.getElementById("mensagemConta");
+    const botao = document.getElementById("enviarConta");
+
+    if (!username || !password) {
+      if (msg) { msg.textContent = "Preencha usuário e senha."; msg.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
+    if (msg) { msg.textContent = ""; }
+
+    try {
+      const resposta = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ username, password })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Usuário ou senha incorretos.");
+      }
+
+      if (dados.usuario && dados.usuario.username) {
+        localStorage.setItem("figurinhas_username", String(dados.usuario.username).replace(/^@/, ""));
+      }
+      if (msg) { msg.textContent = "Login OK! Entrando..."; msg.style.color = "#65d69a"; }
+      setTimeout(() => window.location.reload(), 500);
+
+    } catch (erro) {
+      if (msg) { msg.textContent = erro.message || "Não foi possível entrar."; msg.style.color = "#ff6b6b"; }
+    } finally {
+      if (botao) { botao.disabled = false; botao.textContent = "Entrar"; }
+    }
   }
 </script>
 
