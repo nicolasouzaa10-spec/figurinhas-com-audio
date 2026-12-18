@@ -165,7 +165,7 @@
       <button class="fechar" id="fecharCriar" type="button">✕</button>
       <h2 data-i18n="criarTitulo">Criar Figurinha</h2>
       <p data-i18n="criarSubtitulo">Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
-      <form id="formCriar">
+      <form id="formCriar" onsubmit="return false;">
         <label for="tituloFigurinha" data-i18n="labelTituloFigurinha">Nome da figurinha (opcional)</label>
         <input id="tituloFigurinha" name="title" maxlength="80" data-i18n-placeholder="placeholderTituloFigurinha" placeholder="Ex.: Meme engraçado">
         <label for="linkVideo" data-i18n="labelLinkVideo">Link do TikTok ou Instagram</label>
@@ -395,7 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261228"></script>
+<script src="script.js?v=20261229"></script>
 
 <script>
   function abrirLogin() {
@@ -503,7 +503,7 @@
     }
   }
 
-  // Garante que os botões do perfil funcionem sempre, mesmo após login direto
+  // Garante que "Criar Figurinha" abra o painel #criar
   document.addEventListener("click", function (e) {
     const alvo = e.target;
     if (!(alvo instanceof Element)) return;
@@ -525,6 +525,68 @@
       }
     }
   });
+
+  // Intercepta o "Buscar vídeo" para não recarregar a página
+  document.addEventListener("click", async function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    const botaoBuscar = alvo.closest("#importarLink");
+    if (!botaoBuscar) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const link = document.getElementById("linkVideo")?.value.trim() || "";
+    const autorizado = document.getElementById("autorizadoVideo")?.checked === true;
+    const resultado = document.getElementById("resultadoLink");
+
+    if (!link) {
+      if (resultado) { resultado.textContent = "Cole o link primeiro."; resultado.style.color = "#ff6b6b"; }
+      return;
+    }
+    if (!autorizado) {
+      if (resultado) { resultado.textContent = "Confirme a autorização."; resultado.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    if (botaoBuscar) { botaoBuscar.disabled = true; botaoBuscar.textContent = "Buscando..."; }
+    if (resultado) { resultado.textContent = "Buscando..."; resultado.style.color = "#65d69a"; }
+
+    try {
+      const resposta = await fetch("/api/preparar-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ url: link, autorizado: true })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Não foi possível buscar o vídeo.");
+      }
+
+      if (dados.preview_url) {
+        const video = document.getElementById("videoPrevia");
+        if (video) {
+          video.src = dados.preview_url;
+          video.load();
+        }
+        const editor = document.getElementById("editorFigurinha");
+        if (editor) {
+          editor.hidden = false;
+          editor.style.setProperty("display", "block", "important");
+          editor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        if (resultado) { resultado.textContent = "Vídeo carregado! Ajuste o trecho abaixo."; resultado.style.color = "#65d69a"; }
+      }
+    } catch (erro) {
+      if (resultado) { resultado.textContent = erro.message || "Erro ao buscar vídeo."; resultado.style.color = "#ff6b6b"; }
+    } finally {
+      if (botaoBuscar) { botaoBuscar.disabled = false; botaoBuscar.textContent = "Buscar vídeo"; }
+    }
+  }, true);
 </script>
 
 </body>
