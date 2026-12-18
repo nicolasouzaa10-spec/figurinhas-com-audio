@@ -106,12 +106,12 @@
     <div class="painel-conteudo">
       <button class="fechar" id="fecharConta" type="button">✕</button>
       <h2 id="tituloConta">Entrar</h2>
-      <form id="formConta" onsubmit="entrarOuCadastrar(event)">
+      <form id="formConta" onsubmit="return false;">
         <label for="username" data-i18n="labelNomeUsuario">Nome de usuário</label>
         <input id="username" name="username" placeholder="@seuusuario" maxlength="21" required>
         <label for="password" data-i18n="labelSenha">Senha</label>
         <input id="password" name="password" type="password" minlength="8" required>
-        <button class="botao-principal" id="enviarConta" type="submit">Entrar</button>
+        <button class="botao-principal" id="enviarConta" type="button" onclick="entrarOuCadastrar(event)">Entrar</button>
       </form>
       <p id="trocarConta">Não tem conta? <button id="alternarConta" type="button">Criar conta</button></p>
       <p id="mensagemConta" role="status"></p>
@@ -395,7 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261222"></script>
+<script src="script.js?v=20261225"></script>
 
 <script>
   function abrirLogin() {
@@ -411,4 +411,4 @@
 </script>
 
 </body>
-            </html>
+</html>
