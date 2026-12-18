@@ -82,7 +82,7 @@
     </div>
 
     <a href="#" id="linkPerfil" hidden data-i18n="perfil">Perfil</a>
-<button type="button" id="btnTema" class="botao-tema" aria-label="Ativar modo claro" aria-pressed="false">☀️</button>
+    <button type="button" id="btnTema" class="botao-tema" aria-label="Ativar modo claro" aria-pressed="false">☀️</button>
     <button id="btnEntrar" type="button" data-i18n="botaoConta_login">Entrar</button>
     <button id="btnModerador" type="button" data-i18n="moderador">Moderador</button>
   </nav>
@@ -354,7 +354,7 @@
     <p data-i18n="atualizacoesSubtitulo">Acompanhe as novidades e melhorias do site.</p>
 
     <div class="lista-atualizacoes">
-<article class="item-atualizacao">
+      <article class="item-atualizacao">
         <span class="versao-atualizacao">VERSÃO 1.2.0</span>
         <h3 data-i18n="v120Titulo">🚀 Novidades e melhorias</h3>
         <small>10/12/2026</small>
@@ -384,7 +384,6 @@
           <li data-i18n="v100Item2">Sistema de figurinhas com áudio.</li>
         </ul>
       </article>
-
     </div>
   </section>
 
@@ -396,22 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<div id="statusSupabase" style="position:fixed;top:65px;left:10px;right:10px;z-index:999999;background:#555;color:white;padding:12px;text-align:center;">
-VERIFICANDO SUPABASE...
-</div>
-<script>
-document.getElementById("statusSupabase").textContent =
-  "SUPABASE: " + typeof window.supabase;
-</script>
-<div id="statusScript" style="position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#555;color:white;padding:12px;text-align:center;">
-AGUARDANDO CARREGAMENTO DO JAVASCRIPT
-</div>
-<script
-  src="script.js?v=diagnostico-final1"
-  onload="document.getElementById('statusScript').textContent='ARQUIVO JAVASCRIPT CARREGADO';document.getElementById('statusScript').style.background='green'"
-  onerror="document.getElementById('statusScript').textContent='FALHA AO CARREGAR JAVASCRIPT';document.getElementById('statusScript').style.background='red'">
-</script>
-
+<script src="script.js?v=20261218"></script>
 
 <!-- ABERTURA DO FORMULÁRIO DE LOGIN -->
 <script>
@@ -494,7 +478,6 @@ document.addEventListener("click", function(evento) {
   }
 }, true);
 </script>
-
 
 </body>
   </html>
