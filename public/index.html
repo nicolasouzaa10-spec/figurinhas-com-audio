@@ -395,7 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261226"></script>
+<script src="script.js?v=20261227"></script>
 
 <script>
   function abrirLogin() {
@@ -442,8 +442,71 @@
       if (dados.usuario && dados.usuario.username) {
         localStorage.setItem("figurinhas_username", String(dados.usuario.username).replace(/^@/, ""));
       }
+
+      // Esconde o botão "Entrar" imediatamente e fecha o painel de login
+      const areaConta = document.getElementById("areaConta");
+      if (areaConta) {
+        areaConta.hidden = true;
+        areaConta.style.removeProperty("display");
+        areaConta.style.removeProperty("visibility");
+        areaConta.style.removeProperty("opacity");
+      }
+
+      const btnEntrarTopo = document.getElementById("btnEntrar");
+      if (btnEntrarTopo) {
+        btnEntrarTopo.style.setProperty("display", "none", "important");
+      }
+
+      const linkPerfil = document.getElementById("linkPerfil");
+      if (linkPerfil) linkPerfil.hidden = false;
+
+      const areaNotif = document.getElementById("areaNotificacoes");
+      if (areaNotif) areaNotif.hidden = false;
+
+      // Preenche o perfil na hora para ficar igual à foto
+      const nomePerfil = document.getElementById("nomePerfil");
+      const userFinal = String(dados.usuario?.nome_exibicao || dados.usuario?.username || username).replace(/^@/, "");
+      if (nomePerfil) {
+        nomePerfil.textContent = "@" + userFinal.charAt(0).toUpperCase() + userFinal.slice(1);
+      }
+
+      const avatar = document.getElementById("avatarUsuario");
+      if (avatar) {
+        if (dados.usuario?.foto_perfil) {
+          avatar.style.backgroundImage = `url("${dados.usuario.foto_perfil}")`;
+          avatar.style.backgroundSize = "cover";
+          avatar.style.backgroundPosition = "center";
+          avatar.textContent = "";
+        } else {
+          avatar.textContent = userFinal ? userFinal.charAt(0).toUpperCase() : "?";
+        }
+      }
+
+      const painelPerfil = document.getElementById("perfil");
+      if (painelPerfil) {
+        painelPerfil.hidden = false;
+        painelPerfil.style.setProperty("display", "block", "important");
+      }
+
       if (msg) { msg.textContent = "Login OK! Entrando..."; msg.style.color = "#65d69a"; }
-      setTimeout(() => window.location.reload(), 500);
+
+      setTimeout(() => {
+        if (typeof carregarUsuario === "function") {
+          carregarUsuario().catch(() => {});
+        }
+        if (typeof carregarResumoMeuPerfil === "function") {
+          carregarResumoMeuPerfil().catch(() => {});
+        }
+        if (typeof carregarMinhasFigurinhas === "function") {
+          carregarMinhasFigurinhas().catch(() => {});
+        }
+        if (typeof carregarNotificacoes === "function") {
+          carregarNotificacoes().catch(() => {});
+        }
+        if (painelPerfil) {
+          painelPerfil.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 200);
 
     } catch (erro) {
       if (msg) { msg.textContent = erro.message || "Não foi possível entrar."; msg.style.color = "#ff6b6b"; }
