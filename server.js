@@ -298,10 +298,57 @@ function validarLinkSocial(texto) {
   return { endereco: e, plataforma: t ? "TikTok" : "Instagram" };
 }
 
+async function resolverLinkEncurtado(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "vt.tiktok.com" || host === "vm.tiktok.com") {
+      const res = await fetch(url, {
+        method: "GET",
+        redirect: "follow",
+        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (res.url && res.url.includes("tiktok.com")) return res.url;
+    }
+  } catch (e) {
+    console.error("Erro ao resolver link encurtado:", e.message);
+  }
+  return url;
+}
+
 async function obterVideoFastSaver(url) {
+  const alvo = await resolverLinkEncurtado(url);
+  const hostAlvo = new URL(alvo).hostname.toLowerCase();
+
+  // 1) TikTok -> tenta TikWM gratuito primeiro
+  if (hostAlvo.includes("tiktok.com")) {
+    try {
+      const res = await fetch("https://www.tikwm.com/api/?url=" + encodeURIComponent(alvo), {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(30000)
+      });
+      const r = await res.json().catch(() => ({}));
+      if (r && r.code === 0 && r.data && (r.data.hdplay || r.data.play || r.data.wmplay)) {
+        console.log("[TIKWM] Sucesso para:", alvo);
+        return {
+          ok: true,
+          type: "video",
+          download_url: r.data.hdplay || r.data.play || r.data.wmplay
+        };
+      }
+      console.log("[TIKWM] Falhou, tentando FastSaver. Resposta:", JSON.stringify(r).slice(0, 200));
+    } catch (e) {
+      console.error("[TIKWM] Erro:", e.message);
+    }
+  }
+
+  // 2) Fallback: FastSaver (Instagram ou se TikWM falhar)
   if (!process.env.FASTSAVER_API_KEY) throw new Error("Chave FastSaver faltando.");
-  const res = await fetch("https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(url), {
-    headers: { "X-Api-Key": process.env.FASTSAVER_API_KEY }, signal: AbortSignal.timeout(30000)
+
+  const res = await fetch("https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(alvo), {
+    headers: { "X-Api-Key": process.env.FASTSAVER_API_KEY },
+    signal: AbortSignal.timeout(30000)
   });
   const r = await res.json().catch(() => ({}));
   if (!res.ok || r.ok !== true) throw new Error("Vídeo indisponível.");
