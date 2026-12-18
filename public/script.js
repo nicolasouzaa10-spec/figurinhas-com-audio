@@ -749,7 +749,7 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
 });
 
 async function entrarOuCadastrar(e) {
-  e.preventDefault();
+  if (e && e.preventDefault) e.preventDefault();
 
   const username = $("username")?.value.trim() || "";
   const password = $("password")?.value || "";
@@ -768,13 +768,11 @@ async function entrarOuCadastrar(e) {
   mensagem("mensagemConta", "");
 
   try {
-    // Usa exclusivamente a autenticação do servidor e a tabela profiles.
     const resposta = await api(cadastro ? "/api/cadastro" : "/api/login", {
       method: "POST",
       body: { username: username.replace(/^@/, ""), password }
     });
 
-    // A resposta de /api/login já traz o usuário — não precisamos chamar /api/eu de novo.
     const perfilAtual = resposta?.usuario;
     if (!perfilAtual) {
       throw new Error("Servidor não retornou usuário.");
@@ -818,6 +816,8 @@ async function entrarOuCadastrar(e) {
     }
   }
 }
+
+window.entrarOuCadastrar = entrarOuCadastrar;
 
 async function loginModerador(e) {
   e.preventDefault();
@@ -1552,7 +1552,6 @@ function filtrarFigurinhas() {
 }
 
 function inicializarSite() {
-  // Captura o clique de sair mesmo se o painel for alterado na página.
   if (!document.documentElement.dataset.logoutHandler) {
     document.documentElement.dataset.logoutHandler = "1";
     document.addEventListener("click", (evento) => {
@@ -1563,7 +1562,7 @@ function inicializarSite() {
       sair();
     }, true);
   }
-  // Registra primeiro os eventos essenciais da conta.
+
   const botaoEntrarTopo = $("btnEntrar");
   if (botaoEntrarTopo && !botaoEntrarTopo.dataset.contaHandler) {
     botaoEntrarTopo.dataset.contaHandler = "1";
@@ -1592,7 +1591,6 @@ function inicializarSite() {
 
   $("formCriar")?.addEventListener("submit", buscarVideo);
   $("formModerador")?.addEventListener("submit", loginModerador);
-  
   
   $("btnModerador")?.addEventListener("click", () => {
     if (usuarioAtual?.tipo !== "moderador") return;
@@ -1649,7 +1647,6 @@ function inicializarSite() {
   const p = params.get("perfil");
   if (p) abrirPerfilPublico(p);
 
-  // O link ?acesso=moderador abre o formulário de senha.
   if (params.get("acesso") === "moderador" && usuarioAtual?.tipo !== "moderador") {
     fecharPainel("areaConta");
     fecharPainel("perfil");
