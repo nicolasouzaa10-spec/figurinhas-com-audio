@@ -1,15 +1,8 @@
 const $ = (id) => document.getElementById(id);
 
-// TESTE VISUAL DE EXECUCAO
-document.addEventListener("DOMContentLoaded", () => {
-  const aviso = document.createElement("div");
-  aviso.textContent = "DIAGNÓSTICO: JAVASCRIPT ESTÁ EXECUTANDO";
-  aviso.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#075;color:white;padding:14px;border-radius:8px;text-align:center;font-weight:bold";
-  document.body.appendChild(aviso);
-});
-
-
-// CAPTURADOR GLOBAL DE ERROS
+// ============================================================
+// ---------- CAPTURADOR GLOBAL DE ERROS ----------
+// ============================================================
 (() => {
   const chave = "figurinhas_erros_debug";
 
@@ -71,7 +64,6 @@ const translations = {
     v130Titulo: "🌎 Português (Brasil)", v130Item1: "Site disponível em Português (Brasil).", v130Item2: "Interface e funcionalidades em Português.", v130Item3: "Idioma padrão: Português (Brasil).",
     v120Titulo: "🚀 Novidades e melhorias", v120Item1: "Adicionado modo claro e escuro.", v120Item2: "Melhorias na navegação.", v120Item3: "Ajustes na experiência do usuário.", versaoAnterior: "Versão anterior", v110Titulo: "✨ Melhorias gerais", v110Item1: "Melhorias na reprodução de áudio.", v110Item2: "Ajustes no visual do site.", primeiraVersao: "Primeira versão", v100Titulo: "🎉 Lançamento oficial", v100Item1: "Primeiro lançamento do site.", v100Item2: "Sistema de figurinhas com áudio.", rodapeCopyright: "© 2026 Figurinhas com áudio"
   },
-
 };
 
 let currentLang = "pt";
@@ -584,8 +576,6 @@ function criarBotaoMostrarSenhaConta() {
 async function carregarUsuario() {
   let resposta;
 
-  // Primeiro confirma a sessão. Erros ao carregar figurinhas/notificações
-  // não podem apagar uma sessão válida.
   try {
     resposta = await api("/api/eu", { cache: "no-store" });
   } catch (erro) {
@@ -600,7 +590,6 @@ async function carregarUsuario() {
     return;
   }
 
-  // A API pode retornar { usuario: {...} } ou os campos diretamente.
   const recebido = resposta?.usuario || (resposta?.tipo ? resposta : null);
   if (recebido) {
     const usernameSalvo = localStorage.getItem("figurinhas_username") || "";
@@ -623,8 +612,6 @@ async function carregarUsuario() {
     return;
   }
 
-  // Ao recuperar uma sessão válida após recarregar o site, mostra o perfil.
-  // Sem esta chamada, o atributo hidden do HTML mantém a seção invisível.
   if (usuarioAtual.tipo === "usuario") {
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
     abrirPainel("perfil");
@@ -632,7 +619,6 @@ async function carregarUsuario() {
     fecharPainel("perfil");
   }
 
-  // As tarefas secundárias são independentes da autenticação.
   if (usuarioAtual.tipo === "moderador") {
     if ($("formModerador")) $("formModerador").hidden = true;
     if ($("painelPendentes")) $("painelPendentes").hidden = false;
@@ -669,7 +655,6 @@ function atualizarInterfacePerfil() {
     return;
   }
 
-  // Usa primeiro o nome de exibição retornado pela API; depois o username.
   const nomeBruto =
     (typeof user.nome_exibicao === "string" && user.nome_exibicao.trim()) ||
     (typeof user.username === "string" && user.username.trim()) ||
@@ -679,7 +664,6 @@ function atualizarInterfacePerfil() {
     ? "@" + nomeFinal.charAt(0).toUpperCase() + nomeFinal.slice(1)
     : "@usuario";
 
-  // Atualiza diretamente o título do perfil após recuperar a sessão.
   nomePerfil.textContent = nomeFormatado;
   nomePerfil.setAttribute("aria-label", nomeFormatado);
 
@@ -698,7 +682,6 @@ function atualizarInterfacePerfil() {
 }
 
 $("btnEditarPerfil")?.addEventListener("click", async () => {
-  // Se a página ainda não terminou de recuperar a sessão, consulta a API agora.
   if (!usuarioAtual) {
     await carregarUsuario();
   }
@@ -766,7 +749,6 @@ $("formEditarPerfil")?.addEventListener("submit", async (e) => {
 });
 
 async function entrarOuCadastrar(e) {
-  alert("TESTE: a função de login foi executada!");
   e.preventDefault();
 
   const username = $("username")?.value.trim() || "";
@@ -792,16 +774,15 @@ async function entrarOuCadastrar(e) {
       body: { username: username.replace(/^@/, ""), password }
     });
 
-    // Busca novamente o perfil autenticado para garantir dados atuais.
-    const atual = await api("/api/eu", { cache: "no-store" });
-    // /api/eu pode devolver o perfil diretamente ou dentro de { usuario }.
-    const perfilAtual = atual?.usuario || (atual?.tipo ? atual : null);
-    if (!perfilAtual || perfilAtual.tipo !== "usuario") {
-      throw new Error("Não foi possível carregar seu perfil após o login.");
+    // A resposta de /api/login já traz o usuário — não precisamos chamar /api/eu de novo.
+    const perfilAtual = resposta?.usuario;
+    if (!perfilAtual) {
+      throw new Error("Servidor não retornou usuário.");
     }
 
     usuarioAtual = {
       ...perfilAtual,
+      tipo: "usuario",
       username: perfilAtual.username || username.replace(/^@/, "").trim()
     };
     localStorage.setItem(
@@ -1571,7 +1552,6 @@ function filtrarFigurinhas() {
 }
 
 function inicializarSite() {
-  alert("TESTE: JavaScript inicializado!");
   // Captura o clique de sair mesmo se o painel for alterado na página.
   if (!document.documentElement.dataset.logoutHandler) {
     document.documentElement.dataset.logoutHandler = "1";
