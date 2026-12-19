@@ -725,7 +725,15 @@ app.post("/api/preparar-video", usuarioComum, async (req, res) => {
     await limparRascunhosExpirados();
     const { endereco, plataforma } = validarLinkSocial(req.body?.url);
     const r = await obterVideoFastSaver(endereco.href);
-    const d = await baixarVideoSeguro(r.download_url);
+
+    let d;
+    if (typeof r.download_url === "string" && r.download_url.startsWith("data:video/mp4;base64,")) {
+      const base64 = r.download_url.split("base64,")[1];
+      d = { buffer: Buffer.from(base64, "base64"), tipo: "video/mp4" };
+    } else {
+      d = await baixarVideoSeguro(r.download_url);
+    }
+
     const permitidos = ["video/mp4", "video/quicktime", "video/webm", "application/octet-stream"];
     const tipo = permitidos.includes(d.tipo) ? d.tipo : "application/octet-stream";
     const dur = await obterDuracaoBuffer(d.buffer);
