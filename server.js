@@ -11,6 +11,7 @@ const { promisify } = require("util");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { createClient } = require("@supabase/supabase-js");
+const youtubedl = require("youtube-dl-exec");
 
 const app = express();
 const execFileAsync = promisify(execFile);
@@ -321,29 +322,33 @@ async function obterVideoFastSaver(url) {
   const alvo = await resolverLinkEncurtado(url);
   const hostAlvo = new URL(alvo).hostname.toLowerCase();
 
-  // 1) TikTok -> tenta TikWM gratuito primeiro
+  // 1) TikTok -> baixa com youtube-dl-exec (que já traz o yt-dlp embutido)
   if (hostAlvo.includes("tiktok.com")) {
     try {
-      const res = await fetch("https://www.tikwm.com/api/?url=" + encodeURIComponent(alvo), {
-        headers: { "User-Agent": "Mozilla/5.0" },
-        signal: AbortSignal.timeout(30000)
+      console.log("[YT-DLP-EXEC] Tentando baixar:", alvo);
+      const pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "ytdlp-"));
+      const saida = path.join(pasta, "video.mp4");
+
+      await youtubedl(alvo, {
+        output: saida,
+        format: "best[ext=mp4]/best",
+        noPlaylist: true,
+        noWarnings: true
       });
-      const r = await res.json().catch(() => ({}));
-      if (r && r.code === 0 && r.data && (r.data.hdplay || r.data.play || r.data.wmplay)) {
-        console.log("[TIKWM] Sucesso para:", alvo);
-        return {
-          ok: true,
-          type: "video",
-          download_url: r.data.hdplay || r.data.play || r.data.wmplay
-        };
-      }
-      console.log("[TIKWM] Falhou, tentando FastSaver. Resposta:", JSON.stringify(r).slice(0, 200));
+
+      const buffer = await fs.promises.readFile(saida);
+      await fs.promises.rm(pasta, { recursive: true, force: true });
+
+      if (!buffer.length) throw new Error("Vídeo vazio.");
+
+      console.log("[YT-DLP-EXEC] Sucesso! Tamanho:", (buffer.length / 1024 / 1024).toFixed(2), "MB");
+      return { ok: true, type: "video", download_url: "data:video/mp4;base64," + buffer.toString("base64") };
     } catch (e) {
-      console.error("[TIKWM] Erro:", e.message);
+      console.error("[YT-DLP-EXEC] Erro:", e.message);
     }
   }
 
-  // 2) Fallback: FastSaver (Instagram ou se TikWM falhar)
+  // 2) Fallback: FastSaver (Instagram ou se yt-dlp falhar)
   if (!process.env.FASTSAVER_API_KEY) throw new Error("Chave FastSaver faltando.");
 
   const res = await fetch("https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(alvo), {
@@ -580,8 +585,6 @@ app.get("/api/eu", autenticar, async (req, res) => {
       return res.status(404).json({ erro: "Perfil não encontrado." });
     }
 
-    // Se nome_exibicao estiver vazio no Supabase, usa o username.
-    // Exemplo: @nicolas vira Nicolas.
     const nomeSalvo = String(data.nome_exibicao || "").trim();
     const nomeUsuario = String(data.username || "").replace(/^@/, "").trim();
     const nomeFinal = nomeSalvo || (
