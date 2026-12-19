@@ -587,6 +587,56 @@
       if (botaoBuscar) { botaoBuscar.disabled = false; botaoBuscar.textContent = "Buscar vídeo"; }
     }
   }, true);
+
+  // Atualiza a duração e controles quando o vídeo do editor carregar
+  document.addEventListener("loadedmetadata", function (e) {
+    const v = e.target;
+    if (v && v.id === "videoPrevia") {
+      const dur = Number.isFinite(v.duration) ? v.duration : 0;
+      const durEl = document.getElementById("duracaoPrevia");
+      if (durEl) durEl.textContent = dur.toFixed(1).replace(".", ",") + " s";
+
+      const ini = document.getElementById("inicioTrecho");
+      const durRange = document.getElementById("duracaoTrecho");
+      if (ini) {
+        ini.min = "0";
+        ini.max = String(Math.max(0, dur - 1));
+        ini.value = "0";
+      }
+      if (durRange) {
+        durRange.min = "1";
+        durRange.max = String(Math.max(1, Math.min(25, dur)));
+        durRange.value = String(Math.min(25, dur));
+      }
+    }
+  }, true);
+
+  // Botão de alto-falante da prévia
+  document.addEventListener("click", async function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    const botaoSom = alvo.closest("#botaoSomPrevia");
+    if (!botaoSom) return;
+
+    e.preventDefault();
+    const video = document.getElementById("videoPrevia");
+    if (!video) return;
+
+    if (video.paused) {
+      video.muted = false;
+      video.volume = 1;
+      try {
+        await video.play();
+        botaoSom.classList.add("tocando");
+      } catch (err) {
+        console.error("Erro ao tocar vídeo:", err);
+      }
+    } else {
+      video.pause();
+      botaoSom.classList.remove("tocando");
+    }
+  }, true);
 </script>
 
 </body>
