@@ -395,9 +395,11 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261229"></script>
+<script src="script.js?v=20261230"></script>
 
 <script>
+  let tokenAtual = null;
+
   function abrirLogin() {
     const area = document.getElementById("areaConta");
     if (!area) return;
@@ -567,6 +569,8 @@
         throw new Error(dados.erro || "Não foi possível buscar o vídeo.");
       }
 
+      if (dados.token) tokenAtual = dados.token;
+
       if (dados.preview_url) {
         const video = document.getElementById("videoPrevia");
         if (video) {
@@ -578,6 +582,12 @@
           editor.hidden = false;
           editor.style.setProperty("display", "block", "important");
           editor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        // Mostra o botão "Enviar para Fila"
+        const btnEnviar = document.getElementById("enviarParaFila");
+        if (btnEnviar) {
+          btnEnviar.hidden = false;
+          btnEnviar.style.setProperty("display", "block", "important");
         }
         if (resultado) { resultado.textContent = "Vídeo carregado! Ajuste o trecho abaixo."; resultado.style.color = "#65d69a"; }
       }
@@ -635,6 +645,84 @@
     } else {
       video.pause();
       botaoSom.classList.remove("tocando");
+    }
+  }, true);
+
+  // Enviar para fila
+  document.addEventListener("click", async function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    const botaoEnviar = alvo.closest("#enviarParaFila");
+    if (!botaoEnviar) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const resultado = document.getElementById("resultadoLink");
+    const msgEditor = document.getElementById("mensagemEditor");
+    const titulo = document.getElementById("tituloFigurinha")?.value.trim() || "Figurinha";
+    const enquadramento = document.getElementById("enquadramento")?.value || "preencher";
+    const autorizado = document.getElementById("autorizadoVideo")?.checked === true;
+    const inicio = Number(document.getElementById("inicioTrecho")?.value || 0);
+    const duracao = Number(document.getElementById("duracaoTrecho")?.value || 1);
+
+    if (!autorizado) {
+      if (msgEditor) { msgEditor.textContent = "Confirme a autorização."; msgEditor.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    if (!tokenAtual) {
+      if (msgEditor) { msgEditor.textContent = "Busque um vídeo primeiro."; msgEditor.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    botaoEnviar.disabled = true;
+    botaoEnviar.textContent = "Processando...";
+    if (msgEditor) { msgEditor.textContent = "Criando sua figurinha. Isso pode levar alguns minutos..."; msgEditor.style.color = "#ffd166"; }
+
+    try {
+      const resposta = await fetch("/api/enviar-para-fila", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          token: tokenAtual,
+          title: titulo,
+          framing: enquadramento,
+          zoom: 0,
+          start: inicio,
+          duration: duracao,
+          position: { x: 50, y: 50 },
+          autorizado: true
+        })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Erro ao enviar para a fila.");
+      }
+
+      if (msgEditor) { msgEditor.textContent = "Figurinha enviada com sucesso! Aguardando aprovação do moderador."; msgEditor.style.color = "#65d69a"; }
+      if (resultado) { resultado.textContent = "Enviado para a fila!"; resultado.style.color = "#65d69a"; }
+
+      // Limpa o editor após envio
+      tokenAtual = null;
+      const editor = document.getElementById("editorFigurinha");
+      if (editor) editor.hidden = true;
+      botaoEnviar.hidden = true;
+      const formCriar = document.getElementById("formCriar");
+      if (formCriar) formCriar.reset();
+
+      if (typeof carregarMinhasFigurinhas === "function") carregarMinhasFigurinhas().catch(() => {});
+      if (typeof carregarResumoMeuPerfil === "function") carregarResumoMeuPerfil().catch(() => {});
+
+    } catch (erro) {
+      if (msgEditor) { msgEditor.textContent = erro.message || "Erro ao enviar."; msgEditor.style.color = "#ff6b6b"; }
+    } finally {
+      botaoEnviar.disabled = false;
+      botaoEnviar.textContent = "Enviar para Fila";
     }
   }, true);
 </script>
