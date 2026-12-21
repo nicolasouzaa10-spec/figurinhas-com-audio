@@ -583,7 +583,6 @@
           editor.style.setProperty("display", "block", "important");
           editor.scrollIntoView({ behavior: "smooth", block: "start" });
         }
-        // Mostra o botão "Enviar para Fila"
         const btnEnviar = document.getElementById("enviarParaFila");
         if (btnEnviar) {
           btnEnviar.hidden = false;
@@ -707,7 +706,6 @@
       if (msgEditor) { msgEditor.textContent = "Figurinha enviada com sucesso! Aguardando aprovação do moderador."; msgEditor.style.color = "#65d69a"; }
       if (resultado) { resultado.textContent = "Enviado para a fila!"; resultado.style.color = "#65d69a"; }
 
-      // Limpa o editor após envio
       tokenAtual = null;
       const editor = document.getElementById("editorFigurinha");
       if (editor) editor.hidden = true;
@@ -725,6 +723,43 @@
       botaoEnviar.textContent = "Enviar para Fila";
     }
   }, true);
+
+  // Abre o painel de moderação automaticamente quando a URL tiver ?acesso=moderador
+  (function () {
+    function abrirModeracaoSeSolicitado() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("acesso") !== "moderador") return;
+
+      const mod = document.getElementById("moderacao");
+      const formMod = document.getElementById("formModerador");
+      const pendentes = document.getElementById("painelPendentes");
+      const areaConta = document.getElementById("areaConta");
+      const perfil = document.getElementById("perfil");
+      const criar = document.getElementById("criar");
+
+      if (areaConta) areaConta.hidden = true;
+      if (perfil) { perfil.hidden = true; perfil.style.setProperty("display", "none", "important"); }
+      if (criar) { criar.hidden = true; criar.style.setProperty("display", "none", "important"); }
+
+      if (mod) {
+        mod.hidden = false;
+        mod.style.setProperty("display", "flex", "important");
+        mod.style.setProperty("visibility", "visible", "important");
+        mod.style.setProperty("opacity", "1", "important");
+        mod.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (formMod) formMod.hidden = false;
+      if (pendentes) pendentes.hidden = true;
+
+      document.getElementById("senhaModerador")?.focus();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", abrirModeracaoSeSolicitado);
+    } else {
+      abrirModeracaoSeSolicitado();
+    }
+  })();
 </script>
 
 </body>
