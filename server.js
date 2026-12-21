@@ -322,11 +322,13 @@ async function obterVideoFastSaver(url) {
   const alvo = await resolverLinkEncurtado(url);
   const hostAlvo = new URL(alvo).hostname.toLowerCase();
 
-  // 1) TikTok -> baixa com youtube-dl-exec (que já traz o yt-dlp embutido)
-  if (hostAlvo.includes("tiktok.com")) {
+  // 1) TikTok: tenta primeiro o yt-dlp.
+  if (hostAlvo === "tiktok.com" || hostAlvo.endsWith(".tiktok.com")) {
+    let pasta = null;
+
     try {
-      console.log("[YT-DLP-EXEC] Tentando baixar:", alvo);
-      const pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "ytdlp-"));
+      console.log("[YT-DLP-EXEC] Tentando baixar vídeo do TikTok.");
+      pasta = await fs.promises.mkdtemp(path.join(os.tmpdir(), "ytdlp-"));
       const saida = path.join(pasta, "video.mp4");
 
       await youtubedl(alvo, {
@@ -337,28 +339,114 @@ async function obterVideoFastSaver(url) {
       });
 
       const buffer = await fs.promises.readFile(saida);
-      await fs.promises.rm(pasta, { recursive: true, force: true });
+      if (!buffer.length) throw new Error("O yt-dlp gerou um arquivo vazio.");
 
-      if (!buffer.length) throw new Error("Vídeo vazio.");
+      console.log(
+        "[YT-DLP-EXEC] Download concluído. Tamanho:",
+        (buffer.length / 1024 / 1024).toFixed(2),
+        "MB"
+      );
 
-      console.log("[YT-DLP-EXEC] Sucesso! Tamanho:", (buffer.length / 1024 / 1024).toFixed(2), "MB");
-      return { ok: true, type: "video", download_url: "data:video/mp4;base64," + buffer.toString("base64") };
+      return {
+        ok: true,
+        type: "video",
+        download_url: "data:video/mp4;base64," + buffer.toString("base64")
+      };
     } catch (e) {
-      console.error("[YT-DLP-EXEC] Erro:", e.message);
+      console.error(
+        "[YT-DLP-EXEC] Falhou; tentando FastSaver como alternativa:",
+        e && e.message ? e.message : String(e)
+      );
+    } finally {
+      if (pasta) {
+        await fs.promises.rm(pasta, { recursive: true, force: true }).catch((erro) => {
+          console.error("[YT-DLP-EXEC] Falha ao limpar pasta temporária:", erro.message);
+        });
+      }
     }
   }
 
-  // 2) Fallback: FastSaver (Instagram ou se yt-dlp falhar)
-  if (!process.env.FASTSAVER_API_KEY) throw new Error("Chave FastSaver faltando.");
+  // 2) FastSaver: Instagram e alternativa para TikTok.
+  const apiKey = process.env.FASTSAVER_API_KEY;
+  if (!apiKey || !apiKey.trim()) {
+    console.error("[FASTSAVER] FASTSAVER_API_KEY não está configurada.");
+    throw new Error("Serviço de download não configurado.");
+  }
 
-  const res = await fetch("https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(alvo), {
-    headers: { "X-Api-Key": process.env.FASTSAVER_API_KEY },
-    signal: AbortSignal.timeout(30000)
-  });
-  const r = await res.json().catch(() => ({}));
-  if (!res.ok || r.ok !== true) throw new Error("Vídeo indisponível.");
-  if (r.type !== "video" || typeof r.download_url !== "string") throw new Error("Link sem vídeo.");
-  return r;
+  let res;
+  let corpoTexto;
+  try {
+    res = await fetch(
+      "https://api.fastsaver.io/v1/fetch?url=" + encodeURIComponent(alvo),
+      {
+        method: "GET",
+        headers: {
+          "X-Api-Key": apiKey,
+          "Accept": "application/json"
+        },
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+    corpoTexto = await res.text();
+  } catch (e) {
+    console.error(
+      "[FASTSAVER] Falha na conexão com a API:",
+      e && e.message ? e.message : String(e)
+    );
+    throw new Error("Não foi possível conectar ao serviço de download.");
+  }
+
+  let resposta;
+  try {
+    resposta = corpoTexto ? JSON.parse(corpoTexto) : {};
+  } catch {
+    resposta = null;
+  }
+
+  // Diagnóstico sem registrar a chave secreta.
+  console.log("[FASTSAVER] Status HTTP:", res.status);
+  console.log(
+    "[FASTSAVER] Content-Type:",
+    res.headers.get("content-type") || "não informado"
+  );
+
+  if (!resposta) {
+    console.error(
+      "[FASTSAVER] A API não retornou JSON válido. Resposta:",
+      (corpoTexto || "(vazia)").slice(0, 1500)
+    );
+    throw new Error(
+      "O serviço de download retornou uma resposta inválida (HTTP " + res.status + ")."
+    );
+  }
+
+  console.log("[FASTSAVER] Campo ok:", resposta.ok);
+  console.log("[FASTSAVER] Tipo retornado:", resposta.type || "não informado");
+
+  if (!res.ok || resposta.ok !== true) {
+    console.error(
+      "[FASTSAVER] API recusou o pedido. Resposta:",
+      JSON.stringify(resposta).slice(0, 1500)
+    );
+    throw new Error(
+      "FastSaver recusou o vídeo (HTTP " + res.status + "). Consulte os logs do Render."
+    );
+  }
+
+  if (
+    resposta.type !== "video" ||
+    typeof resposta.download_url !== "string" ||
+    !resposta.download_url
+  ) {
+    console.error(
+      "[FASTSAVER] Resposta sem link de vídeo válido:",
+      JSON.stringify(resposta).slice(0, 1500)
+    );
+    throw new Error("FastSaver não retornou um link de vídeo válido.");
+  }
+
+  console.log("[FASTSAVER] Link de vídeo recebido com sucesso.");
+  return resposta;
 }
 
 async function obterDuracaoVideo(entrada) {
