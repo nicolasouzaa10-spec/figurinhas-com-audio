@@ -244,10 +244,10 @@
         <button id="mostrarSenhaModerador" class="botao-mostrar-senha" type="button" aria-pressed="false" data-i18n="mostrarSenha">Mostra Senha</button>
       </div>
       
-      <form id="formModerador">
+      <form id="formModerador" onsubmit="return false;">
         <label for="senhaModerador" data-i18n="labelSenhaModerador">Senha do moderador</label>
         <input id="senhaModerador" type="password" data-i18n-placeholder="placeholderSenhaModerador" placeholder="Digite a senha" required>
-        <button class="botao-principal" type="submit" data-i18n="entrarModeracao">Entrar na moderação</button>
+        <button class="botao-principal" id="btnEntrarModeradorDireto" type="button" onclick="loginModeradorDireto(event)" data-i18n="entrarModeracao">Entrar na moderação</button>
       </form>
       <p id="mensagemModerador" role="status"></p>
       
@@ -723,6 +723,58 @@
       botaoEnviar.textContent = "Enviar para Fila";
     }
   }, true);
+
+  // Login do moderador com validação real no servidor
+  async function loginModeradorDireto(evento) {
+    if (evento && evento.preventDefault) evento.preventDefault();
+
+    const campo = document.getElementById("senhaModerador");
+    const msg = document.getElementById("mensagemModerador");
+    const botao = document.getElementById("btnEntrarModeradorDireto");
+    const senha = (campo?.value || "").trim();
+
+    if (!senha) {
+      if (msg) { msg.textContent = "Digite a senha do moderador."; msg.style.color = "#ff6b6b"; }
+      campo?.focus();
+      return;
+    }
+
+    if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
+    if (msg) { msg.textContent = ""; }
+
+    try {
+      const resposta = await fetch("/api/moderador/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ password: senha })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Senha incorreta.");
+      }
+
+      if (campo) campo.value = "";
+      const formMod = document.getElementById("formModerador");
+      const pendentes = document.getElementById("painelPendentes");
+      if (formMod) formMod.hidden = true;
+      if (pendentes) pendentes.hidden = false;
+
+      if (msg) { msg.textContent = "Moderador logado!"; msg.style.color = "#65d69a"; }
+
+      if (typeof carregarPendentes === "function") carregarPendentes().catch(() => {});
+      if (typeof carregarHistoricoModeracao === "function") carregarHistoricoModeracao().catch(() => {});
+      if (typeof carregarStatusManutencaoModerador === "function") carregarStatusManutencaoModerador().catch(() => {});
+
+    } catch (erro) {
+      if (msg) { msg.textContent = erro.message || "Senha incorreta."; msg.style.color = "#ff6b6b"; }
+      campo?.focus();
+    } finally {
+      if (botao) { botao.disabled = false; botao.textContent = "Entrar na moderação"; }
+    }
+  }
 
   // Abre o painel de moderação automaticamente quando a URL tiver ?acesso=moderador
   (function () {
