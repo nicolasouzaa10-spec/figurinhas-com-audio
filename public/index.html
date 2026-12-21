@@ -1,75 +1,731 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NicolasGPT Online</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Crie, publique e compartilhe figurinhas com áudio.">
+  <title>Figurinhas com áudio</title>
+
+  <script>
+    try {
+      if (localStorage.getItem("tema-nicolas-figurinhas") === "claro") {
+        document.documentElement.dataset.tema = "claro";
+      }
+    } catch (erro) {}
+  </script>
+
+  <link rel="stylesheet" href="style.css">
+
   <style>
-    body { margin: 0; background: #090914; color: #eee; font-family: system-ui, sans-serif; }
-    main { width: min(860px, calc(100% - 28px)); margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
-    h1 { color: #9feeff; margin: 24px 0 4px; }
-    .sub { color: #999ab8; margin-bottom: 18px; }
-    #chat { flex: 1; padding: 10px 0 24px; }
-    .msg { padding: 13px 15px; margin: 12px 0; border-radius: 14px; white-space: pre-wrap; line-height: 1.55; }
-    .user { margin-left: 12%; background: #4331a8; }
-    .bot { margin-right: 12%; background: #17172a; border: 1px solid #303050; }
-    form { display: flex; gap: 8px; position: sticky; bottom: 0; padding: 14px 0 20px; background: #090914; }
-    textarea { flex: 1; min-height: 48px; resize: vertical; padding: 12px; border-radius: 12px; border: 1px solid #454568; background: #111122; color: white; font: inherit; }
-    button { border: 0; border-radius: 12px; padding: 0 18px; background: linear-gradient(135deg, #7b2ff7, #00bde8); color: white; font-weight: 700; cursor: pointer; }
-    button:disabled { opacity: .5; }
+    #btnModerador { display: none !important; }
+    .area-previa { position: relative; overflow: hidden; }
+    #videoPrevia { width: 100%; height: 100%; display: block; }
+    .previa-botao-som { position: absolute; right: 12px; bottom: 12px; z-index: 20; width: 62px; height: 62px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(5px); -webkit-tap-highlight-color: transparent; }
+    .previa-botao-som svg { width: 65%; height: 65%; }
+    .previa-botao-som.tocando { box-shadow: 0 0 15px rgba(80,228,220,.3); }
+    @keyframes previaOndas { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+    .previa-duracao { position: absolute; right: 12px; bottom: 84px; z-index: 20; padding: 5px 9px; border-radius: 7px; background: rgba(0,0,0,.72); color: white; font-size: 14px; font-weight: 600; pointer-events: none; }
+    .controles-trecho { margin: 18px 0; padding: 15px; border-radius: 12px; background: rgba(128,128,128,.08); }
+    .controles-trecho h3 { margin: 0 0 14px; }
+    .controle-trecho { margin-bottom: 16px; }
+    .controle-trecho label { display: block; margin-bottom: 8px; font-weight: 600; }
+    .controle-trecho input[type="range"] { width: 100%; }
+    .botoes-previa { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .motivo-opcao { text-align: left; padding: 12px 16px; font-size: 14px; }
+    #atualizacoes { scroll-margin-top: 90px; }
+    .lista-atualizacoes { display: flex; flex-direction: column; gap: 16px; max-width: 800px; margin: 25px auto 0; text-align: left; }
+    .item-atualizacao { padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+    .item-atualizacao h3 { margin: 12px 0 6px; }
+    .item-atualizacao small { color: var(--text-mute); }
+    .item-atualizacao ul { padding-left: 22px; margin-top: 14px; color: var(--text-dim); line-height: 1.8; }
+    .versao-atualizacao { display: inline-block; padding: 6px 10px; border-radius: 20px; background: rgba(80, 228, 220, .12); color: var(--text); font-size: 12px; font-weight: 700; }
+    .input-config { width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
   </style>
 </head>
-<body>
-  <main>
-    <h1>NicolasGPT</h1>
-    <div class="sub">Conversa livre e criação de scripts com IA.</div>
-    <section id="chat" aria-live="polite">
-      <div class="msg bot">Oi! Pode falar comigo do seu jeito. Posso conversar ou ajudar a criar um script.</div>
-    </section>
-    <form id="form">
-      <textarea id="message" placeholder="Escreva livremente..." required></textarea>
-      <button id="send" type="submit">Enviar</button>
-    </form>
-  </main>
-  <script>
-    const form = document.querySelector('#form');
-    const input = document.querySelector('#message');
-    const chat = document.querySelector('#chat');
-    const send = document.querySelector('#send');
 
-    function addMessage(kind, text) {
-      const div = document.createElement('div');
-      div.className = 'msg ' + kind;
-      div.textContent = text;
-      chat.appendChild(div);
-      div.scrollIntoView({ behavior: 'smooth', block: 'end' });
-      return div;
+<body>
+
+<!-- TELA DE MANUTENÇÃO -->
+<div id="telaManutencao" hidden style="position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #080b12; color: #f1f3f9; padding: 30px 20px; text-align: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  <div style="font-size: 80px; margin-bottom: 20px;">🔧</div>
+  <h1 style="font-size: 32px; margin-bottom: 12px; letter-spacing: -0.5px;">Estamos em manutenção</h1>
+  <p style="color: #aeb6c8; font-size: 16px; max-width: 420px; line-height: 1.6; margin-bottom: 24px;">O site está temporariamente indisponível para melhorias. Voltamos em breve! 🚀</p>
+  <div id="tempoManutencao" style="font-size: 13px; color: #7a8499; margin-top: 10px;"></div>
+  <button type="button" id="btnVerificarManutencao" style="margin-top: 24px; padding: 12px 24px; border-radius: 10px; border: 1px solid #273249; background: #141c2c; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px;">🔄 Verificar novamente</button>
+  <button type="button" id="btnSouModerador" style="margin-top: 12px; padding: 10px 20px; border-radius: 8px; border: none; background: transparent; color: #7a8499; font-size: 12px; cursor: pointer; text-decoration: underline;">Sou moderador</button>
+</div>
+
+<header class="header">
+  <a href="/" class="logo" data-i18n="logo">🔊 Figurinhas com áudio</a>
+
+  <nav id="menu">
+    <a href="#figurinhas" data-i18n="navFigurinhas">Figurinhas</a>
+    <a href="#sobre" data-i18n="navSobre">Sobre</a>
+    <a href="#atualizacoes" data-i18n="navAtualizacoes">📢 Atualizações</a>
+
+    <div id="areaNotificacoes" class="area-notificacoes" hidden>
+      <button id="btnNotificacoes" class="botao-notificacoes" type="button" aria-label="Abrir notificações" aria-expanded="false">
+        <svg class="icone-sino" xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>
+        </svg>
+        <span id="contadorNotificacoes" class="contador-notificacoes" hidden>0</span>
+      </button>
+      <div id="painelNotificacoes" class="painel-notificacoes" hidden>
+        <div class="topo-notificacoes">
+          <h3 data-i18n="notificacoes">Notificações</h3>
+          <button id="fecharNotificacoes" type="button" aria-label="Fechar notificações">✕</button>
+        </div>
+        <div id="listaNotificacoes">
+          <p class="notificacoes-vazias" data-i18n="nenhumaNotificacao">Nenhuma notificação por enquanto.</p>
+        </div>
+      </div>
+    </div>
+
+    <a href="#" id="linkPerfil" hidden data-i18n="perfil">Perfil</a>
+    <button type="button" id="btnTema" class="botao-tema" aria-label="Ativar modo claro" aria-pressed="false">☀️</button>
+    <button id="btnEntrar" type="button" onclick="abrirLogin()" data-i18n="botaoConta_login">Entrar</button>
+    <button id="btnModerador" type="button" data-i18n="moderador">Moderador</button>
+  </nav>
+</header>
+
+<!-- AVISO GLOBAL -->
+<div id="avisoGlobal" style="display: none; background: #ff9da8; color: #000; padding: 10px; text-align: center; font-weight: bold; font-size: 14px;"></div>
+
+<main>
+
+  <section class="hero" id="inicio">
+    <span class="badge" data-i18n="badgeHero">🔊 FIGURINHAS COM ÁUDIO</span>
+    <h1 id="tituloHero" data-i18n="heroTitulo">Suas figurinhas favoritas em um só lugar</h1>
+    <p id="subtituloHero" data-i18n="heroSubtitulo">Escute, crie e compartilhe figurinhas com áudio.</p>
+    <div class="search">
+      <input id="pesquisa" type="search" data-i18n-placeholder="pesquisaPlaceholder" placeholder="🔎 Pesquisar figurinha...">
+    </div>
+  </section>
+
+  <section id="areaConta" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharConta" type="button">✕</button>
+      <h2 id="tituloConta">Entrar</h2>
+      <form id="formConta" onsubmit="return false;">
+        <label for="username" data-i18n="labelNomeUsuario">Nome de usuário</label>
+        <input id="username" name="username" placeholder="@seuusuario" maxlength="21" required>
+        <label for="password" data-i18n="labelSenha">Senha</label>
+        <input id="password" name="password" type="password" minlength="8" required>
+        <button class="botao-principal" id="enviarConta" type="button" onclick="loginDireto(event)">Entrar</button>
+      </form>
+      <p id="trocarConta">Não tem conta? <button id="alternarConta" type="button">Criar conta</button></p>
+      <p id="mensagemConta" role="status"></p>
+    </div>
+  </section>
+
+  <section id="perfil" class="perfil" hidden>
+    <div class="perfil-topo">
+      <div class="avatar" id="avatarUsuario"></div>
+      <h2 id="nomePerfil">@usuario</h2>
+      <p data-i18n="meuPerfil">Meu perfil</p>
+      <button id="criarFigurinha" class="botao-criar" type="button" data-i18n="criarFigurinhaBotao">+ Criar Figurinha</button>
+      <button id="btnEditarPerfil" class="botao-sair" type="button" style="margin-bottom: 8px;" data-i18n="editarPerfilBotao">✏️ Editar perfil</button>
+      <button id="sairConta" class="botao-sair" type="button" data-i18n="sairContaBotao">Sair da conta</button>
+    </div>
+    <div class="perfil-lista">
+      <h2 data-i18n="minhasFigurinhas">Minhas figurinhas</h2>
+      <div id="minhasFigurinhas" class="grid"></div>
+    </div>
+  </section>
+
+  <section id="editarPerfil" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharEditarPerfil" type="button">✕</button>
+      <h2 data-i18n="editarPerfilTitulo">Editar perfil</h2>
+      <form id="formEditarPerfil">
+        <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+          <div class="avatar" id="avatarEditar" style="margin: 0; width: 80px; height: 80px; font-size: 32px;"></div>
+          <div>
+            <label for="inputFoto" class="botao-secundario" style="display: inline-block; padding: 10px 16px; cursor: pointer; border-radius: 8px; margin: 0;" data-i18n="escolherFoto">📷 Escolher foto</label>
+            <input id="inputFoto" type="file" accept="image/*" hidden>
+            <p style="font-size: 12px; color: var(--text-mute); margin-top: 6px;" data-i18n="avisoFoto">Aparece só na sua página de perfil.</p>
+          </div>
+        </div>
+        <label for="nomeExibicao" data-i18n="labelNome">Nome</label>
+        <input id="nomeExibicao" type="text" data-i18n-placeholder="placeholderNome" placeholder="Seu nome (opcional)" maxlength="50">
+        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;" data-i18n="avisoFoto">Aparece só na sua página de perfil.</p>
+        <label for="usernameExibicao" style="margin-top: 10px;" data-i18n="labelUsername">@ (nome de usuário)</label>
+        <input id="usernameExibicao" type="text" data-i18n-placeholder="placeholderUsername" placeholder="Ex: nicolass" maxlength="21" required>
+        <p style="font-size: 12px; color: var(--text-mute); margin-top: 4px;" data-i18n="avisoUsername">Muda o link do seu perfil (o antigo leva ao novo por 30 dias). Dá para trocar uma vez a cada 7 dias.</p>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+          <button type="submit" class="botao-principal" id="salvarPerfil" style="flex: 1; background: #19a85b;" data-i18n="salvar">Salvar</button>
+          <button type="button" class="botao-secundario" id="cancelarEditarPerfil" style="flex: 1;" data-i18n="cancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="criar" class="painel" hidden>
+    <div class="painel-conteudo criar-conteudo">
+      <button class="fechar" id="fecharCriar" type="button">✕</button>
+      <h2 data-i18n="criarTitulo">Criar Figurinha</h2>
+      <p data-i18n="criarSubtitulo">Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
+      <form id="formCriar" onsubmit="return false;">
+        <label for="tituloFigurinha" data-i18n="labelTituloFigurinha">Nome da figurinha (opcional)</label>
+        <input id="tituloFigurinha" name="title" maxlength="80" data-i18n-placeholder="placeholderTituloFigurinha" placeholder="Ex.: Meme engraçado">
+        <label for="linkVideo" data-i18n="labelLinkVideo">Link do TikTok ou Instagram</label>
+        <input id="linkVideo" type="url" data-i18n-placeholder="placeholderLinkVideo" placeholder="Cole o link aqui" required>
+        
+        <div id="editorFigurinha" class="editor-figurinha" hidden>
+          <h3 data-i18n="editarFigurinhaTitulo">Editar sua figurinha</h3>
+          <p data-i18n="editarFigurinhaSubtitulo">Veja como seu vídeo ficará antes de enviar.</p>
+          <div class="previa-container">
+            <div id="areaPrevia" class="area-previa">
+              <video id="videoPrevia" playsinline preload="metadata"></video>
+              <span id="duracaoPrevia" class="previa-duracao">0,0 s</span>
+              <button id="botaoSomPrevia" class="previa-botao-som" type="button" aria-label="Reproduzir vídeo com som" aria-pressed="false">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 18H7V30H14L25 39V9L14 18Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><path d="M31 18C33.5 20 34.5 22.5 34.5 24C34.5 25.5 33.5 28 31 30" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/><path d="M36 13C40.5 16 42.5 20.5 42.5 24C42.5 27.5 40.5 32 36 35" stroke="#50E4DC" stroke-width="3" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="controles-trecho">
+            <h3 data-i18n="trechoTitulo">TRECHO DO VÍDEO</h3>
+            <div class="controle-trecho">
+              <label for="inicioTrecho" data-i18n="labelInicio">Início</label>
+              <input id="inicioTrecho" type="range" min="0" max="0" value="0" step="0.1">
+              <p id="textoInicioTrecho">Início de 0:00.00 de 0:00 s</p>
+            </div>
+            <div class="controle-trecho">
+              <label for="duracaoTrecho" data-i18n="labelDuracao">Duração</label>
+              <input id="duracaoTrecho" type="range" min="1" max="1" value="1" step="0.1">
+              <p id="textoDuracaoTrecho">Duração: 1 segundo</p>
+            </div>
+            <div class="botoes-previa">
+              <button id="btnPausarPrevia" class="botao-secundario" type="button">Tocar</button>
+              <button id="btnSomPrevia" class="botao-secundario" type="button">Tirar som</button>
+            </div>
+          </div>
+          <p class="texto-editor" data-i18n="textoEditor">Escolha como o vídeo ficará no formato da figurinha.</p>
+          <div class="opcoes-editor">
+            <button id="btnPreencher" class="botao-principal" type="button" data-i18n="botaoPreencher">Preencher</button>
+            <button id="btnMoverVideo" class="botao-secundario" type="button" aria-pressed="false" data-i18n="botaoMoverVideo">↔ Mover vídeo</button>
+          </div>
+          <p id="mensagemEditor" role="status" data-i18n="mensagemEditorPadrao">Escolha uma opção para ajustar seu vídeo.</p>
+        </div>
+
+        <label for="enquadramento" data-i18n="labelEnquadramento">Enquadramento</label>
+        <select id="enquadramento" name="framing">
+          <option value="preencher" data-i18n="opcPreencher">Preencher</option>
+          <option value="zoom" data-i18n="opcZoom">Zoom</option>
+          <option value="foco" data-i18n="opcFoco">Foco automático</option>
+          <option value="inteiro" data-i18n="opcInteiro">Vídeo inteiro</option>
+        </select>
+
+        <div id="controleZoom" class="controle-zoom" hidden>
+          <label for="nivelZoom"><span data-i18n="labelNivelZoom">Nível de zoom:</span> <strong id="valorZoom">0%</strong></label>
+          <input id="nivelZoom" type="range" min="0" max="100" value="0" step="1">
+          <p class="texto-editor" data-i18n="textoZoom">Arraste para aumentar ou diminuir o zoom da sua figurinha.</p>
+        </div>
+
+        <label class="aviso-autorizacao">
+          <input id="autorizadoVideo" type="checkbox" required>
+          <span data-i18n="avisoAutorizacao">Confirmo que criei este vídeo ou tenho autorização do criador para usá-lo.</span>
+        </label>
+        <p class="aviso" data-i18n="avisoCriar">Escolha o início e a duração do trecho que deseja transformar em figurinha. A duração pode ser de 1 até 25 segundos, limitada ao tempo disponível no vídeo. Apenas links públicos e compatíveis podem funcionar. A figurinha ficará pendente até a aprovação do moderador.</p>
+        <button type="submit" class="botao-principal" id="importarLink">Buscar vídeo</button>
+        <button type="button" class="botao-principal" id="enviarParaFila" hidden>Enviar para Fila</button>
+      </form>
+      <p id="resultadoLink" class="resultado-link" role="status"></p>
+      <p id="mensagemCriar" role="status"></p>
+    </div>
+  </section>
+
+  <section id="moderacao" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharModeracao" type="button">✕</button>
+      
+      <div class="titulo-moderador">
+        <h2 data-i18n="areaModeradorTitulo">Área do moderador</h2>
+        <button id="mostrarSenhaModerador" class="botao-mostrar-senha" type="button" aria-pressed="false" data-i18n="mostrarSenha">Mostra Senha</button>
+      </div>
+      
+      <form id="formModerador">
+        <label for="senhaModerador" data-i18n="labelSenhaModerador">Senha do moderador</label>
+        <input id="senhaModerador" type="password" data-i18n-placeholder="placeholderSenhaModerador" placeholder="Digite a senha" required>
+        <button class="botao-principal" type="submit" data-i18n="entrarModeracao">Entrar na moderação</button>
+      </form>
+      <p id="mensagemModerador" role="status"></p>
+      
+      <div id="painelPendentes" hidden>
+        <hr style="margin: 24px 0; border-color: var(--border);">
+        <button id="btnAbrirPersonalizacao" class="botao-principal" style="width: 100%; background: #9f3441; margin-bottom: 16px;">🎨 Central de Personalização</button>
+
+        <h3 data-i18n="aguardandoAprovacao">Figurinhas aguardando aprovação</h3>
+        <button id="sairModerador" class="botao-sair" type="button" data-i18n="sairModeracao">Sair da moderação</button>
+        <div id="listaPendentes"></div>
+        <hr style="margin: 24px 0; border-color: var(--border);">
+        <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;" data-i18n="verLogs">🛡️ Ver Logs de Segurança</button>
+        <div id="painelSeguranca" hidden style="margin-top: 16px; background: var(--bg-1); padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
+          <h3 data-i18n="logsSeguranca">Logs de Segurança</h3>
+          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;" data-i18n="logsDescricao">Tentativas de invasão ou acessos não autorizados.</p>
+          <div id="listaLogs" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+        <hr style="margin: 24px 0; border-color: var(--border);">
+        <div style="background: var(--bg-1); padding: 16px; border-radius: 10px; border: 1px solid var(--border);">
+          <h3 style="margin-bottom: 8px;" data-i18n="modoManutencao">🔧 Modo Manutenção</h3>
+          <p style="font-size: 12px; color: var(--text-mute); margin-bottom: 12px;" data-i18n="modoManutencaoDescricao">Quando ativado, o site inteiro fica bloqueado para todos os usuários. Só o moderador consegue acessar.</p>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <span id="statusManutencao" style="font-size: 13px; font-weight: 600; color: #65d69a;" data-i18n="manutDesativado">✅ Desativado</span>
+            <button id="btnAlternarManutencao" class="botao-secundario" type="button" style="min-width: 140px;" data-i18n="manutAtivar">🚀 Ativar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOVO PAINEL DE PERSONALIZAÇÃO -->
+  <section id="painelPersonalizacao" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharPersonalizacao" type="button">✕</button>
+      <h2>🎨 Central de Personalização</h2>
+      <p style="color: var(--text-mute); margin-bottom: 20px;">Altere as configurações do site. As mudanças são aplicadas para todos os usuários.</p>
+      
+      <label>Cor Principal (Botões e Destaques)</label>
+      <input type="color" id="configCorPrimaria" class="input-config" style="height: 45px; padding: 4px;">
+
+      <label>Cor de Fundo (Modo Escuro)</label>
+      <input type="color" id="configCorFundo" class="input-config" style="height: 45px; padding: 4px;">
+
+      <label>Título Principal (Home)</label>
+      <input type="text" id="configTituloHero" class="input-config" placeholder="Ex: Minhas Figurinhas Incríveis">
+
+      <label>Subtítulo (Home)</label>
+      <input type="text" id="configSubtituloHero" class="input-config" placeholder="Ex: Crie e compartilhe...">
+
+      <label>Aviso Global (Barra no topo)</label>
+      <input type="text" id="configAvisoTopo" class="input-config" placeholder="Deixe em branco para esconder">
+
+      <button type="button" id="btnSalvarPersonalizacao" class="botao-principal" style="margin-top: 10px; background: #25d366;">💾 Salvar Alterações</button>
+    </div>
+  </section>
+
+  <div id="painelMotivoRecusa" class="painel" hidden>
+    <div class="painel-conteudo">
+      <button class="fechar" id="fecharMotivoRecusa" type="button">✕</button>
+      <h2 data-i18n="motivoRecusaTitulo">Motivo da Recusa</h2>
+      <p style="color: var(--text-dim); margin-bottom: 16px;" data-i18n="motivoRecusaSubtitulo">Escolha um motivo ou escreva um personalizado.</p>
+      <div id="listaMotivos" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Áudio de baixa qualidade" data-i18n="motivo1">🎵 Áudio de baixa qualidade</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo fora do formato" data-i18n="motivo2">📐 Vídeo fora do formato</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Conteúdo impróprio" data-i18n="motivo3">🚫 Conteúdo impróprio</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Vídeo muito longo" data-i18n="motivo4">⏱️ Vídeo muito longo</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Qualidade de imagem baixa" data-i18n="motivo5">📷 Qualidade de imagem baixa</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Figurinha duplicada" data-i18n="motivo6">🔁 Figurinha duplicada</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Direitos autorais" data-i18n="motivo7">©️ Direitos autorais</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Não é uma figurinha válida" data-i18n="motivo8">❓ Não é uma figurinha válida</button>
+        <button type="button" class="botao-secundario motivo-opcao" data-motivo="Outro motivo" data-i18n="motivo9">✏️ Outro motivo</button>
+      </div>
+      <label for="detalheMotivo" style="color: var(--text-dim); font-size: 13px; font-weight: 600;" data-i18n="labelDetalheMotivo">Detalhe extra (opcional)</label>
+      <input id="detalheMotivo" type="text" data-i18n-placeholder="placeholderDetalheMotivo" placeholder="Ex: O áudio está cortado no final" maxlength="200" style="margin-bottom: 16px;">
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="botao-principal" id="confirmarRecusa" style="flex: 1; background: linear-gradient(135deg, #e65a68, #ff8b9a);" data-i18n="confirmarRecusa">Confirmar Recusa</button>
+        <button type="button" class="botao-secundario" id="cancelarRecusa" style="flex: 1;" data-i18n="cancelar">Cancelar</button>
+      </div>
+      <div id="motivoSelecionado" style="margin-top: 16px; font-size: 13px; color: var(--text-mute); text-align: center;"></div>
+    </div>
+  </div>
+
+  <section id="figurinhas" class="container">
+    <div class="topo">
+      <h2 data-i18n="figurinhasDisponiveis">Figurinhas disponíveis</h2>
+      <span id="contador">Carregando...</span>
+    </div>
+    <div class="grid" id="lista"></div>
+    <div id="vazio" class="vazio" hidden>
+      <div>😕</div>
+      <h3 data-i18n="nenhumaFigurinhaEncontrada">Nenhuma figurinha encontrada</h3>
+      <p data-i18n="tentePesquisar">Tente pesquisar por outro nome.</p>
+    </div>
+  </section>
+
+  <section id="sobre" class="sobre">
+    <h2 data-i18n="sobreTitulo">Sobre o site</h2>
+    <p data-i18n="sobreTexto">Crie e compartilhe figurinhas com áudio com a comunidade.</p>
+  </section>
+
+  <!-- REGISTRO DE ATUALIZAÇÕES -->
+  <section id="atualizacoes" class="sobre">
+    <h2 data-i18n="atualizacoesTitulo">📢 Registro de atualizações</h2>
+    <p data-i18n="atualizacoesSubtitulo">Acompanhe as novidades e melhorias do site.</p>
+
+    <div class="lista-atualizacoes">
+      <article class="item-atualizacao">
+        <span class="versao-atualizacao">VERSÃO 1.2.0</span>
+        <h3 data-i18n="v120Titulo">🚀 Novidades e melhorias</h3>
+        <small>10/12/2026</small>
+        <ul>
+          <li data-i18n="v120Item1">Adicionado modo claro e escuro.</li>
+          <li data-i18n="v120Item2">Melhorias na navegação.</li>
+          <li data-i18n="v120Item3">Ajustes na experiência do usuário.</li>
+        </ul>
+      </article>
+
+      <article class="item-atualizacao">
+        <span class="versao-atualizacao">VERSÃO 1.1.0</span>
+        <h3 data-i18n="v110Titulo">✨ Melhorias gerais</h3>
+        <small data-i18n="versaoAnterior">Versão anterior</small>
+        <ul>
+          <li data-i18n="v110Item1">Melhorias na reprodução de áudio.</li>
+          <li data-i18n="v110Item2">Ajustes no visual do site.</li>
+        </ul>
+      </article>
+
+      <article class="item-atualizacao">
+        <span class="versao-atualizacao">VERSÃO 1.0.0</span>
+        <h3 data-i18n="v100Titulo">🎉 Lançamento oficial</h3>
+        <small data-i18n="primeiraVersao">Primeira versão</small>
+        <ul>
+          <li data-i18n="v100Item1">Primeiro lançamento do site.</li>
+          <li data-i18n="v100Item2">Sistema de figurinhas com áudio.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p data-i18n="rodapeCopyright">© 2026 Figurinhas com áudio</p>
+</footer>
+
+<!-- SDK do Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js?v=20261230"></script>
+
+<script>
+  let tokenAtual = null;
+
+  function abrirLogin() {
+    const area = document.getElementById("areaConta");
+    if (!area) return;
+    area.hidden = false;
+    area.style.setProperty("display", "flex", "important");
+    area.style.setProperty("visibility", "visible", "important");
+    area.style.setProperty("opacity", "1", "important");
+    area.setAttribute("aria-hidden", "false");
+    document.getElementById("username")?.focus();
+  }
+
+  async function loginDireto(evento) {
+    if (evento && evento.preventDefault) evento.preventDefault();
+
+    const username = (document.getElementById("username")?.value || "").trim().replace(/^@/, "");
+    const password = document.getElementById("password")?.value || "";
+    const msg = document.getElementById("mensagemConta");
+    const botao = document.getElementById("enviarConta");
+
+    if (!username || !password) {
+      if (msg) { msg.textContent = "Preencha usuário e senha."; msg.style.color = "#ff6b6b"; }
+      return;
     }
 
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const message = input.value.trim();
-      if (!message || send.disabled) return;
-      input.value = '';
-      addMessage('user', message);
-      const loading = addMessage('bot', 'Pensando...');
-      send.disabled = true;
-      try {
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Erro no servidor');
-        loading.textContent = data.reply;
-      } catch (error) {
-        loading.textContent = 'Erro: ' + error.message;
-      } finally {
-        send.disabled = false;
-        input.focus();
+    if (botao) { botao.disabled = true; botao.textContent = "Verificando..."; }
+    if (msg) { msg.textContent = ""; }
+
+    try {
+      const resposta = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ username, password })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Usuário ou senha incorretos.");
       }
-    });
-  </script>
+
+      if (dados.usuario && dados.usuario.username) {
+        localStorage.setItem("figurinhas_username", String(dados.usuario.username).replace(/^@/, ""));
+      }
+
+      const areaConta = document.getElementById("areaConta");
+      if (areaConta) {
+        areaConta.hidden = true;
+        areaConta.style.removeProperty("display");
+        areaConta.style.removeProperty("visibility");
+        areaConta.style.removeProperty("opacity");
+      }
+
+      const btnEntrarTopo = document.getElementById("btnEntrar");
+      if (btnEntrarTopo) {
+        btnEntrarTopo.style.setProperty("display", "none", "important");
+      }
+
+      const linkPerfil = document.getElementById("linkPerfil");
+      if (linkPerfil) linkPerfil.hidden = false;
+
+      const areaNotif = document.getElementById("areaNotificacoes");
+      if (areaNotif) areaNotif.hidden = false;
+
+      const nomePerfil = document.getElementById("nomePerfil");
+      const userFinal = String(dados.usuario?.nome_exibicao || dados.usuario?.username || username).replace(/^@/, "");
+      if (nomePerfil) {
+        nomePerfil.textContent = "@" + userFinal.charAt(0).toUpperCase() + userFinal.slice(1);
+      }
+
+      const avatar = document.getElementById("avatarUsuario");
+      if (avatar) {
+        if (dados.usuario?.foto_perfil) {
+          avatar.style.backgroundImage = `url("${dados.usuario.foto_perfil}")`;
+          avatar.style.backgroundSize = "cover";
+          avatar.style.backgroundPosition = "center";
+          avatar.textContent = "";
+        } else {
+          avatar.textContent = userFinal ? userFinal.charAt(0).toUpperCase() : "?";
+        }
+      }
+
+      const painelPerfil = document.getElementById("perfil");
+      if (painelPerfil) {
+        painelPerfil.hidden = false;
+        painelPerfil.style.setProperty("display", "block", "important");
+      }
+
+      if (msg) { msg.textContent = "Login OK! Entrando..."; msg.style.color = "#65d69a"; }
+
+      setTimeout(() => {
+        if (typeof carregarUsuario === "function") carregarUsuario().catch(() => {});
+        if (typeof carregarResumoMeuPerfil === "function") carregarResumoMeuPerfil().catch(() => {});
+        if (typeof carregarMinhasFigurinhas === "function") carregarMinhasFigurinhas().catch(() => {});
+        if (typeof carregarNotificacoes === "function") carregarNotificacoes().catch(() => {});
+        if (painelPerfil) painelPerfil.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 200);
+
+    } catch (erro) {
+      if (msg) { msg.textContent = erro.message || "Não foi possível entrar."; msg.style.color = "#ff6b6b"; }
+    } finally {
+      if (botao) { botao.disabled = false; botao.textContent = "Entrar"; }
+    }
+  }
+
+  // Garante que "Criar Figurinha" abra o painel #criar
+  document.addEventListener("click", function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    if (alvo.closest("#criarFigurinha")) {
+      e.preventDefault();
+      const perfil = document.getElementById("perfil");
+      if (perfil) {
+        perfil.hidden = true;
+        perfil.style.setProperty("display", "none", "important");
+      }
+      const criar = document.getElementById("criar");
+      if (criar) {
+        criar.hidden = false;
+        criar.style.setProperty("display", "flex", "important");
+        criar.style.setProperty("visibility", "visible", "important");
+        criar.style.setProperty("opacity", "1", "important");
+        criar.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  });
+
+  // Intercepta o "Buscar vídeo" para não recarregar a página
+  document.addEventListener("click", async function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    const botaoBuscar = alvo.closest("#importarLink");
+    if (!botaoBuscar) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const link = document.getElementById("linkVideo")?.value.trim() || "";
+    const autorizado = document.getElementById("autorizadoVideo")?.checked === true;
+    const resultado = document.getElementById("resultadoLink");
+
+    if (!link) {
+      if (resultado) { resultado.textContent = "Cole o link primeiro."; resultado.style.color = "#ff6b6b"; }
+      return;
+    }
+    if (!autorizado) {
+      if (resultado) { resultado.textContent = "Confirme a autorização."; resultado.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    if (botaoBuscar) { botaoBuscar.disabled = true; botaoBuscar.textContent = "Buscando..."; }
+    if (resultado) { resultado.textContent = "Buscando..."; resultado.style.color = "#65d69a"; }
+
+    try {
+      const resposta = await fetch("/api/preparar-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ url: link, autorizado: true })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Não foi possível buscar o vídeo.");
+      }
+
+      if (dados.token) tokenAtual = dados.token;
+
+      if (dados.preview_url) {
+        const video = document.getElementById("videoPrevia");
+        if (video) {
+          video.src = dados.preview_url;
+          video.load();
+        }
+        const editor = document.getElementById("editorFigurinha");
+        if (editor) {
+          editor.hidden = false;
+          editor.style.setProperty("display", "block", "important");
+          editor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        // Mostra o botão "Enviar para Fila"
+        const btnEnviar = document.getElementById("enviarParaFila");
+        if (btnEnviar) {
+          btnEnviar.hidden = false;
+          btnEnviar.style.setProperty("display", "block", "important");
+        }
+        if (resultado) { resultado.textContent = "Vídeo carregado! Ajuste o trecho abaixo."; resultado.style.color = "#65d69a"; }
+      }
+    } catch (erro) {
+      if (resultado) { resultado.textContent = erro.message || "Erro ao buscar vídeo."; resultado.style.color = "#ff6b6b"; }
+    } finally {
+      if (botaoBuscar) { botaoBuscar.disabled = false; botaoBuscar.textContent = "Buscar vídeo"; }
+    }
+  }, true);
+
+  // Atualiza a duração e controles quando o vídeo do editor carregar
+  document.addEventListener("loadedmetadata", function (e) {
+    const v = e.target;
+    if (v && v.id === "videoPrevia") {
+      const dur = Number.isFinite(v.duration) ? v.duration : 0;
+      const durEl = document.getElementById("duracaoPrevia");
+      if (durEl) durEl.textContent = dur.toFixed(1).replace(".", ",") + " s";
+
+      const ini = document.getElementById("inicioTrecho");
+      const durRange = document.getElementById("duracaoTrecho");
+      if (ini) {
+        ini.min = "0";
+        ini.max = String(Math.max(0, dur - 1));
+        ini.value = "0";
+      }
+      if (durRange) {
+        durRange.min = "1";
+        durRange.max = String(Math.max(1, Math.min(25, dur)));
+        durRange.value = String(Math.min(25, dur));
+      }
+    }
+  }, true);
+
+  // Botão de alto-falante da prévia
+  document.addEventListener("click", async function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    const botaoSom = alvo.closest("#botaoSomPrevia");
+    if (!botaoSom) return;
+
+    e.preventDefault();
+    const video = document.getElementById("videoPrevia");
+    if (!video) return;
+
+    if (video.paused) {
+      video.muted = false;
+      video.volume = 1;
+      try {
+        await video.play();
+        botaoSom.classList.add("tocando");
+      } catch (err) {
+        console.error("Erro ao tocar vídeo:", err);
+      }
+    } else {
+      video.pause();
+      botaoSom.classList.remove("tocando");
+    }
+  }, true);
+
+  // Enviar para fila
+  document.addEventListener("click", async function (e) {
+    const alvo = e.target;
+    if (!(alvo instanceof Element)) return;
+
+    const botaoEnviar = alvo.closest("#enviarParaFila");
+    if (!botaoEnviar) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const resultado = document.getElementById("resultadoLink");
+    const msgEditor = document.getElementById("mensagemEditor");
+    const titulo = document.getElementById("tituloFigurinha")?.value.trim() || "Figurinha";
+    const enquadramento = document.getElementById("enquadramento")?.value || "preencher";
+    const autorizado = document.getElementById("autorizadoVideo")?.checked === true;
+    const inicio = Number(document.getElementById("inicioTrecho")?.value || 0);
+    const duracao = Number(document.getElementById("duracaoTrecho")?.value || 1);
+
+    if (!autorizado) {
+      if (msgEditor) { msgEditor.textContent = "Confirme a autorização."; msgEditor.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    if (!tokenAtual) {
+      if (msgEditor) { msgEditor.textContent = "Busque um vídeo primeiro."; msgEditor.style.color = "#ff6b6b"; }
+      return;
+    }
+
+    botaoEnviar.disabled = true;
+    botaoEnviar.textContent = "Processando...";
+    if (msgEditor) { msgEditor.textContent = "Criando sua figurinha. Isso pode levar alguns minutos..."; msgEditor.style.color = "#ffd166"; }
+
+    try {
+      const resposta = await fetch("/api/enviar-para-fila", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          token: tokenAtual,
+          title: titulo,
+          framing: enquadramento,
+          zoom: 0,
+          start: inicio,
+          duration: duracao,
+          position: { x: 50, y: 50 },
+          autorizado: true
+        })
+      });
+
+      const dados = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        throw new Error(dados.erro || "Erro ao enviar para a fila.");
+      }
+
+      if (msgEditor) { msgEditor.textContent = "Figurinha enviada com sucesso! Aguardando aprovação do moderador."; msgEditor.style.color = "#65d69a"; }
+      if (resultado) { resultado.textContent = "Enviado para a fila!"; resultado.style.color = "#65d69a"; }
+
+      // Limpa o editor após envio
+      tokenAtual = null;
+      const editor = document.getElementById("editorFigurinha");
+      if (editor) editor.hidden = true;
+      botaoEnviar.hidden = true;
+      const formCriar = document.getElementById("formCriar");
+      if (formCriar) formCriar.reset();
+
+      if (typeof carregarMinhasFigurinhas === "function") carregarMinhasFigurinhas().catch(() => {});
+      if (typeof carregarResumoMeuPerfil === "function") carregarResumoMeuPerfil().catch(() => {});
+
+    } catch (erro) {
+      if (msgEditor) { msgEditor.textContent = erro.message || "Erro ao enviar."; msgEditor.style.color = "#ff6b6b"; }
+    } finally {
+      botaoEnviar.disabled = false;
+      botaoEnviar.textContent = "Enviar para Fila";
+    }
+  }, true);
+</script>
+
 </body>
 </html>
