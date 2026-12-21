@@ -612,9 +612,12 @@ async function carregarUsuario() {
     return;
   }
 
+  const acessoModeradorSolicitado =
+    new URLSearchParams(window.location.search).get("acesso") === "moderador";
+
   if (usuarioAtual.tipo === "usuario") {
     if ($("linkPerfil")) $("linkPerfil").hidden = false;
-    abrirPainel("perfil");
+    if (!acessoModeradorSolicitado) abrirPainel("perfil");
   } else {
     fecharPainel("perfil");
   }
@@ -1647,25 +1650,29 @@ function inicializarSite() {
   const p = params.get("perfil");
   if (p) abrirPerfilPublico(p);
 
-  if (params.get("acesso") === "moderador" && usuarioAtual?.tipo !== "moderador") {
-    fecharPainel("areaConta");
-    fecharPainel("perfil");
-    fecharPainel("criar");
-    abrirPainel("moderacao");
-    if ($("formModerador")) $("formModerador").hidden = false;
-    if ($("painelPendentes")) $("painelPendentes").hidden = true;
-    $("senhaModerador")?.focus();
-  }
-
   carregarUsuario().then(async () => {
+    const acessoModeradorSolicitado = params.get("acesso") === "moderador";
+
     if (usuarioAtual?.tipo === "moderador") {
       if ($("formModerador")) $("formModerador").hidden = true;
       if ($("painelPendentes")) $("painelPendentes").hidden = false;
+      fecharPainel("areaConta");
+      fecharPainel("perfil");
+      fecharPainel("criar");
       abrirPainel("moderacao");
       await carregarPendentes();
       await carregarHistoricoModeracao();
       await carregarStatusManutencaoModerador();
+    } else if (acessoModeradorSolicitado) {
+      fecharPainel("areaConta");
+      fecharPainel("perfil");
+      fecharPainel("criar");
+      abrirPainel("moderacao");
+      if ($("formModerador")) $("formModerador").hidden = false;
+      if ($("painelPendentes")) $("painelPendentes").hidden = true;
+      $("senhaModerador")?.focus();
     }
+
     await verificarManutencao();
   });
   carregarFigurinhas();
