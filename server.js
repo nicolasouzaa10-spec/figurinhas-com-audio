@@ -381,7 +381,7 @@ async function obterVideoFastSaver(url) {
       {
         method: "GET",
         headers: {
-          "X-Api-Key": apiKey,
+          "Authorization": "Bearer " + apiKey.trim(),
           "Accept": "application/json"
         },
         signal: AbortSignal.timeout(30000)
