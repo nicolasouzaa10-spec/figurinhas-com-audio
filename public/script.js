@@ -1,5 +1,40 @@
 const $ = (id) => document.getElementById(id);
 
+// Eventos essenciais registrados imediatamente, antes das demais inicializações.
+// Assim, um erro em outra função não deixa os botões principais sem resposta.
+if (!document.documentElement.dataset.eventosEssenciaisRegistrados) {
+  document.documentElement.dataset.eventosEssenciaisRegistrados = "1";
+  document.addEventListener("click", (evento) => {
+    const alvo = evento.target instanceof Element ? evento.target : null;
+    if (!alvo) return;
+
+    const fecharCriar = alvo.closest("#fecharCriar");
+    const fecharModeracao = alvo.closest("#fecharModeracao");
+    const botaoSair = alvo.closest("#sairConta, #sairModerador");
+
+    if (fecharCriar) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      fecharPainel("criar");
+      try { limparEditor(); } catch (erro) { console.error("Erro ao limpar editor:", erro); }
+      return;
+    }
+
+    if (fecharModeracao) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      fecharPainel("moderacao");
+      return;
+    }
+
+    if (botaoSair) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      sair();
+    }
+  }, true);
+}
+
 // ============================================================
 // ---------- CAPTURADOR GLOBAL DE ERROS ----------
 // ============================================================
@@ -1555,15 +1590,38 @@ function filtrarFigurinhas() {
 }
 
 function inicializarSite() {
-  if (!document.documentElement.dataset.logoutHandler) {
-    document.documentElement.dataset.logoutHandler = "1";
-    document.addEventListener("click", (evento) => {
-      const botaoSair = evento.target?.closest?.("#sairConta, #sairModerador");
-      if (!botaoSair) return;
-      evento.preventDefault();
-      evento.stopImmediatePropagation();
-      sair();
-    }, true);
+  // Inicia as consultas essenciais em uma microtask. Elas continuam sendo
+  // executadas mesmo se alguma inicialização visual abaixo apresentar erro.
+  if (!document.documentElement.dataset.dadosIniciaisIniciados) {
+    document.documentElement.dataset.dadosIniciaisIniciados = "1";
+    Promise.resolve().then(async () => {
+      const paramsIniciais = new URLSearchParams(window.location.search);
+      await carregarUsuario();
+
+      if (usuarioAtual?.tipo === "moderador") {
+        if ($("formModerador")) $("formModerador").hidden = true;
+        if ($("painelPendentes")) $("painelPendentes").hidden = false;
+        fecharPainel("areaConta");
+        fecharPainel("perfil");
+        fecharPainel("criar");
+        abrirPainel("moderacao");
+        await carregarPendentes();
+        await carregarHistoricoModeracao();
+        await carregarStatusManutencaoModerador();
+      } else if (paramsIniciais.get("acesso") === "moderador") {
+        fecharPainel("areaConta");
+        fecharPainel("perfil");
+        fecharPainel("criar");
+        abrirPainel("moderacao");
+        if ($("formModerador")) $("formModerador").hidden = false;
+        if ($("painelPendentes")) $("painelPendentes").hidden = true;
+        $("senhaModerador")?.focus();
+      }
+
+      await verificarManutencao();
+      await carregarFigurinhas();
+      setInterval(() => verificarManutencao().catch(erro => console.error("Erro ao verificar manutenção:", erro)), 30000);
+    }).catch(erro => console.error("Erro na inicialização dos dados do site:", erro));
   }
 
   const botaoEntrarTopo = $("btnEntrar");
@@ -1649,34 +1707,6 @@ function inicializarSite() {
   const params = new URLSearchParams(window.location.search);
   const p = params.get("perfil");
   if (p) abrirPerfilPublico(p);
-
-  carregarUsuario().then(async () => {
-    const acessoModeradorSolicitado = params.get("acesso") === "moderador";
-
-    if (usuarioAtual?.tipo === "moderador") {
-      if ($("formModerador")) $("formModerador").hidden = true;
-      if ($("painelPendentes")) $("painelPendentes").hidden = false;
-      fecharPainel("areaConta");
-      fecharPainel("perfil");
-      fecharPainel("criar");
-      abrirPainel("moderacao");
-      await carregarPendentes();
-      await carregarHistoricoModeracao();
-      await carregarStatusManutencaoModerador();
-    } else if (acessoModeradorSolicitado) {
-      fecharPainel("areaConta");
-      fecharPainel("perfil");
-      fecharPainel("criar");
-      abrirPainel("moderacao");
-      if ($("formModerador")) $("formModerador").hidden = false;
-      if ($("painelPendentes")) $("painelPendentes").hidden = true;
-      $("senhaModerador")?.focus();
-    }
-
-    await verificarManutencao();
-  });
-  carregarFigurinhas();
-  setInterval(verificarManutencao, 30000);
 }
 
 if (document.readyState === "loading") {
