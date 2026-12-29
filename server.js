@@ -890,7 +890,30 @@ app.post("/api/enviar-para-fila", usuarioComum, async (req, res) => {
 
 // ---------- FIGURINHAS ----------
 
-app.get("/api/figurinhas", (req, res) => res.json([]));
+app.get("/api/figurinhas", async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("stickers")
+      .select("id, title, status, video_url, image_url, audio_url, created_at, channel_posted_at")
+      .eq("status", "approved")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const figurinhas = await Promise.all((data || []).map(async (figurinha) => ({
+      ...figurinha,
+      video_url: await criarUrlAssinada(figurinha.video_url),
+      image_url: await criarUrlAssinada(figurinha.image_url),
+      audio_url: await criarUrlAssinada(figurinha.audio_url)
+    })));
+
+    res.set("Cache-Control", "no-store");
+    res.json(figurinhas);
+  } catch (erro) {
+    console.error("Erro ao carregar figurinhas públicas:", erro);
+    res.status(500).json({ erro: "Não foi possível carregar as figurinhas." });
+  }
+});
 
 // ---------- MODERAÇÃO ----------
 
