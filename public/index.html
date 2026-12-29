@@ -162,7 +162,7 @@
 
   <section id="criar" class="painel" hidden>
     <div class="painel-conteudo criar-conteudo">
-      <button class="fechar" id="fecharCriar" type="button">✕</button>
+      <button class="fechar" id="fecharCriar" type="button" onclick="const p=document.getElementById('criar');p.hidden=true;p.style.removeProperty('display');p.style.removeProperty('visibility');p.style.removeProperty('opacity');if(typeof limparEditor==='function')limparEditor();">✕</button>
       <h2 data-i18n="criarTitulo">Criar Figurinha</h2>
       <p data-i18n="criarSubtitulo">Cole um link público do TikTok ou Instagram para criar sua figurinha com áudio.</p>
       <form id="formCriar" onsubmit="return false;">
@@ -237,7 +237,7 @@
 
   <section id="moderacao" class="painel" hidden>
     <div class="painel-conteudo">
-      <button class="fechar" id="fecharModeracao" type="button">✕</button>
+      <button class="fechar" id="fecharModeracao" type="button" onclick="const p=document.getElementById('moderacao');p.hidden=true;p.style.removeProperty('display');p.style.removeProperty('visibility');p.style.removeProperty('opacity');">✕</button>
       
       <div class="titulo-moderador">
         <h2 data-i18n="areaModeradorTitulo">Área do moderador</h2>
@@ -256,7 +256,7 @@
         <button id="btnAbrirPersonalizacao" class="botao-principal" style="width: 100%; background: #9f3441; margin-bottom: 16px;">🎨 Central de Personalização</button>
 
         <h3 data-i18n="aguardandoAprovacao">Figurinhas aguardando aprovação</h3>
-        <button id="sairModerador" class="botao-sair" type="button" data-i18n="sairModeracao">Sair da moderação</button>
+        <button id="sairModerador" class="botao-sair" type="button" onclick="fetch('/api/logout',{method:'POST',credentials:'include'}).finally(()=>window.location.replace(window.location.pathname))" data-i18n="sairModeracao">Sair da moderação</button>
         <div id="listaPendentes"></div>
         <hr style="margin: 24px 0; border-color: var(--border);">
         <button id="btnVerSeguranca" class="botao-secundario" style="width: 100%;" data-i18n="verLogs">🛡️ Ver Logs de Segurança</button>
@@ -395,7 +395,7 @@
 
 <!-- SDK do Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261231"></script>
+<script src="script.js?v=20261229-fix1"></script>
 
 <script>
   let tokenAtual = null;
@@ -764,9 +764,16 @@
 
       if (msg) { msg.textContent = "Moderador logado!"; msg.style.color = "#65d69a"; }
 
-      if (typeof carregarPendentes === "function") carregarPendentes().catch(() => {});
-      if (typeof carregarHistoricoModeracao === "function") carregarHistoricoModeracao().catch(() => {});
-      if (typeof carregarStatusManutencaoModerador === "function") carregarStatusManutencaoModerador().catch(() => {});
+      // Atualiza usuarioAtual a partir do cookie recém-criado.
+      // carregarUsuario também abre a fila e carrega o histórico de moderação.
+      if (typeof carregarUsuario === "function") {
+        await carregarUsuario();
+      } else {
+        throw new Error("O script principal não foi inicializado. Atualize a página.");
+      }
+      if (typeof carregarStatusManutencaoModerador === "function") {
+        await carregarStatusManutencaoModerador();
+      }
 
     } catch (erro) {
       if (msg) { msg.textContent = erro.message || "Senha incorreta."; msg.style.color = "#ff6b6b"; }
