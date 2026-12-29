@@ -1,5 +1,14 @@
 const $ = (id) => document.getElementById(id);
 
+// Expõe explicitamente as funções usadas pelos scripts inline do index.html.
+// As declarações de função abaixo são içadas (hoisted), então já podem ser
+// referenciadas aqui, antes de sua posição textual no arquivo.
+window.carregarUsuario = carregarUsuario;
+window.carregarResumoMeuPerfil = carregarResumoMeuPerfil;
+window.carregarMinhasFigurinhas = carregarMinhasFigurinhas;
+window.carregarNotificacoes = carregarNotificacoes;
+window.carregarStatusManutencaoModerador = carregarStatusManutencaoModerador;
+
 // Eventos essenciais registrados imediatamente, antes das demais inicializações.
 // Assim, um erro em outra função não deixa os botões principais sem resposta.
 if (!document.documentElement.dataset.eventosEssenciaisRegistrados) {
