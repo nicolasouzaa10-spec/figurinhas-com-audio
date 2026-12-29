@@ -15,7 +15,12 @@ if (!document.documentElement.dataset.eventosEssenciaisRegistrados) {
     if (fecharCriar) {
       evento.preventDefault();
       evento.stopImmediatePropagation();
-      fecharPainel("criar");
+      try { fecharPainel("criar"); }
+      catch (erro) {
+        const painel = document.getElementById("criar");
+        if (painel) { painel.hidden = true; painel.style.removeProperty("display"); }
+        console.error("Erro ao fechar criação:", erro);
+      }
       try { limparEditor(); } catch (erro) { console.error("Erro ao limpar editor:", erro); }
       return;
     }
@@ -23,14 +28,28 @@ if (!document.documentElement.dataset.eventosEssenciaisRegistrados) {
     if (fecharModeracao) {
       evento.preventDefault();
       evento.stopImmediatePropagation();
-      fecharPainel("moderacao");
+      try { fecharPainel("moderacao"); }
+      catch (erro) {
+        const painel = document.getElementById("moderacao");
+        if (painel) { painel.hidden = true; painel.style.removeProperty("display"); }
+        console.error("Erro ao fechar moderação:", erro);
+      }
       return;
     }
 
     if (botaoSair) {
       evento.preventDefault();
       evento.stopImmediatePropagation();
-      sair();
+      if (typeof sair === "function") {
+        Promise.resolve(sair()).catch((erro) => {
+          console.error("Falha ao sair; usando encerramento alternativo:", erro);
+          fetch("/api/logout", { method: "POST", credentials: "include" })
+            .finally(() => window.location.replace(window.location.pathname));
+        });
+      } else {
+        fetch("/api/logout", { method: "POST", credentials: "include" })
+          .finally(() => window.location.replace(window.location.pathname));
+      }
     }
   }, true);
 }
@@ -947,7 +966,8 @@ async function sair() {
     console.error("Não foi possível confirmar o logout no servidor:", erro);
   } finally {
     clearTimeout(limite);
-    window.location.reload();
+    // Remove ?acesso=moderador para não reabrir a tela de login após sair.
+    window.location.replace(window.location.pathname + window.location.hash);
   }
 }
 
