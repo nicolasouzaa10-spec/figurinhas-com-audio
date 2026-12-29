@@ -16,6 +16,28 @@ const youtubedl = require("youtube-dl-exec");
 const app = express();
 const execFileAsync = promisify(execFile);
 
+// ---------- CORS PARA O FRONTEND CLOUDFLARE ----------
+// A API usa cookies de sessão em requisições feitas pelo site.
+const ORIGEM_FRONTEND = "https://nicolasfigurinhas.pages.dev";
+app.use((req, res, next) => {
+  const origem = req.headers.origin;
+  if (origem === ORIGEM_FRONTEND) {
+    res.setHeader("Access-Control-Allow-Origin", ORIGEM_FRONTEND);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+
+  if (req.method === "OPTIONS") {
+    if (origem !== ORIGEM_FRONTEND) {
+      return res.status(403).end();
+    }
+    return res.status(204).end();
+  }
+  next();
+});
+
 const PORT = process.env.PORT || 3000;
 const BUCKET = "stickers";
 const MAX_VIDEO_SIZE = 30 * 1024 * 1024;
@@ -127,12 +149,12 @@ app.get("/termos-de-uso", (req, res) => { res.sendFile(path.join(__dirname, "pub
 function criarCookie(res, dados) {
   const token = jwt.sign(dados, process.env.JWT_SECRET, { expiresIn: "7d" });
   const secure = process.env.NODE_ENV === "production" || process.env.RENDER === "true";
-  res.setHeader("Set-Cookie", `sessao=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure ? "; Secure" : ""}`);
+  res.setHeader("Set-Cookie", `sessao=${token}; HttpOnly; SameSite=None; Path=/; Max-Age=604800${secure ? "; Secure" : ""}`);
 }
 
 function limparCookie(res) {
   const secure = process.env.NODE_ENV === "production" || process.env.RENDER === "true";
-  res.setHeader("Set-Cookie", `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
+  res.setHeader("Set-Cookie", `sessao=; HttpOnly; SameSite=None; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
 }
 
 function lerCookie(req) {
